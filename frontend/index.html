@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Body Quest — Journey Inside the Human Body | UTMT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- SCREEN: MENU -->
+
+<!-- --------------------------------------------------------------------------- -->
+
+<div class="screen" data-screen="level-select">
+  <div id="level-cards" style="max-width:500px;margin:40px auto;padding:20px"></div>
+</div>
+
+<div class="screen" data-screen="level-quiz">
+  <div id="quiz-questions" style="max-width:500px;margin:40px auto;padding:20px"></div>
+</div>
+<!-- --------------------------------------------------------------------------- -->
+
+
+
+<div class="screen active" data-screen="menu" id="screen-menu">
+  <div id="particle-container"></div>
+  <div class="menu-top-badge">UTMT Learning Portal</div>
+  <div class="menu-layout">
+    <!-- LEFT: Human body diagram -->
+    <div class="menu-left">
+      <div class="menu-body-figure">
+        <img src="images/human_body_3d.png" alt="Human Body"/>
+      </div>
+    </div>
+    <!-- CENTER: Logo + inputs + buttons -->
+    <div class="menu-center">
+      <div class="menu-logo-wrap">
+        <div class="menu-stethoscope">🩺</div>
+        <div class="game-logo">BODY<br><span class="logo-quest">QUEST</span></div>
+        <div class="game-tagline">Journey Inside the Human Body</div>
+      </div>
+      <div class="menu-btn-group">
+        <div class="name-input-wrap">
+          <span class="input-icon">🩺</span>
+          <input type="text" id="player-name" placeholder="Enter your name to begin..." maxlength="60" autocomplete="off">
+        </div>
+        <div id="name-error" class="name-error-msg" style="display:none"></div>
+        <button class="btn-primary" onclick="startGame()">🚀 &nbsp;Start Journey</button>
+        <button class="btn-menu-secondary btn-green" onclick="showHowToPlay()">📖 &nbsp;How to Play</button>
+        <button class="btn-menu-secondary btn-purple" onclick="showLeaderboard()">🏆 &nbsp;Leaderboard</button>
+      </div>
+      <div class="menu-organs-preview">
+        <span title="Blood">🩸</span><span title="Eyes">👁️</span><span title="Bones">🦴</span><span title="Lungs">🫁</span><span title="Stomach">🫃</span>
+      </div>
+    </div>
+    <!-- RIGHT: Patient character -->
+    <div class="menu-right">
+      <div class="menu-patient-wrap">
+        <!-- Patient pod image -->
+        <img
+          src="images/patient_pod.png"
+          alt="Patient in Medical Pod"
+          class="patient-pod-img"
+        />
+        <div class="patient-status-dots">
+          <span class="pdot red"></span>
+          <span class="pdot red"></span>
+          <span class="pdot red"></span>
+        </div>
+        <div class="patient-label">Patient needs your help!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN: PATIENT -->
+<div class="screen" data-screen="patient" id="screen-patient">
+  <!-- Top bar -->
+  <div class="ps-topbar">
+    <button class="btn-back-small" onclick="backToMenu()">← Menu</button>
+    <div class="ps-title">SELECT ORGAN</div>
+    <div class="score-badge">⭐ <span class="score-display">0</span></div>
+  </div>
+
+  <div class="ps-main">
+    <!-- Left: Patient Info -->
+    <div class="ps-left">
+      <div class="ps-patient-card">
+        <div class="ps-patient-img">
+          <img src="images/patient_boy.png" style="width:100%;height:100%;object-fit:contain;"/>
+        </div>
+        <div class="ps-patient-name">Patient Condition</div>
+      </div>
+      <div class="ps-symptoms-box">
+        <div class="ps-sym-title">Symptoms</div>
+        <ul id="symptom-list"></ul>
+      </div>
+      <div class="ps-hint-box">
+        Select an organ to investigate the problem
+      </div>
+    </div>
+
+    <!-- Center: Body Diagram -->
+    <div class="ps-center">
+      <div class="ps-body-wrap">
+        <img src="images/human_body.png" style="width:100%;height:100%;object-fit:contain;"/>
+        <!-- Organ hotspots -->
+        <div id="body-map"></div>
+      </div>
+      <div class="ps-body-hint">Click a highlighted organ to begin</div>
+    </div>
+
+    <!-- Right: Organ List -->
+    <div class="ps-right">
+      <div class="ps-organ-list-title">SELECT ORGAN</div>
+      <div id="organ-sidebar"></div>
+      <div class="ps-health-wrap">
+        <div class="ps-health-label">
+          <span>❤️ Patient Health</span>
+          <span id="health-percent-s" style="color:#ff4757">40%</span>
+        </div>
+        <div class="health-track full"><div class="health-fill" id="health-bar-fill-s" style="width:40%"></div></div>
+        <div class="health-track" style="display:none"><div class="health-fill" id="health-bar-fill-p" style="width:40%"></div></div>
+        <span id="health-percent-p" style="display:none">40%</span>
+      </div>
+      <div class="organs-cleared-row">
+        <span>Organs cleared:</span>
+        <span id="organs-cleared-count" style="color:var(--green);font-weight:700;">0 / 10</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN: GAME -->
+<div class="screen" data-screen="game" id="screen-game">
+  <div class="game-topbar">
+    <button class="btn-back-small" onclick="backToPatient()">← Organs</button>
+    <div class="topbar-organ" id="header-organ-name">🩸 BLOOD — Anemia</div>
+    <div class="health-wrap">
+      <span class="health-label">❤️</span>
+      <div class="health-track"><div class="health-fill" id="health-bar-fill-g" style="width:40%"></div></div>
+      <span id="health-percent-g" class="health-pct">40%</span>
+    </div>
+    <div class="score-badge">⭐ <span class="score-display">0</span></div>
+    <button class="btn-back-small" onclick="backToMenu()">Menu</button>
+  </div>
+
+  <div class="game-layout">
+    <!-- Left panel -->
+    <div class="panel patient-panel">
+      <div class="panel-title">🏥 Patient</div>
+
+      <!-- Rich patient card replacing the plain emoji -->
+      <div class="game-patient-card">
+        <div class="gpc-topbar">
+          <span class="gpc-room">Ward 3 · Bed 2</span>
+          <span class="gpc-status">
+            <span class="gpc-status-dot"></span>Critical
+          </span>
+        </div>
+        <div class="gpc-body">
+          <div class="gpc-avatar"><img src="images/patient_boy.png" alt="Rohan" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/></div>
+          <div class="gpc-info">
+            <div class="gpc-name">Rohan</div>
+            <div class="gpc-age">Age 12 · Male · Student</div>
+            <div class="gpc-vitals">
+              <span class="gpc-vital">Hb ↓ Low</span>
+              <span class="gpc-vital">O₂ ↓ 94%</span>
+              <span class="gpc-vital ok">BP OK</span>
+            </div>
+          </div>
+        </div>
+        <div class="gpc-monitor">
+          <div class="gpc-ecg">
+            <svg viewBox="0 0 120 22" preserveAspectRatio="none" fill="none">
+              <polyline points="0,11 10,11 14,3 18,19 22,11 30,11 34,5 38,17 42,11 52,11 56,3 60,19 64,11 72,11 76,5 80,17 84,11 94,11 98,3 102,19 106,11 120,11"
+                stroke="#2ed573" stroke-width="1.5" stroke-linejoin="round" opacity="0.85"/>
+            </svg>
+          </div>
+          <span class="gpc-temp">38.4°C</span>
+        </div>
+      </div>
+
+      <div class="panel-title" style="font-size:0.65rem;margin-bottom:8px;border-bottom:none;padding-bottom:4px;">⚠ Active Symptoms</div>
+      <ul id="game-symptoms"></ul>
+      <div class="hint-box">
+        <span class="hint-label">💡 Hint</span>
+        <span id="game-hint-text">Inspect this organ carefully.</span>
+      </div>
+    </div>
+
+    <!-- Center -->
+    <div class="center-panel">
+      <div id="organ-visual"></div>
+      <div class="step-tabs-wrap" id="step-tabs"></div>
+      <div class="question-area-wrap">
+        <div id="question-area"></div>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div class="panel status-panel">
+      <div class="panel-title">📊 Organ Status</div>
+      <div class="problem-badge-big">
+        <div class="pb-label">Problem Detected</div>
+        <div class="pb-text" id="organ-problem-desc">Loading...</div>
+      </div>
+      <div class="task-list-title">✅ Your Task</div>
+      <ul id="task-checklist"></ul>
+      <div style="margin-top:14px;" id="nutrient-info-box"></div>
+    </div>
+  </div>
+
+  <div class="organ-footer">
+    <span class="footer-label">Progress:</span>
+    <div id="organ-footer"></div>
+    <span class="footer-score">Score: <strong class="score-display">0</strong></span>
+  </div>
+</div>
+
+<!-- SCREEN: HEALED -->
+<div class="screen" data-screen="healed" id="screen-healed">
+  <div class="healed-bg-glow"></div>
+  <div class="healed-content">
+    <div class="healed-ring">
+      <span id="healed-organ-icon" style="font-size:60px;">🩸</span>
+    </div>
+    <h1 class="healed-title" id="healed-title">Blood Healed!</h1>
+    <p class="healed-message" id="healed-message">Great Job! You fixed the Blood problem!</p>
+    <div class="healed-fact-box" id="healed-fact-box">
+      <span class="fact-label">🧬 Fun Fact</span>
+      <span id="healed-fact-text"></span>
+    </div>
+    <div class="healed-score-badge" id="healed-score">+200 points</div>
+    <div class="healed-health-update" id="healed-health-update">Patient health improved!</div>
+    <div class="healed-btn-row">
+      <button class="btn-continue" onclick="continueAfterHeal()">Continue Journey →</button>
+      <button class="btn-menu" onclick="backToMenu()">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN: COMPLETE -->
+<div class="screen" data-screen="complete" id="screen-complete">
+  <div class="complete-content">
+    <span class="trophy-icon">🏆</span>
+    <h1 class="complete-title">Patient Fully Recovered!</h1>
+    <p class="complete-sub">Outstanding work, <strong id="complete-username"></strong>! You diagnosed and healed all organs!</p>
+    <div class="complete-stats complete-stats-5">
+      <div class="stat-card">
+        <div class="stat-val" id="final-score-display">0</div>
+        <div class="stat-label">🌟 Total Score</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="organs-healed-count">5</div>
+        <div class="stat-label">🫀 Organs Healed</div>
+      </div>
+      <div class="stat-card stat-card-correct">
+        <div class="stat-val" id="total-correct-display" style="color:var(--green)">0</div>
+        <div class="stat-label">✅ Correct Answers</div>
+      </div>
+      <div class="stat-card stat-card-wrong">
+        <div class="stat-val" id="total-wrong-display" style="color:var(--red)">0</div>
+        <div class="stat-label">❌ Wrong Answers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="grade-display">A+</div>
+        <div class="stat-label">📊 Grade</div>
+      </div>
+    </div>
+    <!-- Organs summary -->
+    <div class="organs-summary" id="organs-summary"></div>
+    <!-- Topics to Revise -->
+    <div class="revision-topics-section">
+      <div class="rev-topics-title">📌 Topics to Revise</div>
+      <div id="revision-topics-box"></div>
+    </div>
+    <!-- Revision Quiz -->
+    <div class="revision-section">
+      <div class="revision-title">📚 REVISION QUIZ — Test What You Learned</div>
+      <div id="revision-quiz"></div>
+      <button class="btn-ghost" style="margin-top:12px;width:100%;" id="check-revision-btn" onclick="checkRevision()">Check My Answers ✓</button>
+    </div>
+    <div class="complete-actions">
+      <button class="btn-primary" onclick="restartGame()">🔄 Play Again</button>
+      <button class="btn-ghost" onclick="showLeaderboard()">🏆 Leaderboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN: LEADERBOARD -->
+<div class="screen" data-screen="leaderboard" id="screen-leaderboard">
+  <div class="lb-bg-glow"></div>
+  <div class="game-header lb-game-header">
+    <div class="header-logo">🫀 BODY QUEST</div>
+    <button class="btn-back-small" onclick="backToMenu()">← Back</button>
+  </div>
+  <div class="centered-content">
+    <div class="lb-content">
+      <div class="lb-header">
+        <div class="lb-trophy-ring">🏆</div>
+        <div class="lb-title">Top Healers</div>
+        <div class="lb-sub">Complete all 10 organs to appear here</div>
+        <div class="lb-divider"></div>
+      </div>
+      <div id="leaderboard-list"><div class="lb-loading">Loading scores...</div></div>
+      <button class="btn-primary" style="margin-top:24px;width:100%;" onclick="backToMenu()">← Back to Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN: HOW TO PLAY -->
+<div class="screen" data-screen="howtoplay" id="screen-howtoplay">
+  <div class="game-header">
+    <div class="header-logo">🫀 BODY QUEST</div>
+    <button class="btn-back-small" onclick="backToMenu()">← Back</button>
+  </div>
+  <div class="centered-content">
+    <div class="htp-content">
+      <div class="htp-title">📖 How to Play</div>
+      <div class="htp-step"><div class="htp-num">1</div><div class="htp-text"><strong>Meet the Patient</strong><span>A sick patient appears with multiple symptoms. Read the condition carefully to understand what organs might be affected.</span></div></div>
+      <div class="htp-step"><div class="htp-num">2</div><div class="htp-text"><strong>Select an Organ</strong><span>Click any red-highlighted organ from the body diagram or the sidebar to start investigating.</span></div></div>
+      <div class="htp-step"><div class="htp-num">3</div><div class="htp-text"><strong>Complete 5 Tasks Per Organ</strong><span>Identify disease → Choose the right food → Explain why → Prevention method → Conceptual biology question.</span></div></div>
+      <div class="htp-step"><div class="htp-num">4</div><div class="htp-text"><strong>Earn Points</strong><span>Correct answers earn 100 pts. Reasoning/concept answers earn 150 pts. First-attempt bonus: +50 pts. Healing an organ earns +200 pts!</span></div></div>
+      <div class="htp-step"><div class="htp-num">5</div><div class="htp-text"><strong>Heal All 10 Organs</strong>
+  <span>Heal Blood, Eyes, Bones, Lungs, Stomach, Brain, Skin, Heart, Small Intestine and Large Intestine to fully recover the patient and earn the final +500 completion bonus!</span>
+</div></div>
+      <div class="scoring-table">
+        <div class="scoring-title">🏆 Scoring System</div>
+        <div class="scoring-row"><span>Correct answer</span><span class="pts">+100 pts</span></div>
+        <div class="scoring-row"><span>Reasoning / Concept</span><span class="pts">+150 pts</span></div>
+        <div class="scoring-row"><span>First attempt bonus</span><span class="pts">+50 pts</span></div>
+        <div class="scoring-row"><span>Organ fully healed</span><span class="pts">+200 pts</span></div>
+        <div class="scoring-row"><span>All organs healed</span><span class="pts">+500 pts</span></div>
+        <div class="scoring-row"><span>Max possible score</span><span class="pts" style="color:var(--accent-gold)">~5,000 pts</span></div>
+      </div>
+      <button class="btn-primary" onclick="backToMenu()" style="margin-top:20px;">Let's Go! 🚀</button>
+    </div>
+  </div>
+</div>
+
+<script src="api-config.js"></script>   <!-- ADD THIS FIRST -->
+<script src="organs.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
