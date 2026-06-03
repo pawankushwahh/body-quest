@@ -459,8 +459,8 @@ def get_leaderboard():
 def get_user_level_statuses(user_id):
     """
     Returns { level_id: 'locked' | 'available' | 'completed' } for every level.
-    Level 1 is always available. A level is 'completed' when the user has a
-    completed session whose saved progress contains currentLevel = that level id.
+    Level 1 is always available. Unlock L2/L3 via level1Complete / level2Complete
+    in saved progress (or legacy completed-session currentLevel).
     """
     statuses = {}
     conn = None
@@ -468,19 +468,30 @@ def get_user_level_statuses(user_id):
         conn = get_conn()
         cur  = get_cursor(conn)
         cur.execute("""
-            SELECT p.game_state_json
+            SELECT p.game_state_json, s.completed
             FROM progress p
             JOIN sessions s ON s.id = p.session_id
-            WHERE p.user_id = %s AND s.completed = TRUE
+            WHERE p.user_id = %s
+            ORDER BY p.updated_at DESC
         """, (user_id,))
         rows = cur.fetchall()
 
         completed_levels = set()
+        level1_complete = False
+        level2_complete = False
         for row in rows:
             try:
                 gs = json.loads(row['game_state_json'] or '{}')
+                if gs.get('level1Complete'):
+                    level1_complete = True
+                    completed_levels.add(1)
+                if gs.get('level2Complete'):
+                    level2_complete = True
+                    completed_levels.add(2)
+                if gs.get('level3Complete') or (row['completed'] and gs.get('currentLevel') == 3):
+                    completed_levels.add(3)
                 lv = gs.get('currentLevel')
-                if lv:
+                if row['completed'] and lv:
                     completed_levels.add(int(lv))
             except Exception:
                 pass
@@ -489,9 +500,13 @@ def get_user_level_statuses(user_id):
             lid = lv['id']
             if lid in completed_levels:
                 statuses[lid] = 'completed'
-            elif i == 0:
+            elif lid == 1:
                 statuses[lid] = 'available'
-            elif STATIC_LEVELS[i - 1]['id'] in completed_levels:
+            elif lid == 2 and level1_complete:
+                statuses[lid] = 'available'
+            elif lid == 3 and level2_complete:
+                statuses[lid] = 'available'
+            elif i > 0 and STATIC_LEVELS[i - 1]['id'] in completed_levels:
                 statuses[lid] = 'available'
             else:
                 statuses[lid] = 'locked'
@@ -585,8 +600,12 @@ def level_unlock():
     if not current_level:
         return jsonify({'error': 'Level not found'}), 404
 
-    min_pass      = current_level.get('min_pass_score', 60)
-    passed        = quiz_score >= min_pass
+    min_pass = current_level.get('min_pass_score', 60)
+    # Level 1 stores identification streak (not a %); L2/L3 send accuracy %
+    if level_id == 1:
+        passed = quiz_score > 0
+    else:
+        passed = quiz_score >= min_pass
     current_idx   = next((i for i, lv in enumerate(STATIC_LEVELS) if lv['id'] == level_id), 0)
     next_level    = STATIC_LEVELS[current_idx + 1] if current_idx + 1 < len(STATIC_LEVELS) else None
     next_level_id = next_level['id'] if (next_level and passed) else None

@@ -9,7 +9,7 @@ const GS = {
   userId:           null,
   username:         '',
   currentLevel:     1,
-  priorSessionId:   null,       // incomplete session from previous login
+  priorSessionId:   null,
   currentOrgan:     null,
   currentStep:      0,
   score:            0,
@@ -19,22 +19,60 @@ const GS = {
   totalCorrect:     0,
   totalWrong:       0,
   wrongTopics:      [],
-  organStats:       {}
+  organStats:       {},
+  level1Score:      0,
+  level2Score:      0,
+  level3Score:      0,
+  level1Complete:   false,
+  level2Complete:   false,
+  level3Complete:   false,
+  level1Streak:     0,
+  level1Identified: [],
+  level1CorrectCount: 0,
+  level1TargetOrgan:  null
 };
 
-// ─── GAME_DATA loaded from DB at runtime ──────────────────────
-// Replaces organs.js — shape is identical so all existing
-// render functions work without changes.
 let GAME_DATA = null;
+let _hoverCardOrganId = null;
+
+const SESSION_STORAGE_KEY = 'bodyquest_session';
 
 // ─── Helpers ──────────────────────────────────────────────────
 const $  = id  => document.getElementById(id);
 const $$ = sel => document.querySelectorAll(sel);
 
+function getLocalSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+
+function persistLocalSession() {
+  if (!GS.sessionId) return;
+  try {
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+      sessionId:      GS.sessionId,
+      userId:         GS.userId,
+      username:       GS.username,
+      screen:         GS.screen,
+      currentLevel:   GS.currentLevel,
+      priorSessionId: GS.priorSessionId,
+      savedAt:        Date.now(),
+      snapshot:       buildGameState()
+    }));
+  } catch { /* quota / private mode */ }
+}
+
+function clearLocalSession() {
+  try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch { /* ignore */ }
+}
+
 const showScreen = name => {
   $$('.screen').forEach(s => s.classList.remove('active'));
   document.querySelector(`.screen[data-screen="${name}"]`)?.classList.add('active');
   GS.screen = name;
+  persistLocalSession();
 };
 
 // ─── API ──────────────────────────────────────────────────────
@@ -54,23 +92,139 @@ async function apiGet(ep) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  LOAD GAME DATA FROM DB
+//  LOAD GAME DATA (frontend/data/*.js + organs.js)
 // ═══════════════════════════════════════════════════════════════
 async function loadGameData(level = 1) {
-  const res = await apiGet(`/gamedata?level=${level}`);
-  if (!res || res.error) {
-    showToast('Could not load game data. Check your connection.', 'error');
+  if (typeof LEVELS_CONFIG === 'undefined' || typeof ORGANS_CORE === 'undefined') {
+    showToast('Game data missing. Ensure data/*.js and organs.js are loaded.', 'error');
     return false;
   }
-  // Shape matches the old GAME_DATA exactly
+  const cfg = LEVELS_CONFIG[level] || LEVELS_CONFIG[1];
+  const organs = cfg.organIds.map(id => buildOrganForLevel(id, level)).filter(Boolean);
   GAME_DATA = {
-    patient: res.patient,
-    organs:  res.organs,
-    quiz:    res.quiz,
-    level:   res.level,
+    patient: GAME_DATA_ROOT.patient,
+    organs,
+    quiz:    [],
+    level:   { id: level, title: cfg.title, mode: cfg.mode, description: cfg.description }
   };
   GS.currentLevel = level;
+  syncLevelBadge(level);
   return true;
+}
+
+const LEVEL_BADGE_META = {
+  1: { emoji: '🟢', short: 'Level 1', name: 'Organ Identification', cls: 'level-badge--1' },
+  2: { emoji: '🟡', short: 'Level 2', name: 'Organ Investigation', cls: 'level-badge--2' },
+  3: { emoji: '🔴', short: 'Level 3', name: 'Advanced Diagnosis', cls: 'level-badge--3' }
+};
+
+function syncLevelBadge(level = GS.currentLevel) {
+  const meta = LEVEL_BADGE_META[level] || LEVEL_BADGE_META[1];
+  const subtitle = GAME_DATA?.level?.title || meta.name;
+  const html = `<span class="level-badge-main ${meta.cls}">${meta.emoji} ${meta.short}</span><span class="level-badge-name">${subtitle}</span>`;
+  ['level-badge-patient', 'level-badge-game'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.innerHTML = html;
+    el.className = `level-play-badge ${meta.cls}`;
+  });
+}
+
+function buildGameState(extra = {}) {
+  return {
+    screen: GS.screen,
+    score: GS.score,
+    patientHealth: GS.patientHealth,
+    organsHealed: GS.organsHealed,
+    totalCorrect: GS.totalCorrect,
+    totalWrong: GS.totalWrong,
+    wrongTopics: GS.wrongTopics,
+    organStats: GS.organStats,
+    currentLevel: GS.currentLevel,
+    currentOrganId: GS.currentOrgan?.id || null,
+    currentStep: GS.currentStep,
+    stepFirstAttempt: GS.stepFirstAttempt,
+    level1Score: GS.level1Score || 0,
+    level2Score: GS.level2Score || 0,
+    level3Score: GS.level3Score || 0,
+    level1Complete: !!GS.level1Complete,
+    level2Complete: !!GS.level2Complete,
+    level3Complete: !!GS.level3Complete,
+    level1Streak: GS.level1Streak || 0,
+    level1Identified: GS.level1Identified || [],
+    level1CorrectCount: GS.level1CorrectCount || 0,
+    level1TargetOrgan: GS.level1TargetOrgan || null,
+    ...extra
+  };
+}
+
+function usesOrganProgressHealth(level = GS.currentLevel) {
+  return level === 2 || level === 3;
+}
+
+function getHealthGainPerOrgan(level = GS.currentLevel) {
+  if (level === 2) return 12;
+  if (level === 3) return 10;
+  return 12;
+}
+
+function getInitialPatientHealth(level = GS.currentLevel) {
+  if (level === 2) return 40;
+  if (level === 3) return 0;
+  return 40;
+}
+
+function getHealthBarMin(level = GS.currentLevel) {
+  if (level === 2) return 40;
+  if (level === 3) return 0;
+  return 40;
+}
+
+function recalcPatientHealth(level = GS.currentLevel) {
+  const n = GS.organsHealed.length;
+  if (level === 2) GS.patientHealth = Math.min(100, 40 + n * 12);
+  else if (level === 3) GS.patientHealth = Math.min(100, n * 10);
+}
+
+function usesSplitInvestigateLayout() {
+  const mode = GAME_DATA?.level?.mode;
+  return (GS.currentLevel === 2 && mode === 'investigate')
+    || (GS.currentLevel === 3 && mode === 'advanced');
+}
+
+function isLevel2Investigate() {
+  return GS.currentLevel === 2 && GAME_DATA?.level?.mode === 'investigate';
+}
+
+function isLevel3Advanced() {
+  return GS.currentLevel === 3 && GAME_DATA?.level?.mode === 'advanced';
+}
+
+function resetLevelPlayState(levelId) {
+  GS.score = 0;
+  GS.patientHealth = getInitialPatientHealth(levelId);
+  GS.organsHealed = [];
+  GS.currentOrgan = null;
+  GS.currentStep = 0;
+  GS.stepFirstAttempt = true;
+  GS.totalCorrect = 0;
+  GS.totalWrong = 0;
+  GS.wrongTopics = [];
+  GS.organStats = {};
+  GS.level1Streak = 0;
+  GS.level1Identified = [];
+  GS.level1CorrectCount = 0;
+  GS.level1TargetOrgan = null;
+  GS.currentLevel = levelId;
+}
+
+function saveGameState(extra = {}) {
+  if (!GS.sessionId) return;
+  persistLocalSession();
+  apiPost('/progress/save', {
+    session_id: GS.sessionId,
+    gameState: buildGameState(extra)
+  });
 }
 
 // ─── MENU ─────────────────────────────────────────────────────
@@ -81,6 +235,8 @@ function initMenu() {
   showScreen('menu');
   spawnParticles();
   setupUsernameInput();
+  const inp = $('player-name');
+  if (inp && GS.username) inp.value = GS.username;
 }
 
 function spawnParticles() {
@@ -113,11 +269,17 @@ async function startGame() {
 
   hideNameError();
 
+  clearLocalSession();
+
   // Reset state
   GS.username = name; GS.score = 0; GS.patientHealth = 40;
   GS.organsHealed = []; GS.currentOrgan = null; GS.currentStep = 0;
   GS.stepFirstAttempt = true; GS.totalCorrect = 0; GS.totalWrong = 0;
   GS.wrongTopics = []; GS.organStats = {};
+  GS.level1Score = 0; GS.level2Score = 0; GS.level3Score = 0;
+  GS.level1Complete = false; GS.level2Complete = false; GS.level3Complete = false;
+  GS.level1Streak = 0; GS.level1Identified = []; GS.level1CorrectCount = 0;
+  GS.level1TargetOrgan = null;
 
   const btn = document.querySelector('.start-btn, button[onclick="startGame()"]');
   if (btn) { btn.disabled = true; btn.textContent = 'Starting…'; }
@@ -133,6 +295,7 @@ async function startGame() {
   GS.userId           = res.user_id;
   GS.username         = res.username;
   GS.priorSessionId   = res.prior_session_id || null;  // store for level select
+  persistLocalSession();
 
   // Always go to level select — resume option shown on the level card
   await goToLevelSelect();
@@ -141,19 +304,101 @@ async function startGame() {
 // ═══════════════════════════════════════════════════════════════
 //  LEVEL SELECT SCREEN
 // ═══════════════════════════════════════════════════════════════
+function startLevelAfterComplete(levelId) {
+  selectLevel(levelId);
+}
+
+const LEVEL_CARD_UI = {
+  1: { icon: '🟢', cardClass: 'level-card--1', hint: 'Match symptoms to organs on the body map' },
+  2: { icon: '🟡', cardClass: 'level-card--2', hint: '5-step diagnosis · 10 organs in sequence' },
+  3: { icon: '🔴', cardClass: 'level-card--3', hint: 'Mixed scenarios · harder NCERT questions' }
+};
+
+function formatLevelScoreLabel(lv) {
+  if (lv.quiz_score == null || lv.quiz_score === '') return '';
+  const n = Number(lv.quiz_score);
+  if (!Number.isFinite(n)) return '';
+  if (lv.id === 1) return ` · Streak ${n}`;
+  if (n <= 100) return ` · ${n}% accuracy`;
+  return ` · ${n.toLocaleString()} pts`;
+}
+
+function renderLevelCard(lv, { hasResume, resumeSessionId }) {
+  const locked    = lv.status === 'locked';
+  const completed = lv.status === 'completed';
+  const inProgress = !locked && !completed && hasResume;
+  const ui = LEVEL_CARD_UI[lv.id] || LEVEL_CARD_UI[1];
+  const stateClass = locked ? 'level-card--locked'
+    : completed ? 'level-card--completed'
+    : inProgress ? 'level-card--progress'
+    : 'level-card--ready';
+
+  let statusHtml = '';
+  if (locked) {
+    statusHtml = '<span class="level-card-status level-card-status--locked">🔒 Complete previous level</span>';
+  } else if (completed) {
+    statusHtml = `<span class="level-card-status level-card-status--done">✅ Completed${formatLevelScoreLabel(lv)}</span>`;
+  } else if (inProgress) {
+    statusHtml = '<span class="level-card-status level-card-status--progress">⚡ In progress</span>';
+  } else {
+    statusHtml = '<span class="level-card-status level-card-status--ready">▶ Ready to play</span>';
+  }
+
+  let actions = '';
+  if (!locked) {
+    if (inProgress) {
+      actions = `
+        <div class="level-card-actions">
+          <button type="button" class="btn-level-play btn-level-play--success"
+            onclick="resumeGame('${resumeSessionId}')">▶ Resume</button>
+          <button type="button" class="btn-level-play btn-level-play--ghost"
+            onclick="confirmRestart(${lv.id})">🔄 Restart</button>
+        </div>`;
+    } else if (!completed) {
+      actions = `
+        <div class="level-card-actions">
+          <button type="button" class="btn-level-play btn-level-play--primary"
+            onclick="selectLevel(${lv.id})">▶ Play Level ${lv.sort_order}</button>
+        </div>`;
+    } else {
+      actions = `
+        <div class="level-card-actions">
+          <button type="button" class="btn-level-play btn-level-play--success"
+            onclick="selectLevel(${lv.id})">🔁 Play Again</button>
+        </div>`;
+    }
+  }
+
+  const desc = lv.description || ui.hint;
+  return `
+    <article class="level-card ${ui.cardClass} ${stateClass}" data-level-id="${lv.id}">
+      <div class="level-card-top">
+        <div class="level-card-icon" aria-hidden="true">${locked ? '🔒' : completed ? '✓' : ui.icon}</div>
+        <div class="level-card-head">
+          <div class="level-card-level">Level ${lv.sort_order}</div>
+          <h2 class="level-card-title">${lv.title}</h2>
+          <p class="level-card-desc">${desc}</p>
+          ${statusHtml}
+        </div>
+      </div>
+      ${actions}
+    </article>`;
+}
+
 async function goToLevelSelect() {
   showScreen('level-select');
+  const userEl = $('level-select-username');
+  if (userEl) userEl.textContent = GS.username ? `👤 ${GS.username}` : '';
+
   const container = $('level-cards');
-  if (container) container.innerHTML = '<div style="color:#aaa;padding:20px">Loading levels…</div>';
+  if (container) container.innerHTML = '<div class="level-cards-loading">Loading levels…</div>';
 
   const res = await apiGet(`/levels/${GS.userId}`);
   if (!res?.levels?.length) {
-    if (container) container.innerHTML = '<div style="color:#aaa">No levels found.</div>';
+    if (container) container.innerHTML = '<div class="level-cards-loading">No levels found.</div>';
     return;
   }
 
-  // Find which level the prior incomplete session belongs to
-  // We do this by checking progress for the prior session
   let resumeLevelId = null;
   if (GS.priorSessionId) {
     const prog = await apiGet(`/progress/${GS.priorSessionId}`);
@@ -161,80 +406,11 @@ async function goToLevelSelect() {
   }
 
   if (!container) return;
-  container.innerHTML = res.levels.map(lv => {
-    const locked    = lv.status === 'locked';
-    const completed = lv.status === 'completed';
-    const hasResume = !locked && !completed && resumeLevelId === lv.id && GS.priorSessionId;
-
-    // Status badge
-    const badge = completed
-      ? `<span style="color:#27ae60;font-size:.8rem">✅ Completed${lv.quiz_score ? ' · Quiz: ' + lv.quiz_score + '%' : ''}</span>`
-      : locked
-        ? `<span style="color:#666;font-size:.8rem">🔒 Complete previous level to unlock</span>`
-        : hasResume
-          ? `<span style="color:#f39c12;font-size:.8rem">⚡ In progress — resume or restart</span>`
-          : `<span style="color:#3498db;font-size:.8rem">▶ Ready to play</span>`;
-
-    // Action buttons
-    let actions = '';
-    if (!locked) {
-      if (hasResume) {
-        actions = `
-          <div style="display:flex;gap:10px;margin-top:14px">
-            <button onclick="resumeGame('${GS.priorSessionId}')"
-              style="flex:1;padding:10px;border-radius:8px;border:none;
-                     background:linear-gradient(135deg,#27ae60,#1e8449);
-                     color:#fff;cursor:pointer;font-weight:600;font-size:.9rem">
-              ▶ Resume
-            </button>
-            <button onclick="confirmRestart(${lv.id})"
-              style="flex:1;padding:10px;border-radius:8px;
-                     border:1px solid #555;background:transparent;
-                     color:#aaa;cursor:pointer;font-size:.9rem">
-              🔄 Restart
-            </button>
-          </div>`;
-      } else if (!completed) {
-        actions = `
-          <div style="margin-top:14px">
-            <button onclick="selectLevel(${lv.id})"
-              style="width:100%;padding:10px;border-radius:8px;border:none;
-                     background:linear-gradient(135deg,#3498db,#2980b9);
-                     color:#fff;cursor:pointer;font-weight:600;font-size:.9rem">
-              ▶ Play Level ${lv.sort_order}
-            </button>
-          </div>`;
-      } else {
-        actions = `
-          <div style="display:flex;gap:10px;margin-top:14px">
-            <button onclick="selectLevel(${lv.id})"
-              style="flex:1;padding:10px;border-radius:8px;border:none;
-                     background:linear-gradient(135deg,#27ae60,#1e8449);
-                     color:#fff;cursor:pointer;font-size:.9rem">
-              🔁 Play Again
-            </button>
-          </div>`;
-      }
-    }
-
-    return `
-    <div style="border:1px solid ${completed?'#27ae60':locked?'#333':'#2a4a6b'};
-                border-radius:14px;padding:20px;margin-bottom:14px;
-                background:${completed?'rgba(39,174,96,.06)':locked?'rgba(255,255,255,.01)':'rgba(52,152,219,.05)'};
-                opacity:${locked?'.5':'1'}">
-      <div style="display:flex;align-items:center;gap:12px">
-        <span style="font-size:2rem">${completed?'✅':locked?'🔒':'🎮'}</span>
-        <div style="flex:1">
-          <div style="font-weight:700;font-size:1rem;margin-bottom:3px">
-            Level ${lv.sort_order}: ${lv.title}
-          </div>
-          <div style="color:#888;font-size:.83rem;margin-bottom:5px">${lv.description||''}</div>
-          ${badge}
-        </div>
-      </div>
-      ${actions}
-    </div>`;
-  }).join('');
+  container.innerHTML = res.levels.map(lv => renderLevelCard(lv, {
+    hasResume: lv.status !== 'locked' && lv.status !== 'completed'
+      && resumeLevelId === lv.id && !!GS.priorSessionId,
+    resumeSessionId: GS.priorSessionId
+  })).join('');
 }
 
 async function selectLevel(levelId) {
@@ -242,16 +418,315 @@ async function selectLevel(levelId) {
   const ok = await loadGameData(levelId);
   if (!ok) return;
 
-  // Reset game state for new level
-  GS.score = 0; GS.patientHealth = 40; GS.organsHealed = [];
-  GS.currentOrgan = null; GS.currentStep = 0; GS.stepFirstAttempt = true;
-  GS.totalCorrect = 0; GS.totalWrong = 0; GS.wrongTopics = []; GS.organStats = {};
+  resetLevelPlayState(levelId);
+  saveGameState({ completed: false });
 
-  showPatientScreen();
+  const mode = GAME_DATA.level?.mode;
+  if (mode === 'identify') {
+    showPatientScreen();
+    initLevel1();
+  } else {
+    startAutoOrganQueue();
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════
-//  LEVEL QUIZ (shown after all 5 organs healed)
+//  LEVEL 1 — ORGAN IDENTIFICATION
+// ═══════════════════════════════════════════════════════════════
+function isLevel1Identify() {
+  return GS.currentLevel === 1 && GAME_DATA?.level?.mode === 'identify';
+}
+
+function applyGameLayoutMode() {
+  const screen = $('screen-game');
+  if (screen) screen.classList.toggle('level-split-play', usesSplitInvestigateLayout());
+  const back = $('game-back-btn');
+  if (back) {
+    if (usesSplitInvestigateLayout()) {
+      back.style.display = 'none';
+    } else {
+      back.style.display = '';
+      back.textContent = '← Organs';
+    }
+  }
+}
+
+function syncLevel1PatientUI(isL1) {
+  const symBox = $('ps-symptoms-box');
+  const hint = $('ps-general-hint');
+  const health = $('ps-health-wrap');
+  const scoreBadge = document.querySelector('.ps-topbar .score-badge');
+  const listTitle = $('ps-organ-list-title');
+  const clearedLabel = $('organs-cleared-label');
+  const left = document.querySelector('.ps-left');
+  const challenge = $('level1-challenge');
+  const streakBar = $('level1-streak-bar');
+  const bodyHint = $('ps-body-hint');
+
+  if (symBox) symBox.style.display = isL1 ? 'none' : '';
+  if (hint) hint.style.display = isL1 ? 'none' : '';
+  if (health) health.style.display = isL1 ? 'none' : '';
+  if (scoreBadge) scoreBadge.style.display = isL1 ? 'none' : '';
+  if (listTitle) listTitle.textContent = isL1 ? 'ORGAN PROGRESS' : 'SELECT ORGAN';
+  if (clearedLabel) clearedLabel.textContent = isL1 ? 'Identified:' : 'Organs cleared:';
+  if (left) left.classList.toggle('l1-active', isL1);
+  if (challenge) challenge.style.display = isL1 ? 'block' : 'none';
+  if (streakBar) streakBar.style.display = isL1 ? 'flex' : 'none';
+  if (bodyHint) {
+    bodyHint.textContent = isL1
+      ? 'Tap an organ to learn about it, then choose the one that matches the symptom'
+      : 'Click a highlighted organ to begin';
+  }
+}
+
+function initLevel1() {
+  const title = $('ps-screen-title');
+  if (title) title.textContent = 'IDENTIFY ORGANS';
+  syncLevel1PatientUI(true);
+  renderBodyMap();
+  syncLevel1StreakUI();
+  const organTotal = GAME_DATA?.organs?.length || 10;
+  if (GS.level1Identified.length >= organTotal) {
+    completeLevel1();
+  } else {
+    pickNextLevel1Target();
+  }
+}
+
+function syncLevel1StreakUI() {
+  const el = $('level1-streak-count');
+  if (el) el.textContent = GS.level1Streak;
+  const bar = $('level1-streak-bar');
+  if (bar) bar.setAttribute('aria-label', `Current streak: ${GS.level1Streak}`);
+}
+
+function getOrganRecord(organId) {
+  return GAME_DATA?.organs?.find(o => o.id === organId)
+    || (typeof ORGANS_BY_ID !== 'undefined' ? ORGANS_BY_ID[organId] : null);
+}
+
+function organImageSrc(organ) {
+  if (typeof getOrganVisualSrc === 'function') {
+    const src = getOrganVisualSrc(organ);
+    if (src) return src;
+  }
+  return organ.image || organ.image_url || `images/${organ.id}.png`;
+}
+
+function renderBodyMap() {
+  const map = $('body-map');
+  if (!map || !GAME_DATA) return;
+  map.innerHTML = GAME_DATA.organs.map(o => {
+    const pos = ORGAN_HOTSPOTS[o.id] || { top: 50, left: 50, side: 'right' };
+    const identified = GS.level1Identified.includes(o.id);
+    const imgSrc = organImageSrc(o);
+    return `<button type="button" class="body-hotspot ${identified ? 'identified' : ''}"
+      data-organ-id="${o.id}" data-side="${pos.side}"
+      aria-label="${o.name}"
+      style="top:${pos.top}%;left:${pos.left}%;border-color:${identified ? 'var(--green)' : o.color}"
+      onclick="onBodyHotspotClick('${o.id}', event)"
+      onmouseenter="showOrganHoverCard('${o.id}', event)"
+      onmouseleave="scheduleHideHoverCard()"
+      ><img class="hotspot-organ-img" src="${imgSrc}" alt=""/></button>`;
+  }).join('');
+}
+
+function showOrganHoverCard(organId, evt) {
+  const organ = getOrganRecord(organId);
+  const card = $('organ-hover-card');
+  if (!organ || !card) return;
+  clearHoverHideTimer();
+  _hoverCardOrganId = organId;
+  const h = organ.hoverInfo || {};
+  const funcs = (h.functions || []).map(f => `<li>${f}</li>`).join('');
+  card.style.setProperty('--ohc-color', organ.color);
+  card.innerHTML = `
+    <button type="button" class="ohc-close" onclick="hideOrganHoverCard()" aria-label="Close">✕</button>
+    <h3 class="ohc-name">${organ.icon} ${organ.name}</h3>
+    <img class="ohc-img" src="${organImageSrc(organ)}" alt="${organ.name}"/>
+    <div class="ohc-section"><strong>What is it?</strong><p>${h.definition || organ.description || ''}</p></div>
+    <div class="ohc-section"><strong>Location in body</strong><p>${h.location || ''}</p></div>
+    <div class="ohc-section"><strong>Main functions</strong><ul class="ohc-funcs">${funcs}</ul></div>
+    <div class="ohc-section ohc-nutrient"><strong>Key nutrient needed</strong><p>${h.nutrientDisplay || organ.nutrient || ''}</p></div>
+    <div class="ohc-section ohc-fact"><strong>Did You Know?</strong><p>${h.funFact || ''}</p></div>
+    <span class="ohc-badge">${h.ncertChapter || ''}</span>`;
+  card.classList.remove('hidden');
+  card.classList.add('visible');
+  card.setAttribute('aria-hidden', 'false');
+  card.onmouseenter = clearHoverHideTimer;
+  card.onmouseleave = scheduleHideHoverCard;
+  requestAnimationFrame(() => positionHoverCard(card, evt));
+}
+
+function positionHoverCard(card, evt) {
+  const pad = 12;
+  const maxW = Math.min(320, window.innerWidth - pad * 2);
+  card.style.maxWidth = maxW + 'px';
+  const rect = card.getBoundingClientRect();
+  const w = rect.width || maxW;
+  const h = rect.height || 400;
+  const organId = _hoverCardOrganId;
+  const side = ORGAN_HOTSPOTS[organId]?.side || 'right';
+  const clientX = evt?.clientX ?? window.innerWidth / 2;
+  const clientY = evt?.clientY ?? 120;
+
+  let left = side === 'left' ? clientX - w - 18 : clientX + 18;
+  if (left + w > window.innerWidth - pad) left = window.innerWidth - w - pad;
+  if (left < pad) left = pad;
+
+  let top = clientY - 24;
+  if (top + h > window.innerHeight - pad) top = window.innerHeight - h - pad;
+  if (top < pad) top = pad;
+
+  card.style.left = `${left}px`;
+  card.style.top = `${top}px`;
+}
+
+let _hoverHideTimer = null;
+function clearHoverHideTimer() {
+  clearTimeout(_hoverHideTimer);
+  _hoverHideTimer = null;
+}
+
+function scheduleHideHoverCard() {
+  clearHoverHideTimer();
+  _hoverHideTimer = setTimeout(() => {
+    if (!$('organ-hover-card')?.matches(':hover')) hideOrganHoverCard();
+  }, 280);
+}
+
+function hideOrganHoverCard() {
+  const card = $('organ-hover-card');
+  if (!card) return;
+  card.classList.remove('visible');
+  card.classList.add('hidden');
+  card.setAttribute('aria-hidden', 'true');
+  _hoverCardOrganId = null;
+}
+
+document.addEventListener('click', e => {
+  const card = $('organ-hover-card');
+  if (card && !card.classList.contains('hidden') && !card.contains(e.target) && !e.target.closest('.body-hotspot')) {
+    hideOrganHoverCard();
+  }
+});
+
+function pickNextLevel1Target() {
+  const remaining = GAME_DATA.organs.filter(o => !GS.level1Identified.includes(o.id));
+  if (!remaining.length) {
+    completeLevel1();
+    return;
+  }
+  const organ = remaining[Math.floor(Math.random() * remaining.length)];
+  GS.level1TargetOrgan = organ.id;
+  const pool = organ.challengeSymptoms?.length
+    ? organ.challengeSymptoms
+    : (organ.symptoms || []);
+  const sym = pool[Math.floor(Math.random() * pool.length)] || organ.description;
+  const el = $('level1-symptom-text');
+  if (el) el.textContent = sym;
+  const total = GAME_DATA.organs.length;
+  const done = GS.level1Identified.length;
+  const titleEl = document.querySelector('.level1-challenge-title');
+  if (titleEl) titleEl.textContent = `🔍 Identify the organ (${done + 1} of ${total})`;
+  renderBodyMap();
+  renderOrganSidebar();
+}
+
+function onBodyHotspotClick(organId, evt) {
+  if (GS.currentLevel !== 1) {
+    if (evt) showOrganHoverCard(organId, evt);
+    return;
+  }
+  if (!GS.level1TargetOrgan) return;
+  if (GS.level1Identified.includes(organId) && organId !== GS.level1TargetOrgan) {
+    showToast('That organ is already identified — find the one matching the symptom', 'info');
+    return;
+  }
+  if (organId === GS.level1TargetOrgan) {
+    GS.level1Streak++;
+    GS.level1CorrectCount++;
+    if (!GS.level1Identified.includes(organId)) GS.level1Identified.push(organId);
+    syncLevel1StreakUI();
+    saveGameState({ completed: false });
+    hideOrganHoverCard();
+    showToast(`Correct! Streak is now ${GS.level1Streak}`, 'success');
+    pickNextLevel1Target();
+  } else {
+    GS.level1Streak = Math.max(0, GS.level1Streak - 1);
+    syncLevel1StreakUI();
+    saveGameState({ completed: false });
+    showToast('Wrong organ — try again! (−1 streak)', 'error');
+  }
+}
+
+async function completeLevel1() {
+  GS.level1Score = GS.level1Streak;
+  GS.level1Complete = true;
+  saveGameState({ completed: false });
+  await apiPost('/level/unlock', {
+    user_id: GS.userId,
+    level_id: 1,
+    quiz_score: GS.level1Streak
+  });
+  const s = $('l1-streak-display'); if (s) s.textContent = GS.level1Streak;
+  const c = $('l1-correct-display'); if (c) c.textContent = GS.level1CorrectCount;
+  const m = $('l1-complete-msg');
+  if (m) {
+    m.textContent = GS.level1Streak >= 8
+      ? `Outstanding! You identified all 10 organs with a streak of ${GS.level1Streak}!`
+      : `Well done! You found all 10 organs. Keep practising to raise your streak next time!`;
+  }
+  showScreen('level1-complete');
+  confetti();
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  LEVEL 2/3 — AUTO ORGAN QUEUE
+// ═══════════════════════════════════════════════════════════════
+function startAutoOrganQueue() {
+  const next = GAME_DATA.organs.find(o => !GS.organsHealed.includes(o.id));
+  if (!next) {
+    if (GS.currentLevel === 2) showLevel2Complete();
+    else if (GS.currentLevel === 3) finishLevel3();
+    return;
+  }
+  GS.currentOrgan = next;
+  GS.currentStep = 0;
+  GS.stepFirstAttempt = true;
+  if (!GS.organStats[next.id]) GS.organStats[next.id] = { correct: 0, wrong: 0 };
+  showGameScreen();
+}
+
+async function showLevel2Complete() {
+  GS.level2Score = GS.score;
+  GS.level2Complete = true;
+  const total = GS.totalCorrect + GS.totalWrong;
+  const acc = total > 0 ? Math.round((GS.totalCorrect / total) * 100) : 0;
+  const unlockScore = Math.max(acc, 70);
+  saveGameState({ completed: false });
+  await apiPost('/level/unlock', { user_id: GS.userId, level_id: 2, quiz_score: unlockScore });
+  if ($('l2-score-display')) $('l2-score-display').textContent = GS.score;
+  if ($('l2-organs-display')) $('l2-organs-display').textContent = GS.organsHealed.length;
+  if ($('l2-acc-display')) $('l2-acc-display').textContent = acc + '%';
+  if ($('l2-cw-display')) $('l2-cw-display').textContent = `${GS.totalCorrect} / ${GS.totalWrong}`;
+  showScreen('level2-complete');
+  confetti();
+}
+
+async function finishLevel3() {
+  GS.level3Score = GS.score;
+  GS.level3Complete = true;
+  const total = GS.totalCorrect + GS.totalWrong;
+  const acc = total > 0 ? Math.round((GS.totalCorrect / total) * 100) : 0;
+  const unlockScore = Math.max(acc, 80);
+  saveGameState({ completed: true });
+  await apiPost('/level/unlock', { user_id: GS.userId, level_id: 3, quiz_score: unlockScore });
+  gameComplete(acc);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  LEVEL QUIZ (legacy — unused in new flow)
 // ═══════════════════════════════════════════════════════════════
 let quizAnswers = []; // selected option index per question
 
@@ -404,73 +879,285 @@ function showLevelQuizResult(passed, scorePct, minScore, nextLevelId) {
   if (passed) confetti();
 }
 
-// ─── RESUME ───────────────────────────────────────────────────
-// showResumePrompt removed — resume/restart now shown on level cards in goToLevelSelect()
+// ─── RESUME / PERSISTENCE ─────────────────────────────────────
+function applyProgressState(p, localSnapshot) {
+  const s = localSnapshot && typeof localSnapshot === 'object' ? localSnapshot : {};
+  const merged = { ...p, ...s };
 
-async function resumeGame(priorSessionId) {
-  showToast('Loading your progress…', 'info');
+  GS.score            = merged.score ?? 0;
+  GS.organsHealed     = merged.organsHealed || [];
+  GS.totalCorrect     = merged.totalCorrect || 0;
+  GS.totalWrong       = merged.totalWrong || 0;
+  GS.wrongTopics      = merged.wrongTopics || [];
+  GS.organStats       = merged.organStats || {};
+  GS.level1Score      = merged.level1Score || 0;
+  GS.level2Score      = merged.level2Score || 0;
+  GS.level3Score      = merged.level3Score || 0;
+  GS.level1Complete   = !!merged.level1Complete;
+  GS.level2Complete   = !!merged.level2Complete;
+  GS.level3Complete   = !!merged.level3Complete;
+  GS.level1Streak     = merged.level1Streak || 0;
+  GS.level1Identified = merged.level1Identified || [];
+  GS.level1CorrectCount = merged.level1CorrectCount || 0;
+  GS.level1TargetOrgan  = merged.level1TargetOrgan || null;
+  GS.currentStep      = merged.currentStep ?? 0;
+  GS.stepFirstAttempt = merged.stepFirstAttempt !== false;
+  GS.currentLevel     = merged.currentLevel || 1;
+  const lvl = merged.currentLevel || 1;
+  if (usesOrganProgressHealth(lvl)) recalcPatientHealth(lvl);
+  else if (typeof merged.patientHealth === 'number') GS.patientHealth = merged.patientHealth;
+  else GS.patientHealth = 40;
+  if (merged.screen) GS.screen = merged.screen;
+}
 
-  const res = await apiGet(`/progress/${priorSessionId}`);
+function resolveCurrentOrgan(organId) {
+  if (!organId || typeof ORGANS_BY_ID === 'undefined') return null;
+  return GAME_DATA?.organs.find(o => o.id === organId)
+    || JSON.parse(JSON.stringify(ORGANS_BY_ID[organId]));
+}
 
-  if (!res?.progress) {
-    showToast('No saved progress found — starting fresh!', 'info');
-    await goToLevelSelect();
-    return;
-  }
-
-  const p = res.progress;
-  GS.sessionId     = priorSessionId;
-// UPDATED — add 3 lines
-  GS.score         = p.score        || 0;
-  GS.organsHealed  = p.organsHealed || [];
-  GS.totalCorrect  = p.totalCorrect || 0;
-  GS.totalWrong    = p.totalWrong   || 0;
-  GS.wrongTopics   = p.wrongTopics  || [];
-  GS.organStats    = p.organStats   || {};
-  GS.level1Score   = p.level1Score  || 0;
-  GS.level2Score   = p.level2Score  || 0;
-  GS.level3Score   = p.level3Score  || 0;
-  GS.patientHealth = 40 + (GS.organsHealed.length * 12);
-  const savedLevel = p.currentLevel || 1;
-
-  // Load the right level's game data before deciding where to go
-  const ok = await loadGameData(savedLevel);
-  if (!ok) { await goToLevelSelect(); return; }
-
+function syncSessionScores() {
+  if (!GS.sessionId) return;
   apiPost('/score/update', {
     session_id:      GS.sessionId,
     score:           GS.score,
     organs_healed:   GS.organsHealed.length,
     correct_answers: GS.totalCorrect,
     wrong_answers:   GS.totalWrong,
+    level1Score: GS.level1Score,
+    level2Score: GS.level2Score,
+    level3Score: GS.level3Score,
   });
+}
 
-  // ── Decide where to resume based on saved state ────────────
+async function restoreInferredScreen(p) {
+  const savedLevel = GS.currentLevel;
   const allOrgansHealed = GAME_DATA?.organs &&
     GS.organsHealed.length >= GAME_DATA.organs.length;
+  const mode = GAME_DATA?.level?.mode;
+  const organTotal = GAME_DATA?.organs?.length || 10;
 
-  if (p.completed) {
-    // Level was fully completed (organs + quiz passed)
-    // Just go to level select so they can pick next level
-    showToast(`Level ${savedLevel} already completed! Pick your next challenge. 🏆`, 'success');
+  if (p.completed && savedLevel === 3) {
     await goToLevelSelect();
+    return;
+  }
 
-  } else if (allOrgansHealed) {
-    // All organs healed but quiz not done yet — go straight to quiz
-    showToast(`All organs healed! Complete the level quiz to unlock the next level. 🎓`, 'info');
-    showLevelQuiz();
-
-  } else {
-    // Mid-level resume — go to patient screen as before
-    showToast(`Resumed! ${GS.organsHealed.length}/5 organs healed, ${GS.score} pts restored. 💪`, 'success');
+  if (mode === 'identify') {
+    if (GS.level1Complete || GS.level1Identified.length >= organTotal) {
+      await goToLevelSelect();
+      return;
+    }
     showPatientScreen();
+    initLevel1();
+    return;
+  }
+
+  if (allOrgansHealed) {
+    if (savedLevel === 2) {
+      if (!GS.level2Complete) await showLevel2Complete();
+      else await goToLevelSelect();
+    } else if (savedLevel === 3) {
+      if (!GS.level3Complete) await finishLevel3();
+      else await goToLevelSelect();
+    } else {
+      await goToLevelSelect();
+    }
+    return;
+  }
+
+  if (mode === 'investigate' || mode === 'advanced') {
+    if (GS.currentOrgan && !GS.organsHealed.includes(GS.currentOrgan.id)) {
+      showGameScreen();
+    } else {
+      startAutoOrganQueue();
+    }
+    return;
+  }
+
+  await goToLevelSelect();
+}
+
+async function restoreToScreen(screen, p) {
+  if (screen === 'menu') {
+    initMenu();
+    const inp = $('player-name');
+    if (inp && GS.username) inp.value = GS.username;
+    return;
+  }
+  if (screen === 'howtoplay') {
+    showScreen('howtoplay');
+    return;
+  }
+  if (screen === 'leaderboard') {
+    await showLeaderboard();
+    return;
+  }
+  if (screen === 'level-select') {
+    await goToLevelSelect();
+    return;
+  }
+
+  const savedLevel = GS.currentLevel;
+  if (!GAME_DATA) {
+    const ok = await loadGameData(savedLevel);
+    if (!ok) { await goToLevelSelect(); return; }
+  }
+
+  const mode = GAME_DATA.level?.mode;
+  const organTotal = GAME_DATA.organs?.length || 10;
+
+  switch (screen) {
+    case 'patient':
+      if (mode === 'identify') {
+        showPatientScreen();
+        initLevel1();
+      } else {
+        showPatientScreen();
+      }
+      break;
+    case 'game':
+      applyGameLayoutMode();
+      if (GS.currentOrgan && !GS.organsHealed.includes(GS.currentOrgan.id)) {
+        showGameScreen();
+      } else {
+        await restoreInferredScreen(p);
+      }
+      break;
+    case 'healed':
+      if (GS.currentOrgan) showHealedScreen(GS.currentOrgan);
+      else await restoreInferredScreen(p);
+      break;
+    case 'level1-complete':
+      if ($('l1-streak-display')) $('l1-streak-display').textContent = GS.level1Streak;
+      if ($('l1-correct-display')) $('l1-correct-display').textContent = GS.level1CorrectCount;
+      showScreen('level1-complete');
+      break;
+    case 'level2-complete': {
+      const total = GS.totalCorrect + GS.totalWrong;
+      const acc = total > 0 ? Math.round((GS.totalCorrect / total) * 100) : 0;
+      if ($('l2-score-display')) $('l2-score-display').textContent = GS.level2Score || GS.score;
+      if ($('l2-organs-display')) $('l2-organs-display').textContent = GS.organsHealed.length;
+      if ($('l2-acc-display')) $('l2-acc-display').textContent = acc + '%';
+      if ($('l2-cw-display')) $('l2-cw-display').textContent = `${GS.totalCorrect} / ${GS.totalWrong}`;
+      showScreen('level2-complete');
+      break;
+    }
+    case 'complete': {
+      const total = GS.totalCorrect + GS.totalWrong;
+      const acc = total > 0 ? Math.round((GS.totalCorrect / total) * 100) : 0;
+      showScreen('complete');
+      renderCompleteScreen(acc);
+      break;
+    }
+    case 'level-quiz':
+      showLevelQuiz();
+      break;
+    default:
+      await restoreInferredScreen(p);
   }
 }
 
-function confirmRestart(levelId) {
-  // Show a simple confirm — no overlay needed, just browser confirm
+async function restoreFromSessionId(sessionId, preferredScreen, options = {}) {
+  const { silent = false } = options;
+  const local = getLocalSession();
+  const res = await apiGet(`/progress/${sessionId}`);
+
+  if (!res?.progress) {
+    if (GS.userId) {
+      if (!silent) showToast('Session found — opening level select', 'info');
+      await goToLevelSelect();
+      return true;
+    }
+    if (!silent) showToast('No saved progress found — starting fresh!', 'info');
+    return false;
+  }
+
+  const p = res.progress;
+  GS.sessionId = sessionId;
+  if (local?.sessionId === sessionId) {
+    if (local.userId) GS.userId = local.userId;
+    if (local.username) GS.username = local.username;
+  }
+  applyProgressState(p, local?.snapshot);
+  const savedLevel = GS.currentLevel || 1;
+
+  const ok = await loadGameData(savedLevel);
+  if (!ok) {
+    await goToLevelSelect();
+    return true;
+  }
+
+  const organId = local?.snapshot?.currentOrganId || p.currentOrganId;
+  GS.currentOrgan = resolveCurrentOrgan(organId);
+  syncSessionScores();
+
+  const screen = preferredScreen || p.screen || GS.screen;
+  if (screen && screen !== 'menu') {
+    await restoreToScreen(screen, p);
+  } else {
+    await restoreInferredScreen(p);
+  }
+
+  persistLocalSession();
+  if (!silent) showToast('Welcome back — progress restored', 'success');
+  return true;
+}
+
+async function resumeGame(priorSessionId) {
+  showToast('Loading your progress…', 'info');
+  GS.sessionId = priorSessionId;
+  GS.priorSessionId = null;
+  const ok = await restoreFromSessionId(priorSessionId, null);
+  if (!ok) await goToLevelSelect();
+}
+
+async function restoreSessionOnLoad() {
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  const local = getLocalSession();
+  if (!local?.sessionId) {
+    initMenu();
+    return;
+  }
+
+  GS.sessionId      = local.sessionId;
+  GS.userId         = local.userId || null;
+  GS.username       = local.username || '';
+  GS.priorSessionId = local.priorSessionId || null;
+  GS.currentLevel   = local.currentLevel || local.snapshot?.currentLevel || 1;
+
+  const ok = await restoreFromSessionId(local.sessionId, local.screen, { silent: true });
+  if (!ok) {
+    clearLocalSession();
+    initMenu();
+  }
+}
+
+async function confirmRestart(levelId) {
   const ok = confirm('Start fresh? Your progress on this level will be lost.');
-  if (ok) selectLevel(levelId);
+  if (!ok) return;
+  if (GS.sessionId) {
+    GS.priorSessionId = null;
+    resetLevelPlayState(levelId);
+    await loadGameData(levelId);
+    saveGameState({ completed: false });
+    apiPost('/score/update', {
+      session_id: GS.sessionId,
+      score: 0,
+      organs_healed: 0,
+      correct_answers: 0,
+      wrong_answers: 0,
+      level1Score: GS.level1Score,
+      level2Score: GS.level2Score,
+      level3Score: GS.level3Score,
+    });
+  }
+  const mode = GAME_DATA?.level?.mode;
+  if (mode === 'identify') {
+    showPatientScreen();
+    initLevel1();
+  } else {
+    startAutoOrganQueue();
+  }
 }
 
 function freshStart() {
@@ -481,51 +1168,81 @@ function freshStart() {
 
 // ─── PATIENT SCREEN ───────────────────────────────────────────
 function showPatientScreen() {
+  syncLevelBadge();
   GS.currentOrgan = null; GS.currentStep = 0; GS.stepFirstAttempt = true;
   showScreen('patient');
+  const isL1 = isLevel1Identify();
+  syncLevel1PatientUI(isL1);
+  const title = $('ps-screen-title');
+  if (title) title.textContent = isL1 ? 'IDENTIFY ORGANS' : 'SELECT ORGAN';
   renderSymptoms();
   renderOrganSidebar();
+  if (isL1) { renderBodyMap(); syncLevel1StreakUI(); }
   syncAllHealthBars();
-  syncAllScores();
+  if (!isL1) syncAllScores();
 }
 
 function renderSymptoms() {
+  if (isLevel1Identify()) return;
   const el = $('symptom-list');
   if (!el || !GAME_DATA) return;
-  el.innerHTML = GAME_DATA.patient.symptoms
+  const generic = GAME_DATA.patient.genericSymptoms || [];
+  el.innerHTML = generic
+    .slice(0, 3)
     .map(s => `<li><span class="symptom-dot"></span>${s}</li>`).join('');
+  const hint = $('ps-general-hint');
+  if (hint) hint.textContent = 'Multiple systems affected — select an organ to investigate';
 }
 
 function renderOrganSidebar() {
   const el = $('organ-sidebar');
   if (!el || !GAME_DATA) return;
+  const isL1 = isLevel1Identify();
   el.innerHTML = GAME_DATA.organs.map(o => {
     const healed = GS.organsHealed.includes(o.id);
+    const identified = GS.level1Identified.includes(o.id);
+    const done = isL1 ? identified : healed;
+    const click = isL1 ? '' : `onclick="selectOrgan('${o.id}')"`;
+    const status = isL1
+      ? (identified ? '✓ Found' : '')
+      : (healed ? '✓ Healed' : '');
+    if (isL1) {
+      return `
+    <div class="ps-organ-card ps-organ-card--l1 ${done ? 'healed' : ''}"
+         style="border-color:${done ? 'var(--green)' : o.color};cursor:default">
+      <div class="ps-organ-info">
+        <div class="ps-organ-name">${o.name.toUpperCase()}</div>
+        ${status ? `<div class="ps-organ-disease" style="color:var(--green)">${status}</div>` : ''}
+      </div>
+      <div class="ps-organ-arrow" style="color:${done ? 'var(--green)' : o.color}">${done ? '✓' : ''}</div>
+    </div>`;
+    }
     return `
-    <div class="ps-organ-card ${healed ? 'healed' : ''}"
-         onclick="selectOrgan('${o.id}')"
-         style="border-color:${healed ? 'var(--green)' : o.color}">
+    <div class="ps-organ-card ${done ? 'healed' : ''}" ${click}
+         style="border-color:${done ? 'var(--green)' : o.color}">
       <div class="ps-organ-icon"
-           style="background:${healed ? 'rgba(46,213,115,.15)' : o.color + '22'};
-                  border-color:${healed ? 'var(--green)' : o.color}">
+           style="background:${done ? 'rgba(46,213,115,.15)' : o.color + '22'};
+                  border-color:${done ? 'var(--green)' : o.color}">
         <span style="font-size:22px">${o.icon}</span>
       </div>
       <div class="ps-organ-info">
         <div class="ps-organ-name">${o.name.toUpperCase()}</div>
-        <div class="ps-organ-disease" style="color:${healed ? 'var(--green)' : o.color}">
-          ${healed ? '✓ Healed' : o.disease}
-        </div>
+        ${status ? `<div class="ps-organ-disease" style="color:var(--green)">${status}</div>` : ''}
       </div>
-      <div class="ps-organ-arrow" style="color:${healed ? 'var(--green)' : o.color}">
-        ${healed ? '✓' : '›'}
+      <div class="ps-organ-arrow" style="color:${done ? 'var(--green)' : o.color}">
+        ${done ? '✓' : '›'}
       </div>
     </div>`;
   }).join('');
-  // UPDATED
-if (cc) cc.textContent = `${GS.organsHealed.length} / ${GAME_DATA?.organs?.length || 5}`;
+  const cc = $('organs-cleared-count');
+  if (cc) {
+    const n = isL1 ? GS.level1Identified.length : GS.organsHealed.length;
+    cc.textContent = `${n} / ${GAME_DATA.organs.length}`;
+  }
 }
 
 function selectOrgan(id) {
+  if (isLevel1Identify()) return;
   const organ = GAME_DATA?.organs.find(o => o.id === id);
   if (!organ) return;
   if (GS.organsHealed.includes(id)) {
@@ -537,56 +1254,116 @@ function selectOrgan(id) {
 }
 
 // ─── GAME SCREEN ──────────────────────────────────────────────
-function showGameScreen() { showScreen('game'); renderGameScreen(); }
+function showGameScreen() { showScreen('game'); applyGameLayoutMode(); renderGameScreen(); }
 
 function renderGameScreen() {
   const organ = GS.currentOrgan;
   if (!organ) return;
+  syncLevelBadge();
+  applyGameLayoutMode();
   const ho = $('header-organ-name');
   if (ho) ho.textContent = `${organ.icon} ${organ.name.toUpperCase()} — ${organ.disease}`;
   syncAllHealthBars(); syncAllScores();
-  renderPatientPanel(); renderOrganVisual();
-  renderStatusPanel(); renderStepTabs();
-  renderOrganFooter(); renderCurrentStep();
+  if (!usesSplitInvestigateLayout()) {
+    renderPatientPanel();
+    renderStatusPanel();
+  }
+  renderOrganVisual();
+  renderStepTabs();
+  renderOrganFooter();
+  renderCurrentStep();
 }
 
 function renderPatientPanel() {
   const el = $('game-symptoms');
-  if (el && GAME_DATA) el.innerHTML = GAME_DATA.patient.symptoms.slice(0,4)
-    .map(s => `<li>${s}</li>`).join('');
+  if (el && GS.currentOrgan) {
+    el.innerHTML = (GS.currentOrgan.symptoms || [])
+      .map(s => `<li><span class="symptom-dot"></span>${s}</li>`).join('');
+  }
+  let scenarioBox = $('level3-scenario-box');
+  if (GS.currentLevel === 3 && GS.currentOrgan?.level3Scenario) {
+    if (!scenarioBox) {
+      const panel = document.querySelector('.patient-panel');
+      if (panel) {
+        scenarioBox = document.createElement('div');
+        scenarioBox.id = 'level3-scenario-box';
+        panel.insertBefore(scenarioBox, $('game-symptoms'));
+      }
+    }
+    if (scenarioBox) {
+      const sc = GS.currentOrgan.level3Scenario;
+      scenarioBox.innerHTML = `<strong style="font-family:Orbitron,sans-serif;font-size:.65rem;color:var(--blue)">CLINICAL SCENARIO</strong><p>${sc.text}</p><p class="l3-hint">💡 Hint: ${sc.hint}</p>`;
+      scenarioBox.style.display = 'block';
+    }
+  } else if (scenarioBox) {
+    scenarioBox.style.display = 'none';
+  }
   const hints = {
     blood:'Look for signs of anemia — fatigue and pale skin are key clues.',
     eyes:'Poor vision especially at night is a classic Vitamin A deficiency sign.',
     bones:'Bone pain and weakness — think about calcium and Vitamin D.',
     lungs:'Breathing difficulty — antioxidants protect lung tissue from damage.',
-    stomach:'Indigestion and gut problems — fiber and hydration are the solution.'
+    stomach:'Indigestion and gut problems — fiber and hydration are the solution.',
+    brain:'Focus and memory issues — Omega-3 and B vitamins support the brain.',
+    skin:'Dry itchy skin — Vitamin E and zinc protect skin cells.',
+    heart:'Irregular heartbeat — potassium and Omega-3 help the heart.',
+    small_intestine:'Weak despite eating — probiotics and fiber help absorption.',
+    large_intestine:'Constipation — fiber and water keep the large intestine healthy.'
   };
   const hint = $('game-hint-text');
-  if (hint && GS.currentOrgan) hint.textContent = hints[GS.currentOrgan.id] || 'Inspect this organ carefully.';
+  if (hint && GS.currentOrgan) {
+    hint.textContent = GS.currentLevel === 3 && GS.currentOrgan.level3Scenario
+      ? GS.currentOrgan.level3Scenario.hint
+      : (hints[GS.currentOrgan.id] || 'Inspect this organ carefully.');
+  }
 }
 
-const ORGAN_SVGS = {
-  blood: `<div style="text-align:center;width:100%;"><img src="images/blood_cells.png" alt="Red Blood Cells" style="width:100%;height:220px;border-radius:12px;object-fit:cover;border:3px solid #e74c3c;box-shadow:0 0 24px #e74c3c88;"/><div style="margin-top:8px;font-size:11px;color:#e74c3c;font-weight:bold;letter-spacing:1px;">Red Blood Cells</div></div>`,
-  eyes:  `<div style="text-align:center;width:100%;"><img src="images/eye.png" alt="Eyes" style="width:100%;max-height:220px;border-radius:12px;object-fit:contain;border:3px solid #3498db;box-shadow:0 0 24px #3498db88;"/><div style="margin-top:8px;font-size:11px;color:#3498db;font-weight:bold;letter-spacing:1px;">Human Eye</div></div>`,
-  bones: `<div style="text-align:center;width:100%;"><img src="images/bones.png" alt="Bones" style="width:100%;height:300px;border-radius:12px;object-fit:cover;border:3px solid #f39c12;box-shadow:0 0 24px #f39c1288;"/><div style="margin-top:8px;font-size:11px;color:#f39c12;font-weight:bold;letter-spacing:1px;">Bone Structure</div></div>`,
-  lungs: `<div style="text-align:center;width:100%;"><img src="images/lungs.png" alt="Lungs" style="width:100%;max-height:220px;border-radius:12px;object-fit:contain;border:3px solid #9b59b6;box-shadow:0 0 24px #9b59b688;"/><div style="margin-top:8px;font-size:11px;color:#9b59b6;font-weight:bold;letter-spacing:1px;">Lungs</div></div>`,
-  stomach:`<div style="text-align:center;width:100%;"><img src="images/stomach.png" alt="Stomach" style="width:100%;max-height:220px;border-radius:12px;object-fit:contain;border:3px solid #1abc9c;box-shadow:0 0 24px #1abc9c88;"/><div style="margin-top:8px;font-size:11px;color:#1abc9c;font-weight:bold;letter-spacing:1px;">Stomach</div></div>`
+/** Canonical 3D/visual asset per organ (all 10). Used when DB has no image_url. */
+const ORGAN_VISUAL_ASSETS = {
+  blood:            { src: 'images/blood_cells.png',   caption: 'Red Blood Cells',     fit: 'cover' },
+  eyes:             { src: 'images/eye.png',           caption: 'Human Eye',           fit: 'contain' },
+  bones:            { src: 'images/bones.png',         caption: 'Bone Structure',      fit: 'cover' },
+  lungs:            { src: 'images/lungs.png',         caption: 'Lungs',               fit: 'contain' },
+  stomach:          { src: 'images/stomach.png',         caption: 'Stomach',             fit: 'contain' },
+  brain:            { src: 'images/human_body_3d.png', caption: 'Brain & Nervous System', fit: 'contain' },
+  skin:             { src: 'images/human_body_3d.png', caption: 'Skin & Body Surface', fit: 'contain' },
+  heart:            { src: 'images/human_body.png',    caption: 'Heart & Circulation', fit: 'contain' },
+  small_intestine:  { src: 'images/stomach.png',         caption: 'Small Intestine',     fit: 'contain' },
+  large_intestine:  { src: 'images/whole_grains.png',  caption: 'Large Intestine',     fit: 'contain' }
 };
+
+function getOrganVisualSrc(organ) {
+  if (organ.image_url) return organ.image_url;
+  const asset = ORGAN_VISUAL_ASSETS[organ.id];
+  if (asset) return asset.src;
+  return organ.image || null;
+}
 
 function renderOrganVisual() {
   const el = $('organ-visual');
   if (!el) return;
   const organ  = GS.currentOrgan;
   const healed = GS.organsHealed.includes(organ.id);
-  // Use image_url from DB if available, otherwise fall back to local SVG map
-  const imgHtml = organ.image_url
-    ? `<div style="text-align:center;width:100%;"><img src="${organ.image_url}" alt="${organ.name}" style="width:100%;max-height:240px;border-radius:12px;object-fit:contain;border:3px solid ${organ.color};box-shadow:0 0 24px ${organ.color}88;"/></div>`
-    : (ORGAN_SVGS[organ.id] || `<div style="font-size:80px;text-align:center;padding:30px">${organ.icon}</div>`);
+  const asset  = ORGAN_VISUAL_ASSETS[organ.id];
+  const imgSrc = getOrganVisualSrc(organ);
+  const fit    = asset?.fit || 'contain';
+  const caption = asset?.caption || organ.name;
+
+  const imgHtml = imgSrc
+    ? `<div class="organ-visual-media">
+        <img class="organ-visual-img organ-visual-img--${fit}" src="${imgSrc}" alt="${organ.name}"
+             onerror="this.style.display='none';this.nextElementSibling?.classList.remove('hidden')"/>
+        <div class="organ-visual-fallback hidden">${organ.icon}</div>
+        <div class="organ-visual-caption" style="color:${organ.color}">${caption}</div>
+       </div>`
+    : `<div class="organ-visual-fallback organ-visual-fallback--solo">${organ.icon}</div>`;
+
   el.innerHTML = `
     <div class="organ-svg-container ${healed ? 'healed-glow' : 'problem-pulse'}" style="--oc:${organ.color}">
       ${imgHtml}
     </div>
-    <div class="organ-label" style="color:${organ.color}">${organ.icon} ${organ.name} — ${organ.disease}</div>`;
+    <div class="organ-label organ-label--title" style="color:${organ.color}">${organ.icon} ${organ.name}</div>
+    <div class="organ-label organ-label--disease">${organ.disease}</div>`;
 }
 
 function renderStatusPanel() {
@@ -630,15 +1407,30 @@ function renderOrganFooter() {
 // ─── Question Rendering ───────────────────────────────────────
 let selOpt = -1, selFoods = [], nextStepLocked = false;
 
+function buildLevel3ScenarioHtml(organ) {
+  if (!isLevel3Advanced() || !organ?.level3Scenario) return '';
+  const sc = organ.level3Scenario;
+  const symHtml = (organ.symptoms || []).slice(0, 3)
+    .map(s => `<li>${s}</li>`).join('');
+  return `
+    <div class="level3-scenario-card" id="level3-scenario-card">
+      <div class="l3-scenario-label">🔬 Clinical Scenario — ${organ.name} only</div>
+      <p class="l3-scenario-text">${sc.text}</p>
+      ${symHtml ? `<ul class="l3-organ-symptoms">${symHtml}</ul>` : ''}
+      <p class="l3-hint">💡 Hint: ${sc.hint}</p>
+    </div>`;
+}
+
 function renderCurrentStep() {
   const organ = GS.currentOrgan;
   const step  = organ.steps[GS.currentStep];
   const el    = $('question-area');
   if (!el || !step) return;
   selOpt = -1; selFoods = []; nextStepLocked = false;
+  const scenarioHtml = buildLevel3ScenarioHtml(organ);
 
   if (step.type === 'food') {
-    el.innerHTML = `
+    el.innerHTML = `${scenarioHtml}
       <div class="question-text">${step.question}</div>
       <div class="food-grid">
         ${step.options.map((f,i) => `
@@ -652,7 +1444,7 @@ function renderCurrentStep() {
       <button class="submit-btn" id="submit-btn" onclick="submitFood()" disabled>Submit Answer</button>
       <div class="answer-feedback hidden" id="answer-feedback"></div>`;
   } else {
-    el.innerHTML = `
+    el.innerHTML = `${scenarioHtml}
       <div class="question-text">${step.question}</div>
       <div class="options-list">
         ${step.options.map((opt,i) => `
@@ -713,7 +1505,7 @@ function submitOpt() {
   showFeedback(ok, step.explanation);
   if (ok) {
     recordAnswer(true);
-    let pts = [2,3].includes(GS.currentStep) ? 150 : 100;
+    let pts = 100;
     if (GS.stepFirstAttempt) pts += 50;
     addScore(pts); showNextButton();
   } else {
@@ -782,32 +1574,18 @@ function nextStep() {
 }
 
 // ─── Organ Healing ────────────────────────────────────────────
-const ORGAN_FACTS = {
-  blood:   "The human body has about 5 liters of blood. Red blood cells live for about 120 days!",
-  eyes:    "The human eye can distinguish about 10 million different colors!",
-  bones:   "The human body has 206 bones. The femur is the longest and strongest bone!",
-  lungs:   "Your lungs inhale about 11,000 liters of air per day!",
-  stomach: "Your stomach produces a new lining every 3–4 days to protect itself from acid!"
-};
+function getOrganFunFact(organ) {
+  return organ.hoverInfo?.funFact || '';
+}
 
 function healOrgan() {
   const organ = GS.currentOrgan;
+  const gain = getHealthGainPerOrgan();
   GS.organsHealed.push(organ.id);
-  GS.patientHealth = Math.min(100, GS.patientHealth + 12);
+  recalcPatientHealth();
   addScore(200);
   apiPost('/score/save', { session_id: GS.sessionId, organ: organ.id, score: GS.score });
-  // UPDATED
-  apiPost('/progress/save', {
-    session_id: GS.sessionId,
-    gameState: {
-      score: GS.score, organsHealed: GS.organsHealed, completed: true,
-      totalCorrect: GS.totalCorrect, totalWrong: GS.totalWrong,
-      wrongTopics: GS.wrongTopics, currentLevel: GS.currentLevel,
-      level1Score: GS.level1Score || 0,
-      level2Score: GS.level2Score || 0,
-      level3Score: GS.level3Score || 0,
-    }
-  });
+  saveGameState({ completed: false });
   showHealedScreen(organ);
 }
 
@@ -823,58 +1601,71 @@ function showHealedScreen(organ) {
   if (msg)    msg.textContent    = `Great job! You fixed the ${organ.name} problem!`;
   if (icon)   icon.textContent   = organ.icon;
   if (score)  score.textContent  = '+200 points';
-  if (fact)   fact.textContent   = ORGAN_FACTS[organ.id] || '';
-  if (health) health.textContent = `Patient health: ${GS.patientHealth}% (+12%)`;
+  if (fact)   fact.textContent   = getOrganFunFact(organ);
+  const gain = getHealthGainPerOrgan();
+  if (health) health.textContent = `Patient health: ${GS.patientHealth}% (+${gain}%)`;
   confetti();
 }
 
 function continueAfterHeal() {
+  if (GS.currentLevel === 1) {
+    showPatientScreen();
+    return;
+  }
   const remaining = GAME_DATA.organs.filter(o => !GS.organsHealed.includes(o.id));
   if (remaining.length === 0) {
-    // All organs healed — show level quiz before game complete screen
-    showLevelQuiz();
+    if (GS.currentLevel === 2) showLevel2Complete();
+    else if (GS.currentLevel === 3) finishLevel3();
   } else {
-    showPatientScreen();
+    startAutoOrganQueue();
   }
 }
 
 // ─── Game Complete ────────────────────────────────────────────
-function gameComplete() {
-  GS.patientHealth = 100; syncAllHealthBars(); addScore(500);
-  // UPDATED
-    apiPost('/progress/save', {
-      session_id: GS.sessionId,
-      gameState: {
-        score:        GS.score,
-        organsHealed: GS.organsHealed,
-        completed:    true,
-        totalCorrect: GS.totalCorrect,
-        totalWrong:   GS.totalWrong,
-        wrongTopics:  GS.wrongTopics,
-        currentLevel: GS.currentLevel,
-        level1Score: GS.level1Score || 0,
-        level2Score: GS.level2Score || 0,
-        level3Score: GS.level3Score || 0,
-      }
-    });
+function gameComplete(accuracyPct) {
+  addScore(500);
+  saveGameState({ completed: true });
   showScreen('complete');
-  renderCompleteScreen();
+  renderCompleteScreen(accuracyPct);
   confetti();
 }
 
-function renderCompleteScreen() {
+function gradeFromAccuracy(acc) {
+  if (acc >= 90) return 'A+';
+  if (acc >= 75) return 'A';
+  if (acc >= 60) return 'B+';
+  if (acc >= 45) return 'B';
+  return 'C';
+}
+
+function renderCompleteScreen(accuracyPct) {
   const un = $('complete-username');  if (un) un.textContent = GS.username;
-  const fs = $('final-score-display'); if (fs) fs.textContent = GS.score;
+  const combined = (GS.level1Score || 0) + (GS.level2Score || 0) + (GS.level3Score || 0);
+  const fs = $('final-score-display'); if (fs) fs.textContent = combined || GS.score;
+  const l1 = $('l1-final-display'); if (l1) l1.textContent = GS.level1Score || 0;
+  const l2 = $('l2-final-display'); if (l2) l2.textContent = GS.level2Score || 0;
+  const l3 = $('l3-final-display'); if (l3) l3.textContent = GS.level3Score || 0;
   const oh = $('organs-healed-count'); if (oh) oh.textContent = GS.organsHealed.length;
   const tc = $('total-correct-display'); if (tc) tc.textContent = GS.totalCorrect;
   const tw = $('total-wrong-display');   if (tw) tw.textContent = GS.totalWrong;
   const total = GS.totalCorrect + GS.totalWrong;
-  const acc   = total > 0 ? Math.round((GS.totalCorrect/total)*100) : 0;
+  const acc   = accuracyPct != null ? accuracyPct : (total > 0 ? Math.round((GS.totalCorrect/total)*100) : 0);
+  const accEl = $('final-acc-display'); if (accEl) accEl.textContent = acc + '%';
   const gr    = $('grade-display');
-  if (gr) gr.textContent = acc>=90?'A+':acc>=75?'A':acc>=60?'B+':acc>=45?'B':'C';
+  if (gr) gr.textContent = gradeFromAccuracy(acc);
+  const title = $('complete-main-title');
+  if (title) title.textContent = '🏆 All Levels Complete!';
+  const sub = document.querySelector('.complete-sub');
+  if (sub) {
+    sub.innerHTML = `Outstanding work, <strong id="complete-username">${GS.username}</strong>! You completed all three levels. Grade: <strong>${gradeFromAccuracy(acc)}</strong> (${acc}% accuracy on Level 3).`;
+  }
   const os = $('organs-summary');
-  if (os && GAME_DATA) os.innerHTML = GAME_DATA.organs.map(o =>
-    `<div class="organ-summary-chip">${o.icon} ${o.name} — ${o.disease} ✓</div>`).join('');
+  if (os && typeof ORGANS_BY_ID !== 'undefined') {
+    os.innerHTML = ALL_ORGAN_IDS.map(id => {
+      const o = ORGANS_BY_ID[id];
+      return `<div class="organ-summary-chip">${o.icon} ${o.name} — ${o.disease} ✓</div>`;
+    }).join('');
+  }
   renderRevisionTopics();
 }
 
@@ -898,6 +1689,7 @@ function renderRevisionTopics() {
 // UPDATED
 function addScore(pts) {
   GS.score += pts; syncAllScores(); syncAllHealthBars(); popup(`+${pts}`, false);
+  if (GS.currentLevel >= 2) saveGameState({ completed: false });
   apiPost('/score/update', {
     session_id: GS.sessionId, score: GS.score,
     organs_healed: GS.organsHealed.length,
@@ -911,7 +1703,11 @@ function addScore(pts) {
 function syncAllScores() { $$('.score-display').forEach(el => el.textContent = GS.score); }
 
 function syncAllHealthBars() {
-  const pct = GS.patientHealth + '%';
+  const minH = getHealthBarMin();
+  const defaultH = getInitialPatientHealth();
+  const raw = Number(GS.patientHealth);
+  const health = Math.min(100, Math.max(minH, Number.isFinite(raw) ? raw : defaultH));
+  const pct = health + '%';
   ['health-bar-fill-p','health-bar-fill-s','health-bar-fill-g'].forEach(id => {
     const el = $(id); if (el) el.style.width = pct;
   });
@@ -930,7 +1726,10 @@ function popup(txt, isDeduct = false) {
 
 // ─── Navigation ───────────────────────────────────────────────
 function backToMenu()    { initMenu(); }
-function backToPatient() { showPatientScreen(); }
+function backToPatient() {
+  if (GS.currentLevel >= 2) startAutoOrganQueue();
+  else showPatientScreen();
+}
 function showHowToPlay() { showScreen('howtoplay'); }
 
 async function showLeaderboard() {
@@ -956,7 +1755,6 @@ async function showLeaderboard() {
         <span class="lb-score">${e.total_score} pts</span>
         <span class="lb-organs">${e.organs_healed}/10 🫀</span>
       </div>
-      // UPDATED
       <div class="lb-entry-stats">
         <span class="lb-stat lb-stat-correct">✅ ${e.correct_answers||0} correct</span>
         <span class="lb-stat lb-stat-wrong">❌ ${e.wrong_answers||0} wrong</span>
@@ -965,8 +1763,6 @@ async function showLeaderboard() {
         <span class="lb-stat" style="color:#3498db">L2: ${e.level2_score||0}</span>
         <span class="lb-stat" style="color:#9b59b6">L3: ${e.level3_score||0}</span>
       </div>
-
-
     </div>`;
   }).join('');
 }
@@ -1041,13 +1837,38 @@ function setupUsernameInput() {
 }
 
 // ─── Init ─────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => { initMenu(); });
+document.addEventListener('DOMContentLoaded', () => { restoreSessionOnLoad(); });
+
+window.addEventListener('beforeunload', () => {
+  persistLocalSession();
+  if (!GS.sessionId) return;
+  try {
+    const payload = JSON.stringify({
+      session_id: GS.sessionId,
+      gameState: buildGameState()
+    });
+    navigator.sendBeacon?.(
+      `${window.API_BASE}/api/progress/save`,
+      new Blob([payload], { type: 'application/json' })
+    );
+  } catch { /* ignore */ }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') persistLocalSession();
+});
 
 function restartGame() {
+  clearLocalSession();
   GS.score=0; GS.patientHealth=40; GS.organsHealed=[]; GS.currentOrgan=null;
   GS.currentStep=0; GS.stepFirstAttempt=true; GS.totalCorrect=0;
   GS.totalWrong=0; GS.wrongTopics=[]; GS.organStats={}; GS.sessionId=null;
+  GS.userId=null;
   GS.priorSessionId=null;
+  GS.level1Score=0; GS.level2Score=0; GS.level3Score=0;
+  GS.level1Complete=false; GS.level2Complete=false; GS.level3Complete=false;
+  GS.level1Streak=0; GS.level1Identified=[]; GS.level1CorrectCount=0;
+  GS.level1TargetOrgan=null;
   GAME_DATA = null;
   initMenu();
 }

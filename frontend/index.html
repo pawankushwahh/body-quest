@@ -14,12 +14,61 @@
 
 <!-- --------------------------------------------------------------------------- -->
 
-<div class="screen" data-screen="level-select">
-  <div id="level-cards" style="max-width:500px;margin:40px auto;padding:20px"></div>
+<div class="screen" data-screen="level-select" id="screen-level-select">
+  <div class="level-select-bg" aria-hidden="true"></div>
+  <header class="level-select-header">
+    <button type="button" class="btn-back-small" onclick="backToMenu()">← Menu</button>
+    <div class="level-select-brand">
+      <div class="level-select-logo">🫀 BODY QUEST</div>
+      <h1 class="level-select-title">Choose Your Level</h1>
+      <p class="level-select-sub">Heal Rohan organ by organ — finish each level to unlock the next</p>
+    </div>
+    <div class="level-select-user" id="level-select-username"></div>
+  </header>
+  <div class="level-select-body">
+    <div id="level-cards" class="level-cards-list">
+      <div class="level-cards-loading">Loading levels…</div>
+    </div>
+  </div>
 </div>
 
 <div class="screen" data-screen="level-quiz">
   <div id="quiz-questions" style="max-width:500px;margin:40px auto;padding:20px"></div>
+</div>
+
+<div class="screen" data-screen="level1-complete" id="screen-level1-complete">
+  <div class="healed-bg-glow" aria-hidden="true"></div>
+  <div class="healed-content level-complete-content">
+    <h1 class="healed-title">🎉 Level 1 Complete!</h1>
+    <p class="healed-message" id="l1-complete-msg">You identified all organs correctly!</p>
+    <div class="complete-stats complete-stats-3">
+      <div class="stat-card"><div class="stat-val" id="l1-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
+      <div class="stat-card"><div class="stat-val" id="l1-correct-display">0</div><div class="stat-label">✅ Correct IDs</div></div>
+      <div class="stat-card"><div class="stat-val">10</div><div class="stat-label">🫀 Organs Found</div></div>
+    </div>
+    <div class="healed-btn-row">
+      <button class="btn-continue" onclick="startLevelAfterComplete(2)">Start Level 2 →</button>
+      <button class="btn-menu" onclick="backToMenu()">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" data-screen="level2-complete" id="screen-level2-complete">
+  <div class="healed-bg-glow"></div>
+  <div class="healed-content level-complete-content">
+    <h1 class="healed-title">🎉 Level 2 Complete!</h1>
+    <p class="healed-message" id="l2-complete-msg">All organs investigated and healed!</p>
+    <div class="complete-stats complete-stats-4">
+      <div class="stat-card"><div class="stat-val" id="l2-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
+      <div class="stat-card"><div class="stat-val" id="l2-organs-display">10</div><div class="stat-label">🫀 Organs Healed</div></div>
+      <div class="stat-card"><div class="stat-val" id="l2-acc-display">0%</div><div class="stat-label">📊 Accuracy</div></div>
+      <div class="stat-card stat-card-correct"><div class="stat-val" id="l2-cw-display">0/0</div><div class="stat-label">✅ / ❌</div></div>
+    </div>
+    <div class="healed-btn-row">
+      <button class="btn-continue" onclick="startLevelAfterComplete(3)">Start Level 3 →</button>
+      <button class="btn-menu" onclick="backToMenu()">Menu</button>
+    </div>
+  </div>
 </div>
 <!-- --------------------------------------------------------------------------- -->
 
@@ -81,7 +130,9 @@
   <!-- Top bar -->
   <div class="ps-topbar">
     <button class="btn-back-small" onclick="backToMenu()">← Menu</button>
-    <div class="ps-title">SELECT ORGAN</div>
+    <div class="level-play-badge" id="level-badge-patient" aria-label="Current level"></div>
+    <div class="ps-title" id="ps-screen-title">SELECT ORGAN</div>
+    <div class="level1-streak-badge" id="level1-streak-bar" style="display:none">🔥 Streak: <span id="level1-streak-count">0</span></div>
     <div class="score-badge">⭐ <span class="score-display">0</span></div>
   </div>
 
@@ -94,30 +145,37 @@
         </div>
         <div class="ps-patient-name">Patient Condition</div>
       </div>
-      <div class="ps-symptoms-box">
+      <div class="ps-symptoms-box" id="ps-symptoms-box">
         <div class="ps-sym-title">Symptoms</div>
         <ul id="symptom-list"></ul>
       </div>
-      <div class="ps-hint-box">
-        Select an organ to investigate the problem
+      <div class="ps-hint-box" id="ps-general-hint">
+        Multiple systems affected — select an organ to investigate
+      </div>
+      <div class="level1-challenge-box" id="level1-challenge" style="display:none">
+        <div class="level1-challenge-title">🔍 Identify the organ</div>
+        <p class="level1-symptom-label">Symptom clue (one organ only):</p>
+        <p id="level1-symptom-text" class="level1-symptom-text"></p>
+        <p class="level1-challenge-hint">Hover hotspots to learn · click the matching organ</p>
       </div>
     </div>
 
     <!-- Center: Body Diagram -->
     <div class="ps-center">
       <div class="ps-body-wrap">
-        <img src="images/human_body.png" style="width:100%;height:100%;object-fit:contain;"/>
-        <!-- Organ hotspots -->
+        <img id="ps-body-img" class="ps-body-base" src="images/human_body_3d.png" alt="Human body outline" style="width:100%;height:100%;object-fit:contain;"/>
+        <!-- Single clickable organ markers (image + info + identification) -->
         <div id="body-map"></div>
       </div>
-      <div class="ps-body-hint">Click a highlighted organ to begin</div>
+      <div class="ps-body-hint" id="ps-body-hint">Click a highlighted organ to begin</div>
+      <div id="organ-hover-card" class="organ-hover-card hidden" aria-hidden="true"></div>
     </div>
 
     <!-- Right: Organ List -->
     <div class="ps-right">
-      <div class="ps-organ-list-title">SELECT ORGAN</div>
+      <div class="ps-organ-list-title" id="ps-organ-list-title">SELECT ORGAN</div>
       <div id="organ-sidebar"></div>
-      <div class="ps-health-wrap">
+      <div class="ps-health-wrap" id="ps-health-wrap">
         <div class="ps-health-label">
           <span>❤️ Patient Health</span>
           <span id="health-percent-s" style="color:#ff4757">40%</span>
@@ -126,8 +184,8 @@
         <div class="health-track" style="display:none"><div class="health-fill" id="health-bar-fill-p" style="width:40%"></div></div>
         <span id="health-percent-p" style="display:none">40%</span>
       </div>
-      <div class="organs-cleared-row">
-        <span>Organs cleared:</span>
+      <div class="organs-cleared-row" id="organs-cleared-row">
+        <span id="organs-cleared-label">Organs cleared:</span>
         <span id="organs-cleared-count" style="color:var(--green);font-weight:700;">0 / 10</span>
       </div>
     </div>
@@ -137,7 +195,8 @@
 <!-- SCREEN: GAME -->
 <div class="screen" data-screen="game" id="screen-game">
   <div class="game-topbar">
-    <button class="btn-back-small" onclick="backToPatient()">← Organs</button>
+    <button class="btn-back-small" id="game-back-btn" onclick="backToPatient()">← Organs</button>
+    <div class="level-play-badge" id="level-badge-game" aria-label="Current level"></div>
     <div class="topbar-organ" id="header-organ-name">🩸 BLOOD — Anemia</div>
     <div class="health-wrap">
       <span class="health-label">❤️</span>
@@ -192,12 +251,16 @@
       </div>
     </div>
 
-    <!-- Center -->
+    <!-- Center (Levels 2–3: 1/3 organ + 2/3 Q&A via .level-split-play) -->
     <div class="center-panel">
-      <div id="organ-visual"></div>
-      <div class="step-tabs-wrap" id="step-tabs"></div>
-      <div class="question-area-wrap">
-        <div id="question-area"></div>
+      <div class="l2-organ-panel">
+        <div id="organ-visual"></div>
+      </div>
+      <div class="l2-qa-panel">
+        <div class="step-tabs-wrap" id="step-tabs"></div>
+        <div class="question-area-wrap">
+          <div id="question-area"></div>
+        </div>
       </div>
     </div>
 
@@ -247,28 +310,42 @@
 <div class="screen" data-screen="complete" id="screen-complete">
   <div class="complete-content">
     <span class="trophy-icon">🏆</span>
-    <h1 class="complete-title">Patient Fully Recovered!</h1>
-    <p class="complete-sub">Outstanding work, <strong id="complete-username"></strong>! You diagnosed and healed all organs!</p>
-    <div class="complete-stats complete-stats-5">
+    <h1 class="complete-title" id="complete-main-title">🏆 All Levels Complete!</h1>
+    <p class="complete-sub">Outstanding work, <strong id="complete-username"></strong>! You mastered all three levels!</p>
+    <div class="complete-stats complete-stats-6">
       <div class="stat-card">
         <div class="stat-val" id="final-score-display">0</div>
-        <div class="stat-label">🌟 Total Score</div>
+        <div class="stat-label">🌟 Combined Score</div>
       </div>
       <div class="stat-card">
-        <div class="stat-val" id="organs-healed-count">5</div>
-        <div class="stat-label">🫀 Organs Healed</div>
+        <div class="stat-val" id="l1-final-display">0</div>
+        <div class="stat-label">🔥 Level 1 Streak</div>
       </div>
-      <div class="stat-card stat-card-correct">
-        <div class="stat-val" id="total-correct-display" style="color:var(--green)">0</div>
-        <div class="stat-label">✅ Correct Answers</div>
+      <div class="stat-card">
+        <div class="stat-val" id="l2-final-display">0</div>
+        <div class="stat-label">🟡 Level 2 Score</div>
       </div>
-      <div class="stat-card stat-card-wrong">
-        <div class="stat-val" id="total-wrong-display" style="color:var(--red)">0</div>
-        <div class="stat-label">❌ Wrong Answers</div>
+      <div class="stat-card">
+        <div class="stat-val" id="l3-final-display">0</div>
+        <div class="stat-label">🔴 Level 3 Score</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="final-acc-display">0%</div>
+        <div class="stat-label">📊 Accuracy</div>
       </div>
       <div class="stat-card">
         <div class="stat-val" id="grade-display">A+</div>
-        <div class="stat-label">📊 Grade</div>
+        <div class="stat-label">🎓 Overall Grade</div>
+      </div>
+    </div>
+    <div class="complete-stats complete-stats-2" style="margin-top:8px">
+      <div class="stat-card stat-card-correct">
+        <div class="stat-val" id="total-correct-display" style="color:var(--green)">0</div>
+        <div class="stat-label">✅ Correct (L3)</div>
+      </div>
+      <div class="stat-card stat-card-wrong">
+        <div class="stat-val" id="total-wrong-display" style="color:var(--red)">0</div>
+        <div class="stat-label">❌ Wrong (L3)</div>
       </div>
     </div>
     <!-- Organs summary -->
@@ -286,7 +363,7 @@
     </div>
     <div class="complete-actions">
       <button class="btn-primary" onclick="restartGame()">🔄 Play Again</button>
-      <button class="btn-ghost" onclick="showLeaderboard()">🏆 Leaderboard</button>
+      <button class="btn-ghost" onclick="showLeaderboard()">🏆 View Leaderboard</button>
     </div>
   </div>
 </div>
@@ -303,7 +380,7 @@
       <div class="lb-header">
         <div class="lb-trophy-ring">🏆</div>
         <div class="lb-title">Top Healers</div>
-        <div class="lb-sub">Complete all 10 organs to appear here</div>
+        <div class="lb-sub">Level 1, 2 &amp; 3 scores shown per player</div>
         <div class="lb-divider"></div>
       </div>
       <div id="leaderboard-list"><div class="lb-loading">Loading scores...</div></div>
@@ -321,28 +398,32 @@
   <div class="centered-content">
     <div class="htp-content">
       <div class="htp-title">📖 How to Play</div>
-      <div class="htp-step"><div class="htp-num">1</div><div class="htp-text"><strong>Meet the Patient</strong><span>A sick patient appears with multiple symptoms. Read the condition carefully to understand what organs might be affected.</span></div></div>
-      <div class="htp-step"><div class="htp-num">2</div><div class="htp-text"><strong>Select an Organ</strong><span>Click any red-highlighted organ from the body diagram or the sidebar to start investigating.</span></div></div>
-      <div class="htp-step"><div class="htp-num">3</div><div class="htp-text"><strong>Complete 5 Tasks Per Organ</strong><span>Identify disease → Choose the right food → Explain why → Prevention method → Conceptual biology question.</span></div></div>
-      <div class="htp-step"><div class="htp-num">4</div><div class="htp-text"><strong>Earn Points</strong><span>Correct answers earn 100 pts. Reasoning/concept answers earn 150 pts. First-attempt bonus: +50 pts. Healing an organ earns +200 pts!</span></div></div>
-      <div class="htp-step"><div class="htp-num">5</div><div class="htp-text"><strong>Heal All 10 Organs</strong>
-  <span>Heal Blood, Eyes, Bones, Lungs, Stomach, Brain, Skin, Heart, Small Intestine and Large Intestine to fully recover the patient and earn the final +500 completion bonus!</span>
-</div></div>
+      <div class="htp-step"><div class="htp-num">1</div><div class="htp-text"><strong>Three Progressive Levels</strong><span>Complete Level 1 to unlock Level 2, then Level 3. You cannot skip ahead — finish each level before the next one opens. Progress saves automatically; use Resume on the level screen to continue.</span></div></div>
+      <div class="htp-step"><div class="htp-num">2</div><div class="htp-text"><strong>Level 1 — Organ Identification</strong><span>Read one symptom at a time and click the matching organ on the body map. Hover hotspots to learn NCERT facts. Correct picks build your streak; wrong picks lower it (never below 0). Identify all 10 organs to finish: Blood, Eyes, Bones, Lungs, Stomach, Brain, Skin, Heart, Small Intestine, and Large Intestine.</span></div></div>
+      <div class="htp-step"><div class="htp-num">3</div><div class="htp-text"><strong>Level 2 — Organ Investigation</strong><span>Split screen: organ visual (left) and questions (right). Organs auto-play in order. Five steps per organ: Identify disease → Food → Why? → Prevent → Concept. Health starts at 40% and +12% per organ healed. Scoring: +100 correct, +50 first try, −30 wrong, +200 per organ healed.</span></div></div>
+      <div class="htp-step"><div class="htp-num">4</div><div class="htp-text"><strong>Level 3 — Advanced Diagnosis</strong><span>Same split layout and organ order. Each organ shows a 2–3 sentence mixed-concept scenario with a hint (that organ only). Harder NCERT Grade 9–10 questions. Same scoring as Level 2. Health starts at 0% and +10% per organ healed.</span></div></div>
+      <div class="htp-step"><div class="htp-num">5</div><div class="htp-text"><strong>Finish &amp; Leaderboard</strong><span>After Level 3 you earn a final +500 bonus and see your grade from accuracy. The leaderboard shows your total score plus separate Level 1 (streak), Level 2, and Level 3 scores.</span></div></div>
       <div class="scoring-table">
-        <div class="scoring-title">🏆 Scoring System</div>
+        <div class="scoring-title">🏆 Scoring (Levels 2 &amp; 3)</div>
         <div class="scoring-row"><span>Correct answer</span><span class="pts">+100 pts</span></div>
-        <div class="scoring-row"><span>Reasoning / Concept</span><span class="pts">+150 pts</span></div>
         <div class="scoring-row"><span>First attempt bonus</span><span class="pts">+50 pts</span></div>
+        <div class="scoring-row"><span>Wrong answer</span><span class="pts">−30 pts (min 0)</span></div>
         <div class="scoring-row"><span>Organ fully healed</span><span class="pts">+200 pts</span></div>
-        <div class="scoring-row"><span>All organs healed</span><span class="pts">+500 pts</span></div>
-        <div class="scoring-row"><span>Max possible score</span><span class="pts" style="color:var(--accent-gold)">~5,000 pts</span></div>
+        <div class="scoring-row"><span>All levels complete</span><span class="pts">+500 pts</span></div>
+        <div class="scoring-row"><span>Level 1</span><span class="pts">Streak score</span></div>
+        <div class="scoring-row"><span>Level 2 health</span><span class="pts">40% → +12%/organ</span></div>
+        <div class="scoring-row"><span>Level 3 health</span><span class="pts">0% → +10%/organ</span></div>
       </div>
       <button class="btn-primary" onclick="backToMenu()" style="margin-top:20px;">Let's Go! 🚀</button>
     </div>
   </div>
 </div>
 
-<script src="api-config.js"></script>   <!-- ADD THIS FIRST -->
+<script src="api-config.js"></script>
+<script src="data/organs-shared.js"></script>
+<script src="data/level1-organs.js"></script>
+<script src="data/level2-organs.js"></script>
+<script src="data/level3-organs.js"></script>
 <script src="organs.js"></script>
 <script src="game.js"></script>
 </body>

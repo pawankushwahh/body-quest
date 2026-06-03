@@ -1,221 +1,121 @@
 # Body Quest 🫀
-**Journey Inside the Human Body — NCERT Biology Learning Game**
 
-Built for UTMT Learning Games Portal (utmt.org/learning_games)
+**Journey Inside the Human Body** — an NCERT Class 9–10 biology learning game for the [UTMT Learning Games Portal](https://utmt.org).
+
+Students help patient **Rohan** across three levels: identify organs on a body map, investigate nutrient-related diseases, and complete advanced diagnosis challenges.
 
 ---
 
-## Project Structure
+## Documentation
+
+| Guide | Audience |
+|--------|----------|
+| **[docs/DEVELOPER.md](docs/DEVELOPER.md)** | Engineers — architecture, API, state, deployment, code map |
+| **[docs/CONTENT.md](docs/CONTENT.md)** | Writers / teachers — editing questions & NCERT content |
+| **[frontend/data/README.md](frontend/data/README.md)** | Quick pointer to per-level data files |
+
+---
+
+## Quick start
+
+### Frontend only (no database)
+
+```bash
+cd frontend
+open index.html
+# Or use Live Server / python -m http.server 5500
+```
+
+Gameplay works; scores and leaderboard need the backend.
+
+### Full stack
+
+```bash
+# 1. PostgreSQL
+createdb bodyquest
+
+# 2. Backend
+cd backend
+cp .env.example .env   # set DATABASE_URL
+pip install -r requirements.txt
+python app.py          # http://127.0.0.1:5001
+
+# 3. Frontend — set API in frontend/api-config.js
+window.API_BASE = 'http://127.0.0.1:5001';
+
+# 4. Serve frontend on http://localhost:5500 (or similar)
+```
+
+Tables are created automatically on first backend run.
+
+---
+
+## Project structure
 
 ```
 body-quest/
+├── docs/                 ← Developer & content documentation
 ├── frontend/
-│   ├── index.html          ← All game screens
-│   ├── style.css           ← Complete styling (dark medical theme)
-│   ├── game.js             ← All game logic & state management
-│   ├── api-config.js       ← API base URL configuration
-│   ├── organs_pause.js     ← Organ pause/resume logic
-│   └── images/             ← Food & organ images
-├── backend/
-│   ├── app.py              ← Flask API server
-│   ├── db.py               ← Database connection pool & schema
-│   ├── gamedata.py         ← All organ data, questions & quizzes (static)
-│   ├── render.yaml         ← Render / Railway deployment config
-│   ├── requirements.txt    ← Python dependencies
-│   └── .env                ← Environment variables (never commit this)
-└── README.md
+│   ├── index.html        ← All screens (SPA)
+│   ├── game.js           ← Game logic & GS state
+│   ├── style.css
+│   ├── organs.js         ← Merges data/*.js per level
+│   ├── data/             ← Game content (source of truth)
+│   └── images/
+└── backend/
+    ├── app.py            ← Flask API
+    ├── db.py             ← PostgreSQL schema
+    └── gamedata.py       ← Legacy duplicate (API only)
 ```
 
 ---
 
-## Game Content
+## Three levels (summary)
 
-All organ data, questions, and quizzes live in **`gamedata.py`** — no database needed for content. To add or edit questions, update that file and redeploy.
+| Level | Mode | What players do |
+|-------|------|-----------------|
+| **1** | Organ identification | Match one symptom at a time to body-map hotspots; build a streak |
+| **2** | Investigation | 5 steps × 10 organs (disease → food → why → prevent → concept); health 40% → +12%/organ |
+| **3** | Advanced | Same flow + scenario cards; harder questions; health 0% → +10%/organ |
 
-### 10 Organs across 3 Levels
+**Scoring (L2/L3):** +100 correct, +50 first try, −30 wrong, +200 per organ healed, +500 on full completion. **L1** saves final **streak** as `level1Score`.
 
-| Level | Organs | Pass Score |
-|-------|--------|------------|
-| 1 — The Sick Patient | Blood, Eyes, Bones, Lungs, Stomach | 60% |
-| 2 — Advanced Diagnosis | Brain, Skin, Heart, Small Intestine, Large Intestine | 70% |
-| 3 — Master Healer | All 10 organs (harder questions) | 80% |
-
-### Nutrient–Disease Map
-
-| Organ | Disease | Nutrient |
-|-------|---------|----------|
-| Blood | Anemia | Iron |
-| Eyes | Night Blindness | Vitamin A |
-| Bones | Rickets | Vitamin D |
-| Lungs | Breathing Issues | Vitamin C |
-| Stomach | Indigestion | Fiber |
-| Brain | Lack of Concentration | Omega-3 |
-| Skin | Dermatitis | Vitamin E |
-| Heart | Poor Cardiovascular Health | Potassium |
-| Small Intestine | Malabsorption Syndrome | Zinc |
-| Large Intestine | Constipation | Dietary Fiber |
-
-### 5 Tasks Per Organ
-
-1. **Identify the disease** — MCQ diagnosis
-2. **Choose the right food** — Food card selection
-3. **Why this food?** — Reasoning MCQ
-4. **How to prevent?** — Prevention MCQ
-5. **Conceptual question** — NCERT Class 9–10 biology concept
-
-### Scoring
-
-| Action | Points |
-|--------|--------|
-| Correct answer | +100 |
-| Reasoning / Concept question | +150 |
-| First attempt bonus | +50 |
-| Organ healed | +200 |
-| All organs healed | +500 |
-| **Max score** | **~5,000** |
+**Content:** Edit `frontend/data/level1-organs.js`, `level2-organs.js`, `level3-organs.js` — see [docs/CONTENT.md](docs/CONTENT.md).
 
 ---
 
-## Setup Instructions
-
-### Option A — Frontend Only (Simplest)
-
-No backend or database needed. Just open the file.
-
-```bash
-cd body-quest/frontend
-# Open index.html in your browser
-# Mac:    open index.html
-# Windows: start index.html
-# Or use Live Server in VS Code
-```
-
-All gameplay works. Scores and leaderboard won't save without the backend.
-
----
-
-### Option B — Full Stack (With Backend + Database)
-
-#### Step 1 — Install PostgreSQL
-
-```sql
-psql -U postgres
-CREATE DATABASE bodyquest;
-\q
-```
-
-#### Step 2 — Set up Python environment
-
-```bash
-cd body-quest/backend
-pip install -r requirements.txt
-```
-
-#### Step 3 — Configure environment
-
-Create `backend/.env`:
-
-```
-DATABASE_URL=postgresql://postgres:your_password@localhost:5432/bodyquest
-FRONTEND_URL=http://localhost:5500
-FLASK_DEBUG=true
-PORT=5001
-```
-
-#### Step 4 — Run the Flask server
-
-```bash
-cd body-quest/backend
-python app.py
-```
-
-Server starts at: `http://localhost:5001`
-
-Tables are created automatically on first run.
-
----
-
-## Deployment (Railway / Render)
-
-1. Push the `backend/` folder to a GitHub repo
-2. Create a new project on [Railway](https://railway.app) or [Render](https://render.com)
-3. Add a PostgreSQL plugin — the `DATABASE_URL` env var is set automatically
-4. Set `FRONTEND_URL` to your frontend's domain
-5. Railway/Render uses `render.yaml` or detects `app.py` automatically
-
-**Keep-alive (Railway free tier):** Railway sleeps after ~15 min of inactivity causing a 3–8 second cold start. To prevent this, add a free cron job at [cron-job.org](https://cron-job.org) pinging `https://your-app.up.railway.app/api/health` every 14 minutes.
-
----
-
-## API Endpoints
+## API (backend)
 
 | Method | Endpoint | Purpose |
 |--------|----------|---------|
-| POST | `/api/session/start` | Start new game session |
-| POST | `/api/score/update` | Update live score |
-| POST | `/api/score/save` | Save per-organ score |
-| POST | `/api/progress/save` | Save full game state |
-| POST | `/api/level/unlock` | Submit quiz score, unlock next level |
-| GET | `/api/gamedata?level=1` | Get organs + questions for a level |
-| GET | `/api/levels/<user_id>` | Get all levels with lock/unlock status |
-| GET | `/api/leaderboard` | Get top 10 scores |
-| GET | `/api/progress/<session_id>` | Get saved progress |
-| POST | `/api/username/check` | Check username availability |
+| POST | `/api/session/start` | Start session |
+| POST | `/api/progress/save` | Save game state JSON |
+| GET | `/api/progress/<session_id>` | Load progress |
+| GET | `/api/levels/<user_id>` | Level lock/unlock + scores |
+| POST | `/api/level/unlock` | Record level completion |
+| POST | `/api/score/update` | Live leaderboard row |
+| GET | `/api/leaderboard` | Top scores |
 | GET | `/api/health` | Health check |
 
----
-
-## Database Tables
-
-```sql
--- One row per unique player
-CREATE TABLE users (id, username, created_at);
-
--- One row per game attempt
-CREATE TABLE sessions (id, user_id, completed, created_at);
-
--- Multiple rows per session:
---   organ = 'LIVE'  → live leaderboard row
---   organ = 'FINAL' → saved on game complete
---   organ = 'blood' etc → saved per organ healed
-CREATE TABLE scores (
-    id, session_id, user_id, organ,
-    total_score, organs_healed,
-    correct_answers, wrong_answers, total_questions,
-    revision_topics,
-    level1_score, level2_score, level3_score,
-    created_at, updated_at
-);
-
--- Full game-state JSON snapshot, upserted on every save
-CREATE TABLE progress (id, session_id, user_id, game_state_json, created_at, updated_at);
-```
-
-Tables are auto-created on first run via `db.py → create_tables()`.
+Full reference: [docs/DEVELOPER.md#backend--api](docs/DEVELOPER.md#backend--api).
 
 ---
 
-## Tech Stack
+## Deployment
 
-- **Frontend**: HTML5, CSS3, Vanilla JavaScript
-- **Backend**: Python 3.12, Flask, Flask-CORS
-- **Database**: PostgreSQL + psycopg2 (connection pooling via `ThreadedConnectionPool`)
-- **Game content**: Static Python (`gamedata.py`) — cached in memory at startup
-- **Hosting**: Railway / Render (backend), any static host (frontend)
+- **Backend:** Deploy `backend/` to Render/Railway; set `DATABASE_URL` and `FRONTEND_URL`. See `backend/render.yaml`.
+- **Frontend:** Static host; set `frontend/api-config.js` → production API URL.
 
----
-
-## Screens
-
-1. **Main Menu** — Game intro, username input, start
-2. **Patient Introduction** — Body map, symptom list, organ selection
-3. **Organ Investigation** — 5-step gameplay per organ
-4. **Organ Healed** — Celebration, fun fact, continue
-5. **Level Complete / Quiz** — End-of-level quiz to unlock next level
-6. **Game Complete** — Final score, grade, recovery animation
-7. **Leaderboard** — Top 10 players
-8. **How to Play** — Rules and scoring guide
+Details: [docs/DEVELOPER.md#deployment](docs/DEVELOPER.md#deployment).
 
 ---
 
-Built for UTMT — Under The Mango Tree | Learn to Build AI Products
+## Tech stack
+
+- Frontend: HTML, CSS, vanilla JavaScript
+- Backend: Python 3.12+, Flask, PostgreSQL (`psycopg2` pool)
+- Fonts: Orbitron + Exo 2
+
+---
+
+Built for **UTMT — Under The Mango Tree** | Learn to Build AI Products

@@ -782,24 +782,24 @@ STATIC_LEVELS = [
     {
         "id": 1,
         "sort_order": 1,
-        "title": "The Sick Patient",
-        "description": "Diagnose and heal: Blood, Eyes, Bones, Lungs & Stomach.",
+        "title": "Organ Identification",
+        "description": "Match symptoms to organs on the body map. All 10 organs.",
         "min_pass_score": 60,
-        "organ_ids": ["blood", "eyes", "bones", "lungs", "stomach"]
+        "organ_ids": ["blood", "eyes", "bones", "lungs", "stomach", "brain", "skin", "heart", "small_intestine", "large_intestine"]
     },
     {
         "id": 2,
         "sort_order": 2,
-        "title": "Advanced Diagnosis",
-        "description": "Diagnose and heal: Brain, Skin, Heart, Small Intestine & Large Intestine.",
+        "title": "Organ Investigation",
+        "description": "Heal all 10 organs through 5-step diagnosis in sequence.",
         "min_pass_score": 70,
-        "organ_ids": ["brain", "skin", "heart", "small_intestine", "large_intestine"]
+        "organ_ids": ["blood", "eyes", "bones", "lungs", "stomach", "brain", "skin", "heart", "small_intestine", "large_intestine"]
     },
     {
         "id": 3,
         "sort_order": 3,
-        "title": "Master Healer",
-        "description": "All 10 organs. Harder questions. Are you ready?",
+        "title": "Advanced Diagnosis",
+        "description": "Mixed-concept scenarios. Harder questions. All 10 organs.",
         "min_pass_score": 80,
         "organ_ids": ["blood", "eyes", "bones", "lungs", "stomach", "brain", "skin", "heart", "small_intestine", "large_intestine"]
     }
