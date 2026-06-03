@@ -261,7 +261,21 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   letter-spacing:.1em;margin:0 0 6px}
 .level1-symptom-text{font-size:.92rem;color:var(--text);line-height:1.55;margin:0 0 10px;font-weight:500}
 .level1-challenge-hint{font-size:.72rem;color:var(--text-muted);margin:0;line-height:1.4;font-style:italic}
-.ps-left.l1-active .level1-challenge-box{margin-top:0;flex:1}
+.level1-guidelines{
+  margin-top:12px;padding:12px 14px;border-radius:10px;
+  background:rgba(0,184,255,.06);border:1px solid rgba(0,184,255,.22);
+  box-shadow:0 0 16px rgba(0,184,255,.06)}
+.level1-guidelines-title{
+  font-family:'Orbitron',sans-serif;font-size:.62rem;color:var(--blue);
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+.level1-guidelines-list{
+  margin:0;padding-left:18px;font-size:.74rem;color:var(--text-muted);
+  line-height:1.55}
+.level1-guidelines-list li{margin-bottom:6px}
+.level1-guidelines-list li:last-child{margin-bottom:0}
+.level1-guidelines-list strong{color:var(--text);font-weight:600}
+.ps-left.l1-active .level1-challenge-box{margin-top:0;flex:0 0 auto}
+.ps-left.l1-active .level1-guidelines{flex:1;min-width:0}
 .ps-left.l1-active .ps-patient-card{flex-shrink:0}
 .ps-topbar .level1-streak-badge{flex-shrink:0}
 
@@ -1159,6 +1173,8 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   .ps-center{order:-1}
   .ps-body-wrap{height:320px;max-height:320px}
   .ps-left{flex-direction:row;flex-wrap:wrap;gap:10px}
+  .ps-left.l1-active .level1-challenge-box,
+  .ps-left.l1-active .level1-guidelines{width:100%}
   .ps-patient-card{flex:1;min-width:140px}
   .ps-symptoms-box{flex:2;min-width:200px}
   .ps-hint-box{width:100%}

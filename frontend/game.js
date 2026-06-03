@@ -457,6 +457,7 @@ function syncLevel1PatientUI(isL1) {
   const clearedLabel = $('organs-cleared-label');
   const left = document.querySelector('.ps-left');
   const challenge = $('level1-challenge');
+  const guidelines = $('level1-guidelines');
   const streakBar = $('level1-streak-bar');
   const bodyHint = $('ps-body-hint');
   const showHealth = !isL1;
@@ -470,6 +471,7 @@ function syncLevel1PatientUI(isL1) {
   if (clearedLabel) clearedLabel.textContent = isL1 ? 'Identified:' : 'Organs cleared:';
   if (left) left.classList.toggle('l1-active', isL1);
   if (challenge) challenge.style.display = isL1 ? 'block' : 'none';
+  if (guidelines) guidelines.style.display = isL1 ? 'block' : 'none';
   if (streakBar) streakBar.style.display = isL1 ? 'flex' : 'none';
   if (bodyHint) {
     bodyHint.textContent = isL1
