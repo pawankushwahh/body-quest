@@ -218,16 +218,18 @@ Key functions in `game.js`: `initLevel1`, `pickNextLevel1Target`, `onBodyHotspot
 | 4 | `prevent` | MCQ — prevention |
 | 5 | `concept` | MCQ — NCERT concept |
 
-- **Health bar:** Starts at **40%**, +**12%** per organ healed (minimum displayed 40%).
-- **Complete:** `showLevel2Complete()` → `level2-complete` screen.
+- **Health bar:** Starts at **0%**, +**10%** per organ healed (max 100%). Shown on patient sidebar (desktop) and mobile topbar / game patient card.
+- **Pass to unlock L3:** All 10 organs healed **and** `accuracy >= 70%` (`LEVEL_PASS_MIN[2]`). Otherwise retry screen; `level2Complete` stays `false`.
+- **Complete:** `showLevel2Complete()` → `level2-complete` screen (pass or fail UI).
 
 ### Level 3 — Advanced diagnosis
 
 - Same split layout and 5 step types as Level 2.
 - Adds **`level3Scenario`** per organ (2–3 sentence mixed clue + hint) shown in the Q&A panel.
 - Questions are harder / more integrative (edit in `level3-organs.js`).
-- **Health bar:** Starts at **0%**, +**10%** per organ healed.
-- **Complete:** `finishLevel3()` → `complete` screen with combined scores and grade.
+- **Health bar:** Same as Level 2 (0% → +10% per organ).
+- **Pass:** All 10 organs healed **and** `accuracy >= 80%`. Sets `level3Complete`; then **View Final Results** → `gameComplete()`.
+- **Fail:** `level3-complete` screen with retry; Level 3 not marked complete on server.
 
 ### Scoring (Levels 2 & 3)
 
@@ -426,8 +428,8 @@ Base URL: `{API_BASE}/api/...` (see `api-config.js`).
 ### Level unlock rules (`/level/unlock`)
 
 - **Level 1:** `quiz_score` = streak; pass if `> 0`.
-- **Level 2:** Pass if `quiz_score >= 70` (frontend sends `max(accuracy, 70)` on complete).
-- **Level 3:** Pass if `quiz_score >= 80`.
+- **Level 2:** Pass if `quiz_score >= 70` (frontend sends **real** accuracy %).
+- **Level 3:** Pass if `quiz_score >= 80` (real accuracy %).
 
 `/api/levels/<user_id>` reads `level1Complete` / `level2Complete` from saved `progress.game_state_json` to set card status.
 

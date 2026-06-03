@@ -75,7 +75,7 @@ body-quest/
 | Level | Mode | What players do |
 |-------|------|-----------------|
 | **1** | Organ identification | Match one symptom at a time to body-map hotspots; build a streak |
-| **2** | Investigation | 5 steps × 10 organs (disease → food → why → prevent → concept); health 40% → +12%/organ |
+| **2** | Investigation | 5 steps × 10 organs; health 0% → +10%/organ (max 100%); 70% accuracy to pass |
 | **3** | Advanced | Same flow + scenario cards; harder questions; health 0% → +10%/organ |
 
 **Scoring (L2/L3):** +100 correct, +50 first try, −30 wrong, +200 per organ healed, +500 on full completion. **L1** saves final **streak** as `level1Score`.

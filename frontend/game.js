@@ -13,7 +13,7 @@ const GS = {
   currentOrgan:     null,
   currentStep:      0,
   score:            0,
-  patientHealth:    40,
+  patientHealth:    0,
   organsHealed:     [],
   stepFirstAttempt: true,
   totalCorrect:     0,
@@ -162,28 +162,23 @@ function usesOrganProgressHealth(level = GS.currentLevel) {
   return level === 2 || level === 3;
 }
 
+const HEALTH_GAIN_PER_ORGAN = 10;
+
 function getHealthGainPerOrgan(level = GS.currentLevel) {
-  if (level === 2) return 12;
-  if (level === 3) return 10;
-  return 12;
+  return usesOrganProgressHealth(level) ? HEALTH_GAIN_PER_ORGAN : 0;
 }
 
 function getInitialPatientHealth(level = GS.currentLevel) {
-  if (level === 2) return 40;
-  if (level === 3) return 0;
-  return 40;
+  return usesOrganProgressHealth(level) ? 0 : 0;
 }
 
 function getHealthBarMin(level = GS.currentLevel) {
-  if (level === 2) return 40;
-  if (level === 3) return 0;
-  return 40;
+  return usesOrganProgressHealth(level) ? 0 : 0;
 }
 
 function recalcPatientHealth(level = GS.currentLevel) {
-  const n = GS.organsHealed.length;
-  if (level === 2) GS.patientHealth = Math.min(100, 40 + n * 12);
-  else if (level === 3) GS.patientHealth = Math.min(100, n * 10);
+  if (!usesOrganProgressHealth(level)) return;
+  GS.patientHealth = Math.min(100, GS.organsHealed.length * HEALTH_GAIN_PER_ORGAN);
 }
 
 function usesSplitInvestigateLayout() {
@@ -272,7 +267,7 @@ async function startGame() {
   clearLocalSession();
 
   // Reset state
-  GS.username = name; GS.score = 0; GS.patientHealth = 40;
+  GS.username = name; GS.score = 0; GS.patientHealth = 0;
   GS.organsHealed = []; GS.currentOrgan = null; GS.currentStep = 0;
   GS.stepFirstAttempt = true; GS.totalCorrect = 0; GS.totalWrong = 0;
   GS.wrongTopics = []; GS.organStats = {};
@@ -455,6 +450,8 @@ function syncLevel1PatientUI(isL1) {
   const symBox = $('ps-symptoms-box');
   const hint = $('ps-general-hint');
   const health = $('ps-health-wrap');
+  const topbarHealth = $('ps-topbar-health');
+  const patientScreen = $('screen-patient');
   const scoreBadge = document.querySelector('.ps-topbar .score-badge');
   const listTitle = $('ps-organ-list-title');
   const clearedLabel = $('organs-cleared-label');
@@ -462,10 +459,12 @@ function syncLevel1PatientUI(isL1) {
   const challenge = $('level1-challenge');
   const streakBar = $('level1-streak-bar');
   const bodyHint = $('ps-body-hint');
+  const showHealth = !isL1;
 
+  if (patientScreen) patientScreen.classList.toggle('show-patient-health', showHealth);
   if (symBox) symBox.style.display = isL1 ? 'none' : '';
   if (hint) hint.style.display = isL1 ? 'none' : '';
-  if (health) health.style.display = isL1 ? 'none' : '';
+  if (health) health.style.display = showHealth ? '' : 'none';
   if (scoreBadge) scoreBadge.style.display = isL1 ? 'none' : '';
   if (listTitle) listTitle.textContent = isL1 ? 'ORGAN PROGRESS' : 'SELECT ORGAN';
   if (clearedLabel) clearedLabel.textContent = isL1 ? 'Identified:' : 'Organs cleared:';
@@ -682,6 +681,104 @@ async function completeLevel1() {
 }
 
 // ═══════════════════════════════════════════════════════════════
+//  LEVEL 2/3 — PASS RULES (completion + accuracy)
+// ═══════════════════════════════════════════════════════════════
+const LEVEL_PASS_MIN = { 2: 70, 3: 80 };
+
+function calcAnswerAccuracy() {
+  const total = GS.totalCorrect + GS.totalWrong;
+  return total > 0 ? Math.round((GS.totalCorrect / total) * 100) : 0;
+}
+
+function levelAccuracyPassed(level) {
+  const min = LEVEL_PASS_MIN[level] ?? 70;
+  return calcAnswerAccuracy() >= min;
+}
+
+function allOrgansHealedForLevel() {
+  const organTotal = GAME_DATA?.organs?.length || 10;
+  return GS.organsHealed.length >= organTotal;
+}
+
+function levelRunPassed(level) {
+  return allOrgansHealedForLevel() && levelAccuracyPassed(level);
+}
+
+function syncLevelEndStats(prefix) {
+  const acc = calcAnswerAccuracy();
+  const scoreEl = $(`${prefix}-score-display`) || $(`${prefix}-end-score-display`);
+  const organsEl = $(`${prefix}-organs-display`) || $(`${prefix}-end-organs-display`);
+  const accEl = $(`${prefix}-acc-display`) || $(`${prefix}-end-acc-display`);
+  const cwEl = $(`${prefix}-cw-display`) || $(`${prefix}-end-cw-display`);
+  if (scoreEl) scoreEl.textContent = GS.score;
+  if (organsEl) organsEl.textContent = GS.organsHealed.length;
+  if (accEl) accEl.textContent = acc + '%';
+  if (cwEl) cwEl.textContent = `${GS.totalCorrect} / ${GS.totalWrong}`;
+  return acc;
+}
+
+function renderLevel2EndScreen(passed, acc) {
+  const min = LEVEL_PASS_MIN[2];
+  const title = $('l2-complete-title');
+  const msg = $('l2-complete-msg');
+  const req = $('l2-pass-requirement');
+  const passActions = $('l2-pass-actions');
+  const failActions = $('l2-fail-actions');
+
+  if (title) {
+    title.textContent = passed ? '🎉 Level 2 Complete!' : '📚 Level 2 — Try Again';
+  }
+  if (msg) {
+    msg.textContent = passed
+      ? `Great work! You healed all organs with ${acc}% accuracy (need ${min}% to pass).`
+      : `You healed all 10 organs, but your accuracy was ${acc}%. You need at least ${min}% to unlock Level 3.`;
+  }
+  if (req) {
+    req.textContent = passed
+      ? `✅ Passed — ${min}% accuracy required`
+      : `Need ${min}% accuracy — you scored ${acc}%`;
+    req.className = passed ? 'level-pass-requirement pass-met' : 'level-pass-requirement pass-miss';
+  }
+  if (passActions) passActions.classList.toggle('hidden', !passed);
+  if (failActions) failActions.classList.toggle('hidden', passed);
+}
+
+function renderLevel3EndScreen(passed, acc) {
+  const min = LEVEL_PASS_MIN[3];
+  const title = $('l3-complete-title');
+  const msg = $('l3-complete-msg');
+  const req = $('l3-pass-requirement');
+  const passActions = $('l3-pass-actions');
+  const failActions = $('l3-fail-actions');
+
+  if (title) {
+    title.textContent = passed ? '🎉 Level 3 Complete!' : '📚 Level 3 — Try Again';
+  }
+  if (msg) {
+    msg.textContent = passed
+      ? `Outstanding! ${acc}% accuracy — you passed the final level (need ${min}%).`
+      : `You finished all organs, but accuracy was ${acc}%. Score at least ${min}% to complete the game.`;
+  }
+  if (req) {
+    req.textContent = passed
+      ? `✅ Passed — ${min}% accuracy required`
+      : `Need ${min}% accuracy — you scored ${acc}%`;
+    req.className = passed ? 'level-pass-requirement pass-met' : 'level-pass-requirement pass-miss';
+  }
+  if (passActions) passActions.classList.toggle('hidden', !passed);
+  if (failActions) failActions.classList.toggle('hidden', passed);
+}
+
+function retryCurrentLevel() {
+  selectLevel(GS.currentLevel);
+}
+
+function goToFinalComplete() {
+  if (!GS.level3Complete) return;
+  gameComplete(calcAnswerAccuracy());
+}
+
+// ═══════════════════════════════════════════════════════════════
 //  LEVEL 2/3 — AUTO ORGAN QUEUE
 // ═══════════════════════════════════════════════════════════════
 function startAutoOrganQueue() {
@@ -699,30 +796,43 @@ function startAutoOrganQueue() {
 }
 
 async function showLevel2Complete() {
+  const acc = syncLevelEndStats('l2');
+  const passed = levelRunPassed(2);
   GS.level2Score = GS.score;
-  GS.level2Complete = true;
-  const total = GS.totalCorrect + GS.totalWrong;
-  const acc = total > 0 ? Math.round((GS.totalCorrect / total) * 100) : 0;
-  const unlockScore = Math.max(acc, 70);
+  GS.level2Complete = passed;
+
   saveGameState({ completed: false });
-  await apiPost('/level/unlock', { user_id: GS.userId, level_id: 2, quiz_score: unlockScore });
-  if ($('l2-score-display')) $('l2-score-display').textContent = GS.score;
-  if ($('l2-organs-display')) $('l2-organs-display').textContent = GS.organsHealed.length;
-  if ($('l2-acc-display')) $('l2-acc-display').textContent = acc + '%';
-  if ($('l2-cw-display')) $('l2-cw-display').textContent = `${GS.totalCorrect} / ${GS.totalWrong}`;
+  const unlockRes = await apiPost('/level/unlock', {
+    user_id: GS.userId,
+    level_id: 2,
+    quiz_score: acc
+  });
+
+  renderLevel2EndScreen(passed, acc);
   showScreen('level2-complete');
-  confetti();
+  if (passed) confetti();
+  else if (unlockRes && !unlockRes.passed) {
+    showToast(`Need ${LEVEL_PASS_MIN[2]}% accuracy to unlock Level 3`, 'info');
+  }
 }
 
 async function finishLevel3() {
+  const acc = syncLevelEndStats('l3');
+  const passed = levelRunPassed(3);
   GS.level3Score = GS.score;
-  GS.level3Complete = true;
-  const total = GS.totalCorrect + GS.totalWrong;
-  const acc = total > 0 ? Math.round((GS.totalCorrect / total) * 100) : 0;
-  const unlockScore = Math.max(acc, 80);
-  saveGameState({ completed: true });
-  await apiPost('/level/unlock', { user_id: GS.userId, level_id: 3, quiz_score: unlockScore });
-  gameComplete(acc);
+  GS.level3Complete = passed;
+
+  saveGameState({ completed: passed });
+  await apiPost('/level/unlock', {
+    user_id: GS.userId,
+    level_id: 3,
+    quiz_score: acc
+  });
+
+  renderLevel3EndScreen(passed, acc);
+  showScreen('level3-complete');
+  if (passed) confetti();
+  else showToast(`Need ${LEVEL_PASS_MIN[3]}% accuracy to complete the game`, 'info');
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -906,7 +1016,7 @@ function applyProgressState(p, localSnapshot) {
   const lvl = merged.currentLevel || 1;
   if (usesOrganProgressHealth(lvl)) recalcPatientHealth(lvl);
   else if (typeof merged.patientHealth === 'number') GS.patientHealth = merged.patientHealth;
-  else GS.patientHealth = 40;
+  else GS.patientHealth = getInitialPatientHealth(lvl);
   if (merged.screen) GS.screen = merged.screen;
 }
 
@@ -954,14 +1064,14 @@ async function restoreInferredScreen(p) {
 
   if (allOrgansHealed) {
     if (savedLevel === 2) {
-      if (!GS.level2Complete) await showLevel2Complete();
-      else await goToLevelSelect();
-    } else if (savedLevel === 3) {
-      if (!GS.level3Complete) await finishLevel3();
-      else await goToLevelSelect();
-    } else {
-      await goToLevelSelect();
+      await showLevel2Complete();
+      return;
     }
+    if (savedLevel === 3) {
+      await finishLevel3();
+      return;
+    }
+    await goToLevelSelect();
     return;
   }
 
@@ -1033,13 +1143,15 @@ async function restoreToScreen(screen, p) {
       showScreen('level1-complete');
       break;
     case 'level2-complete': {
-      const total = GS.totalCorrect + GS.totalWrong;
-      const acc = total > 0 ? Math.round((GS.totalCorrect / total) * 100) : 0;
-      if ($('l2-score-display')) $('l2-score-display').textContent = GS.level2Score || GS.score;
-      if ($('l2-organs-display')) $('l2-organs-display').textContent = GS.organsHealed.length;
-      if ($('l2-acc-display')) $('l2-acc-display').textContent = acc + '%';
-      if ($('l2-cw-display')) $('l2-cw-display').textContent = `${GS.totalCorrect} / ${GS.totalWrong}`;
+      const acc = syncLevelEndStats('l2');
+      renderLevel2EndScreen(levelRunPassed(2), acc);
       showScreen('level2-complete');
+      break;
+    }
+    case 'level3-complete': {
+      const acc = syncLevelEndStats('l3');
+      renderLevel3EndScreen(levelRunPassed(3), acc);
+      showScreen('level3-complete');
       break;
     }
     case 'complete': {
@@ -1254,7 +1366,14 @@ function selectOrgan(id) {
 }
 
 // ─── GAME SCREEN ──────────────────────────────────────────────
-function showGameScreen() { showScreen('game'); applyGameLayoutMode(); renderGameScreen(); }
+function showGameScreen() {
+  const screen = $('screen-game');
+  if (screen) screen.classList.toggle('show-game-health', usesOrganProgressHealth());
+  showScreen('game');
+  applyGameLayoutMode();
+  syncAllHealthBars();
+  renderGameScreen();
+}
 
 function renderGameScreen() {
   const organ = GS.currentOrgan;
@@ -1702,16 +1821,25 @@ function addScore(pts) {
 
 function syncAllScores() { $$('.score-display').forEach(el => el.textContent = GS.score); }
 
+const HEALTH_BAR_FILL_IDS = [
+  'health-bar-fill-p', 'health-bar-fill-s', 'health-bar-fill-g',
+  'health-bar-fill-m-p', 'health-bar-fill-m-g'
+];
+const HEALTH_BAR_PCT_IDS = [
+  'health-percent-p', 'health-percent-s', 'health-percent-g',
+  'health-percent-m-p', 'health-percent-m-g'
+];
+
 function syncAllHealthBars() {
   const minH = getHealthBarMin();
   const defaultH = getInitialPatientHealth();
   const raw = Number(GS.patientHealth);
   const health = Math.min(100, Math.max(minH, Number.isFinite(raw) ? raw : defaultH));
   const pct = health + '%';
-  ['health-bar-fill-p','health-bar-fill-s','health-bar-fill-g'].forEach(id => {
+  HEALTH_BAR_FILL_IDS.forEach(id => {
     const el = $(id); if (el) el.style.width = pct;
   });
-  ['health-percent-p','health-percent-s','health-percent-g'].forEach(id => {
+  HEALTH_BAR_PCT_IDS.forEach(id => {
     const el = $(id); if (el) el.textContent = pct;
   });
 }
@@ -1860,7 +1988,7 @@ document.addEventListener('visibilitychange', () => {
 
 function restartGame() {
   clearLocalSession();
-  GS.score=0; GS.patientHealth=40; GS.organsHealed=[]; GS.currentOrgan=null;
+  GS.score=0; GS.patientHealth=0; GS.organsHealed=[]; GS.currentOrgan=null;
   GS.currentStep=0; GS.stepFirstAttempt=true; GS.totalCorrect=0;
   GS.totalWrong=0; GS.wrongTopics=[]; GS.organStats={}; GS.sessionId=null;
   GS.userId=null;

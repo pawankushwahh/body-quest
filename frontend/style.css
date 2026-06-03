@@ -303,6 +303,9 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   background:radial-gradient(ellipse 80% 70% at 50% 40%,#0a1a3a 0%,#04091a 60%,#020610 100%);
   align-items:center;justify-content:center;text-align:center;padding:40px 20px}
 .level-complete-content{max-width:520px;margin:0 auto}
+.level-pass-requirement{font-size:.82rem;color:var(--text-muted);margin:-4px 0 14px;line-height:1.45}
+.level-pass-requirement.pass-met{color:var(--green)}
+.level-pass-requirement.pass-miss{color:var(--gold)}
 
 /* ── LEVEL SELECT ── */
 #screen-level-select{
@@ -475,9 +478,26 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   animation:hshimmer 3s linear infinite}
 @keyframes hshimmer{0%{background-position:0% 0%}100%{background-position:300% 0%}}
 .health-wrap{display:flex;align-items:center;gap:8px}
-.health-label{font-size:.8rem;color:var(--red)}
+.health-label{font-size:.8rem;color:var(--red);flex-shrink:0}
 .health-track{width:110px;height:10px}
-.health-pct{font-size:.78rem;color:var(--text-muted);min-width:34px}
+.health-track--mobile{flex:1;min-width:72px;max-width:140px}
+.health-pct{font-size:.78rem;color:var(--text-muted);min-width:34px;flex-shrink:0}
+@media(min-width:1025px){
+  #screen-patient.show-patient-health .ps-topbar-health{display:none!important}
+}
+.ps-topbar-health{
+  display:none;align-items:center;gap:8px;flex:1 1 100%;
+  min-width:0;padding:6px 10px;margin-top:4px;
+  background:rgba(255,71,87,.06);border:1px solid rgba(255,71,87,.2);
+  border-radius:8px}
+.ps-topbar-health .health-label{font-size:.72rem}
+.gpc-health-row{
+  display:none;align-items:center;gap:10px;width:100%;
+  padding:10px 14px 12px;border-top:1px solid rgba(255,71,87,.15);
+  background:rgba(0,0,0,.15)}
+.gpc-health-row .gpc-health-label{font-size:.72rem;color:var(--red);flex-shrink:0;white-space:nowrap}
+.gpc-health-row .health-track{flex:1;height:10px}
+.gpc-health-row .health-pct{font-size:.78rem;color:#ff6b81;font-weight:600}
 .score-badge{background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.3);
   border-radius:20px;padding:4px 13px;color:var(--gold);font-weight:700;font-size:.83rem}
 .organs-cleared-row{display:flex;justify-content:space-between;align-items:center;
@@ -1146,6 +1166,8 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   .ps-organ-list-title{width:100%}
   #organ-sidebar{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:100%}
   .ps-health-wrap{flex:1;min-width:160px}
+  #screen-patient.show-patient-health .ps-topbar-health{display:flex}
+  #screen-patient.show-patient-health .ps-health-wrap{display:none!important}
   .organs-cleared-row{flex:1;min-width:140px}
 
   /* GAME SCREEN — vertical stack */
@@ -1208,7 +1230,13 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   .game-topbar{padding:8px 12px;gap:8px;flex-wrap:wrap;min-height:auto}
   .topbar-organ{font-size:.72rem;flex:1;min-width:0}
   .health-track{width:80px!important}
-  .health-pct{display:none}
+  #screen-game.show-game-health .health-wrap{
+    display:flex!important;flex:1 1 100%;order:10;
+    min-width:100%;padding:4px 0;margin-top:2px}
+  #screen-game.show-game-health .health-wrap .health-track{
+    flex:1;max-width:none;width:auto!important}
+  #screen-game.show-game-health .health-pct{display:inline!important}
+  #screen-game.show-game-health .gpc-health-row{display:none}
 
   /* organ footer */
   .organ-footer{padding:8px 14px;min-height:48px}
@@ -1364,7 +1392,10 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   /* Game screen — tighten everything */
   .game-topbar{gap:4px}
   .topbar-organ{font-size:.6rem}
-  .health-wrap{display:none}
+  #screen-patient.show-patient-health .ps-topbar-health{
+    display:flex!important;width:100%;order:5;margin-top:6px}
+  #screen-game.show-game-health .health-wrap{display:none!important}
+  #screen-game.show-game-health .gpc-health-row{display:flex!important;padding:8px 12px}
   .game-layout{gap:8px;padding:6px 6px 0}
   .question-area-wrap{padding:12px}
   .question-text{font-size:.84rem;margin-bottom:14px}
