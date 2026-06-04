@@ -27,13 +27,22 @@ const GS = {
   level2Complete:   false,
   level3Complete:   false,
   level1Streak:     0,
+  level2Streak:     0,
+  level3Streak:     0,
+  level1MaxStreak:  0,
+  level2MaxStreak:  0,
+  level3MaxStreak:  0,
   level1Identified: [],
   level1CorrectCount: 0,
-  level1TargetOrgan:  null
+  level1TargetOrgan:  null,
+  /** True when replaying an already-completed level — overall/banked scores stay fixed */
+  levelReplay:        false
 };
 
 let GAME_DATA = null;
 let _hoverCardOrganId = null;
+/** Last `/api/levels/:userId` payload — used for Play Again / banked scores */
+let USER_LEVELS_CACHE = [];
 
 const SESSION_STORAGE_KEY = 'bodyquest_session';
 
@@ -134,6 +143,8 @@ function buildGameState(extra = {}) {
   return {
     screen: GS.screen,
     score: GS.score,
+    overallScore: getOverallScore(),
+    levelRunScore: getLevelRunScore(),
     patientHealth: GS.patientHealth,
     organsHealed: GS.organsHealed,
     totalCorrect: GS.totalCorrect,
@@ -151,11 +162,55 @@ function buildGameState(extra = {}) {
     level2Complete: !!GS.level2Complete,
     level3Complete: !!GS.level3Complete,
     level1Streak: GS.level1Streak || 0,
+    level2Streak: GS.level2Streak || 0,
+    level3Streak: GS.level3Streak || 0,
+    level1MaxStreak: GS.level1MaxStreak || 0,
+    level2MaxStreak: GS.level2MaxStreak || 0,
+    level3MaxStreak: GS.level3MaxStreak || 0,
     level1Identified: GS.level1Identified || [],
     level1CorrectCount: GS.level1CorrectCount || 0,
     level1TargetOrgan: GS.level1TargetOrgan || null,
+    levelReplay: !!GS.levelReplay,
     ...extra
   };
+}
+
+function wasLevelComplete(levelId) {
+  if (levelId === 1) return !!GS.level1Complete;
+  if (levelId === 2) return !!GS.level2Complete;
+  if (levelId === 3) return !!GS.level3Complete;
+  return false;
+}
+
+function isLevelCompletedOnAccount(levelId) {
+  const lv = USER_LEVELS_CACHE.find(l => l.id === levelId);
+  return lv?.status === 'completed';
+}
+
+function isLevelReplay() {
+  return !!GS.levelReplay;
+}
+
+/** Restore banked level flags/scores from account (new session or level select). */
+function applyUserLevelsFromApi(levels) {
+  if (!levels?.length) return;
+  for (const lv of levels) {
+    if (lv.status !== 'completed') continue;
+    const pts = lv.quiz_score != null && lv.quiz_score !== ''
+      ? Number(lv.quiz_score)
+      : null;
+    if (lv.id === 1) {
+      GS.level1Complete = true;
+      if (Number.isFinite(pts)) GS.level1Score = Math.max(GS.level1Score || 0, pts);
+    } else if (lv.id === 2) {
+      GS.level2Complete = true;
+      if (Number.isFinite(pts)) GS.level2Score = Math.max(GS.level2Score || 0, pts);
+    } else if (lv.id === 3) {
+      GS.level3Complete = true;
+      if (Number.isFinite(pts)) GS.level3Score = Math.max(GS.level3Score || 0, pts);
+    }
+  }
+  syncAllScores();
 }
 
 function usesOrganProgressHealth(level = GS.currentLevel) {
@@ -207,10 +262,143 @@ function resetLevelPlayState(levelId) {
   GS.wrongTopics = [];
   GS.organStats = {};
   GS.level1Streak = 0;
+  GS.level1MaxStreak = 0;
   GS.level1Identified = [];
   GS.level1CorrectCount = 0;
   GS.level1TargetOrgan = null;
+  if (levelId === 2) { GS.level2Streak = 0; GS.level2MaxStreak = 0; }
+  if (levelId === 3) { GS.level3Streak = 0; GS.level3MaxStreak = 0; }
   GS.currentLevel = levelId;
+}
+
+function getLevelRunStreak(level = GS.currentLevel) {
+  if (level === 2) return GS.level2Streak || 0;
+  if (level === 3) return GS.level3Streak || 0;
+  return 0;
+}
+
+function recordLevelMaxStreak(level) {
+  if (level === 1) {
+    GS.level1MaxStreak = Math.max(GS.level1MaxStreak || 0, GS.level1Streak || 0);
+  } else if (level === 2) {
+    GS.level2MaxStreak = Math.max(GS.level2MaxStreak || 0, GS.level2Streak || 0);
+  } else if (level === 3) {
+    GS.level3MaxStreak = Math.max(GS.level3MaxStreak || 0, GS.level3Streak || 0);
+  }
+}
+
+function getLevelMaxStreak(level) {
+  if (level === 1) return GS.level1MaxStreak || 0;
+  if (level === 2) return GS.level2MaxStreak || 0;
+  if (level === 3) return GS.level3MaxStreak || 0;
+  return 0;
+}
+
+function syncLevelEndMaxStreak(prefix) {
+  const el = $(`${prefix}-max-streak-display`);
+  if (!el) return;
+  const level = prefix === 'l1' ? 1 : prefix === 'l2' ? 2 : 3;
+  recordLevelMaxStreak(level);
+  el.textContent = getLevelMaxStreak(level);
+}
+
+function adjustLevelRunStreak(correct) {
+  if (!usesOrganProgressHealth()) return;
+  if (GS.currentLevel === 2) {
+    GS.level2Streak = correct
+      ? GS.level2Streak + 1
+      : Math.max(0, GS.level2Streak - 1);
+    recordLevelMaxStreak(2);
+  } else if (GS.currentLevel === 3) {
+    GS.level3Streak = correct
+      ? GS.level3Streak + 1
+      : Math.max(0, GS.level3Streak - 1);
+    recordLevelMaxStreak(3);
+  }
+  syncLevelRunStatsUI();
+}
+
+/** Points banked from finished levels only */
+function getCommittedLevelsScore() {
+  let total = 0;
+  if (GS.level1Complete) total += GS.level1Score || 0;
+  if (GS.level2Complete) total += GS.level2Score || 0;
+  if (GS.level3Complete) total += GS.level3Score || 0;
+  return total;
+}
+
+/** Score earned in the current level attempt (L2/L3 points; L1 uses streak separately) */
+function getLevelRunScore() {
+  if (GS.currentLevel === 2 || GS.currentLevel === 3) return Math.max(0, GS.score || 0);
+  return 0;
+}
+
+const LEVEL_END_SCREENS = new Set([
+  'level1-complete', 'level2-complete', 'level3-complete', 'complete'
+]);
+
+function shouldIncludeLevelRunInOverall() {
+  if (isLevelReplay()) return false;
+  if (LEVEL_END_SCREENS.has(GS.screen)) return false;
+  if (GS.currentLevel === 2 && !GS.level2Complete) {
+    return GS.screen === 'game' || GS.screen === 'patient' || GS.screen === 'healed';
+  }
+  if (GS.currentLevel === 3 && !GS.level3Complete) {
+    return GS.screen === 'game' || GS.screen === 'patient' || GS.screen === 'healed';
+  }
+  return false;
+}
+
+/** Total for leaderboard / top bar — committed levels + active run (not failed end screens). */
+function getOverallScore() {
+  let total = getCommittedLevelsScore();
+  if (shouldIncludeLevelRunInOverall()) total += getLevelRunScore();
+  return total;
+}
+
+/** Payload for leaderboard LIVE row and /api/score/update (always overall total). */
+function getLiveScorePayload(overrides = {}) {
+  return {
+    session_id:      GS.sessionId,
+    score:           getOverallScore(),
+    organs_healed:   GS.organsHealed.length,
+    correct_answers: GS.totalCorrect,
+    wrong_answers:   GS.totalWrong,
+    level1Score:     GS.level1Score || 0,
+    level2Score:     GS.level2Score || 0,
+    level3Score:     GS.level3Score || 0,
+    ...overrides
+  };
+}
+
+function commitLevelScore(level, passed = true) {
+  if (!passed || isLevelReplay()) return;
+  if (level === 1) GS.level1Score = GS.level1Streak;
+  else if (level === 2) GS.level2Score = getLevelRunScore();
+  else if (level === 3) GS.level3Score = getLevelRunScore();
+  syncAllScores();
+}
+
+function syncLevelRunStatsUI() {
+  if (!usesSplitInvestigateLayout()) return;
+  const streakEl = $('level-run-streak');
+  const scoreEl = $('level-run-score');
+  const accEl = $('level-run-acc');
+  const titleEl = $('level-run-stats-title');
+  if (titleEl) {
+    const practice = isLevelReplay() ? ' (practice)' : '';
+    titleEl.textContent = GS.currentLevel === 3
+      ? `Level 3 Progress${practice}`
+      : `Level 2 Progress${practice}`;
+  }
+  if (streakEl) streakEl.textContent = getLevelRunStreak();
+  if (scoreEl) scoreEl.textContent = getLevelRunScore().toLocaleString();
+  if (accEl) {
+    const total = GS.totalCorrect + GS.totalWrong;
+    accEl.textContent = total > 0
+      ? Math.round((GS.totalCorrect / total) * 100) + '%'
+      : '—';
+  }
 }
 
 function saveGameState(extra = {}) {
@@ -273,7 +461,9 @@ async function startGame() {
   GS.wrongTopics = []; GS.organStats = {};
   GS.level1Score = 0; GS.level2Score = 0; GS.level3Score = 0;
   GS.level1Complete = false; GS.level2Complete = false; GS.level3Complete = false;
-  GS.level1Streak = 0; GS.level1Identified = []; GS.level1CorrectCount = 0;
+  GS.level1Streak = 0; GS.level2Streak = 0; GS.level3Streak = 0;
+  GS.level1MaxStreak = 0; GS.level2MaxStreak = 0; GS.level3MaxStreak = 0;
+  GS.level1Identified = []; GS.level1CorrectCount = 0;
   GS.level1TargetOrgan = null;
 
   const btn = document.querySelector('.start-btn, button[onclick="startGame()"]');
@@ -381,6 +571,7 @@ function renderLevelCard(lv, { hasResume, resumeSessionId }) {
 }
 
 async function goToLevelSelect() {
+  GS.levelReplay = false;
   showScreen('level-select');
   const userEl = $('level-select-username');
   if (userEl) userEl.textContent = GS.username ? `👤 ${GS.username}` : '';
@@ -393,6 +584,9 @@ async function goToLevelSelect() {
     if (container) container.innerHTML = '<div class="level-cards-loading">No levels found.</div>';
     return;
   }
+
+  USER_LEVELS_CACHE = res.levels;
+  applyUserLevelsFromApi(res.levels);
 
   let resumeLevelId = null;
   if (GS.priorSessionId) {
@@ -413,6 +607,7 @@ async function selectLevel(levelId) {
   const ok = await loadGameData(levelId);
   if (!ok) return;
 
+  GS.levelReplay = wasLevelComplete(levelId) || isLevelCompletedOnAccount(levelId);
   resetLevelPlayState(levelId);
   saveGameState({ completed: false });
 
@@ -646,6 +841,7 @@ function onBodyHotspotClick(organId, evt) {
   }
   if (organId === GS.level1TargetOrgan) {
     GS.level1Streak++;
+    recordLevelMaxStreak(1);
     GS.level1CorrectCount++;
     if (!GS.level1Identified.includes(organId)) GS.level1Identified.push(organId);
     syncLevel1StreakUI();
@@ -662,15 +858,20 @@ function onBodyHotspotClick(organId, evt) {
 }
 
 async function completeLevel1() {
-  GS.level1Score = GS.level1Streak;
-  GS.level1Complete = true;
+  if (!isLevelReplay()) {
+    GS.level1Complete = true;
+    commitLevelScore(1, true);
+    await apiPost('/level/unlock', {
+      user_id: GS.userId,
+      level_id: 1,
+      quiz_score: GS.level1Streak
+    });
+  }
   saveGameState({ completed: false });
-  await apiPost('/level/unlock', {
-    user_id: GS.userId,
-    level_id: 1,
-    quiz_score: GS.level1Streak
-  });
+  syncSessionScores();
+  recordLevelMaxStreak(1);
   const s = $('l1-streak-display'); if (s) s.textContent = GS.level1Streak;
+  syncLevelEndMaxStreak('l1');
   const c = $('l1-correct-display'); if (c) c.textContent = GS.level1CorrectCount;
   const m = $('l1-complete-msg');
   if (m) {
@@ -712,10 +913,20 @@ function syncLevelEndStats(prefix) {
   const organsEl = $(`${prefix}-organs-display`) || $(`${prefix}-end-organs-display`);
   const accEl = $(`${prefix}-acc-display`) || $(`${prefix}-end-acc-display`);
   const cwEl = $(`${prefix}-cw-display`) || $(`${prefix}-end-cw-display`);
-  if (scoreEl) scoreEl.textContent = GS.score;
+  if (scoreEl) {
+    const levelPts = isLevelReplay()
+      ? getLevelRunScore()
+      : prefix === 'l2'
+        ? (GS.level2Score || getLevelRunScore())
+        : prefix === 'l3'
+          ? (GS.level3Score || getLevelRunScore())
+          : getLevelRunScore();
+    scoreEl.textContent = levelPts;
+  }
   if (organsEl) organsEl.textContent = GS.organsHealed.length;
   if (accEl) accEl.textContent = acc + '%';
   if (cwEl) cwEl.textContent = `${GS.totalCorrect} / ${GS.totalWrong}`;
+  syncLevelEndMaxStreak(prefix);
   return acc;
 }
 
@@ -798,43 +1009,61 @@ function startAutoOrganQueue() {
 }
 
 async function showLevel2Complete() {
-  const acc = syncLevelEndStats('l2');
   const passed = levelRunPassed(2);
-  GS.level2Score = GS.score;
-  GS.level2Complete = passed;
-
-  saveGameState({ completed: false });
-  const unlockRes = await apiPost('/level/unlock', {
-    user_id: GS.userId,
-    level_id: 2,
-    quiz_score: acc
-  });
+  if (!isLevelReplay()) {
+    GS.level2Complete = passed;
+    commitLevelScore(2, passed);
+  }
+  const acc = syncLevelEndStats('l2');
 
   renderLevel2EndScreen(passed, acc);
   showScreen('level2-complete');
+  saveGameState({ completed: false });
+  syncAllScores();
+  syncSessionScores();
+
+  let unlockRes = null;
+  if (!isLevelReplay()) {
+    unlockRes = await apiPost('/level/unlock', {
+      user_id: GS.userId,
+      level_id: 2,
+      quiz_score: acc
+    });
+  }
+
   if (passed) confetti();
-  else if (unlockRes && !unlockRes.passed) {
+  else if (!isLevelReplay() && unlockRes && !unlockRes.passed) {
     showToast(`Need ${LEVEL_PASS_MIN[2]}% accuracy to unlock Level 3`, 'info');
   }
 }
 
 async function finishLevel3() {
-  const acc = syncLevelEndStats('l3');
   const passed = levelRunPassed(3);
-  GS.level3Score = GS.score;
-  GS.level3Complete = passed;
-
-  saveGameState({ completed: passed });
-  await apiPost('/level/unlock', {
-    user_id: GS.userId,
-    level_id: 3,
-    quiz_score: acc
-  });
+  if (passed && !isLevelReplay()) GS.score += 500;
+  if (!isLevelReplay()) {
+    GS.level3Complete = passed;
+    commitLevelScore(3, passed);
+  }
+  const acc = syncLevelEndStats('l3');
 
   renderLevel3EndScreen(passed, acc);
   showScreen('level3-complete');
+  saveGameState({ completed: isLevelReplay() ? !!GS.level3Complete : passed });
+  syncAllScores();
+  syncSessionScores();
+
+  if (!isLevelReplay()) {
+    await apiPost('/level/unlock', {
+      user_id: GS.userId,
+      level_id: 3,
+      quiz_score: acc
+    });
+  }
+
   if (passed) confetti();
-  else showToast(`Need ${LEVEL_PASS_MIN[3]}% accuracy to complete the game`, 'info');
+  else if (!isLevelReplay()) {
+    showToast(`Need ${LEVEL_PASS_MIN[3]}% accuracy to complete the game`, 'info');
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -933,15 +1162,7 @@ async function submitLevelQuiz() {
     // UPDATED
   apiPost('/progress/save', {
     session_id: GS.sessionId,
-    gameState: {
-      score: GS.score, organsHealed: GS.organsHealed, completed: false,
-      totalCorrect: GS.totalCorrect, totalWrong: GS.totalWrong,
-      wrongTopics: GS.wrongTopics, organStats: GS.organStats,
-      currentLevel: GS.currentLevel,
-      level1Score: GS.level1Score || 0,
-      level2Score: GS.level2Score || 0,
-      level3Score: GS.level3Score || 0,
-    }
+    gameState: buildGameState({ completed: false })
   });
   }
 
@@ -996,7 +1217,7 @@ function applyProgressState(p, localSnapshot) {
   const s = localSnapshot && typeof localSnapshot === 'object' ? localSnapshot : {};
   const merged = { ...p, ...s };
 
-  GS.score            = merged.score ?? 0;
+  GS.score            = merged.levelRunScore ?? merged.score ?? 0;
   GS.organsHealed     = merged.organsHealed || [];
   GS.totalCorrect     = merged.totalCorrect || 0;
   GS.totalWrong       = merged.totalWrong || 0;
@@ -1009,6 +1230,11 @@ function applyProgressState(p, localSnapshot) {
   GS.level2Complete   = !!merged.level2Complete;
   GS.level3Complete   = !!merged.level3Complete;
   GS.level1Streak     = merged.level1Streak || 0;
+  GS.level2Streak     = merged.level2Streak || 0;
+  GS.level3Streak     = merged.level3Streak || 0;
+  GS.level1MaxStreak  = merged.level1MaxStreak || 0;
+  GS.level2MaxStreak  = merged.level2MaxStreak || 0;
+  GS.level3MaxStreak  = merged.level3MaxStreak || 0;
   GS.level1Identified = merged.level1Identified || [];
   GS.level1CorrectCount = merged.level1CorrectCount || 0;
   GS.level1TargetOrgan  = merged.level1TargetOrgan || null;
@@ -1020,6 +1246,9 @@ function applyProgressState(p, localSnapshot) {
   else if (typeof merged.patientHealth === 'number') GS.patientHealth = merged.patientHealth;
   else GS.patientHealth = getInitialPatientHealth(lvl);
   if (merged.screen) GS.screen = merged.screen;
+  GS.levelReplay = !!merged.levelReplay;
+  syncAllScores();
+  syncLevelRunStatsUI();
 }
 
 function resolveCurrentOrgan(organId) {
@@ -1029,17 +1258,8 @@ function resolveCurrentOrgan(organId) {
 }
 
 function syncSessionScores() {
-  if (!GS.sessionId) return;
-  apiPost('/score/update', {
-    session_id:      GS.sessionId,
-    score:           GS.score,
-    organs_healed:   GS.organsHealed.length,
-    correct_answers: GS.totalCorrect,
-    wrong_answers:   GS.totalWrong,
-    level1Score: GS.level1Score,
-    level2Score: GS.level2Score,
-    level3Score: GS.level3Score,
-  });
+  if (!GS.sessionId || isLevelReplay()) return;
+  apiPost('/score/update', getLiveScorePayload());
 }
 
 async function restoreInferredScreen(p) {
@@ -1141,6 +1361,7 @@ async function restoreToScreen(screen, p) {
       break;
     case 'level1-complete':
       if ($('l1-streak-display')) $('l1-streak-display').textContent = GS.level1Streak;
+      syncLevelEndMaxStreak('l1');
       if ($('l1-correct-display')) $('l1-correct-display').textContent = GS.level1CorrectCount;
       showScreen('level1-complete');
       break;
@@ -1193,6 +1414,7 @@ async function restoreFromSessionId(sessionId, preferredScreen, options = {}) {
     if (local.username) GS.username = local.username;
   }
   applyProgressState(p, local?.snapshot);
+  syncAllScores();
   const savedLevel = GS.currentLevel || 1;
 
   const ok = await loadGameData(savedLevel);
@@ -1250,20 +1472,16 @@ async function confirmRestart(levelId) {
   const ok = confirm('Start fresh? Your progress on this level will be lost.');
   if (!ok) return;
   if (GS.sessionId) {
+    GS.levelReplay = false;
     GS.priorSessionId = null;
     resetLevelPlayState(levelId);
     await loadGameData(levelId);
     saveGameState({ completed: false });
-    apiPost('/score/update', {
-      session_id: GS.sessionId,
-      score: 0,
+    apiPost('/score/update', getLiveScorePayload({
       organs_healed: 0,
       correct_answers: 0,
       wrong_answers: 0,
-      level1Score: GS.level1Score,
-      level2Score: GS.level2Score,
-      level3Score: GS.level3Score,
-    });
+    }));
   }
   const mode = GAME_DATA?.level?.mode;
   if (mode === 'identify') {
@@ -1293,7 +1511,7 @@ function showPatientScreen() {
   renderOrganSidebar();
   if (isL1) { renderBodyMap(); syncLevel1StreakUI(); }
   syncAllHealthBars();
-  if (!isL1) syncAllScores();
+  syncAllScores();
 }
 
 function renderSymptoms() {
@@ -1374,6 +1592,7 @@ function showGameScreen() {
   showScreen('game');
   applyGameLayoutMode();
   syncAllHealthBars();
+  syncLevelRunStatsUI();
   renderGameScreen();
 }
 
@@ -1393,6 +1612,7 @@ function renderGameScreen() {
   renderStepTabs();
   renderOrganFooter();
   renderCurrentStep();
+  syncLevelRunStatsUI();
 }
 
 function renderPatientPanel() {
@@ -1599,8 +1819,11 @@ function recordAnswer(correct) {
   const organ = GS.currentOrgan;
   const step  = organ.steps[GS.currentStep];
   if (!GS.organStats[organ.id]) GS.organStats[organ.id] = { correct: 0, wrong: 0 };
-  if (correct) { GS.totalCorrect++; GS.organStats[organ.id].correct++; }
-  else {
+  if (correct) {
+    GS.totalCorrect++;
+    GS.organStats[organ.id].correct++;
+    adjustLevelRunStreak(true);
+  } else {
     GS.totalWrong++; GS.organStats[organ.id].wrong++;
     const alreadyLogged = GS.wrongTopics.some(t => t.organId === organ.id && t.stepIndex === GS.currentStep);
     if (!alreadyLogged) GS.wrongTopics.push({
@@ -1608,7 +1831,10 @@ function recordAnswer(correct) {
       stepIndex: GS.currentStep, stepType: step.type, question: step.question
     });
     GS.score = Math.max(0, GS.score - DEDUCT);
-    syncAllScores(); popup(`−${DEDUCT}`, true);
+    adjustLevelRunStreak(false);
+    syncAllScores();
+    syncLevelRunStatsUI();
+    popup(`−${DEDUCT}`, true);
   }
 }
 
@@ -1705,7 +1931,12 @@ function healOrgan() {
   GS.organsHealed.push(organ.id);
   recalcPatientHealth();
   addScore(200);
-  apiPost('/score/save', { session_id: GS.sessionId, organ: organ.id, score: GS.score });
+  syncLevelRunStatsUI();
+  apiPost('/score/save', {
+    session_id: GS.sessionId,
+    organ: organ.id,
+    score: getOverallScore()
+  });
   saveGameState({ completed: false });
   showHealedScreen(organ);
 }
@@ -1744,9 +1975,12 @@ function continueAfterHeal() {
 
 // ─── Game Complete ────────────────────────────────────────────
 function gameComplete(accuracyPct) {
-  addScore(500);
-  saveGameState({ completed: true });
+  if (GS.level3Complete && !isLevelReplay()) GS.level3Score = getLevelRunScore();
   showScreen('complete');
+  saveGameState({ completed: true });
+  syncAllScores();
+  syncLevelRunStatsUI();
+  syncSessionScores();
   renderCompleteScreen(accuracyPct);
   confetti();
 }
@@ -1761,8 +1995,8 @@ function gradeFromAccuracy(acc) {
 
 function renderCompleteScreen(accuracyPct) {
   const un = $('complete-username');  if (un) un.textContent = GS.username;
-  const combined = (GS.level1Score || 0) + (GS.level2Score || 0) + (GS.level3Score || 0);
-  const fs = $('final-score-display'); if (fs) fs.textContent = combined || GS.score;
+  const combined = getOverallScore();
+  const fs = $('final-score-display'); if (fs) fs.textContent = combined;
   const l1 = $('l1-final-display'); if (l1) l1.textContent = GS.level1Score || 0;
   const l2 = $('l2-final-display'); if (l2) l2.textContent = GS.level2Score || 0;
   const l3 = $('l3-final-display'); if (l3) l3.textContent = GS.level3Score || 0;
@@ -1809,19 +2043,19 @@ function renderRevisionTopics() {
 // ─── Score & Health ───────────────────────────────────────────
 // UPDATED
 function addScore(pts) {
-  GS.score += pts; syncAllScores(); syncAllHealthBars(); popup(`+${pts}`, false);
+  GS.score += pts;
+  syncAllScores();
+  syncAllHealthBars();
+  syncLevelRunStatsUI();
+  popup(`+${pts}`, false);
   if (GS.currentLevel >= 2) saveGameState({ completed: false });
-  apiPost('/score/update', {
-    session_id: GS.sessionId, score: GS.score,
-    organs_healed: GS.organsHealed.length,
-    correct_answers: GS.totalCorrect, wrong_answers: GS.totalWrong,
-    level1Score: GS.level1Score || 0,
-    level2Score: GS.level2Score || 0,
-    level3Score: GS.level3Score || 0,
-  });
+  if (GS.sessionId && !isLevelReplay()) apiPost('/score/update', getLiveScorePayload());
 }
 
-function syncAllScores() { $$('.score-display').forEach(el => el.textContent = GS.score); }
+function syncAllScores() {
+  const overall = getOverallScore().toLocaleString();
+  $$('.score-display').forEach(el => { el.textContent = overall; });
+}
 
 const HEALTH_BAR_FILL_IDS = [
   'health-bar-fill-p', 'health-bar-fill-s', 'health-bar-fill-g',
@@ -1997,7 +2231,9 @@ function restartGame() {
   GS.priorSessionId=null;
   GS.level1Score=0; GS.level2Score=0; GS.level3Score=0;
   GS.level1Complete=false; GS.level2Complete=false; GS.level3Complete=false;
-  GS.level1Streak=0; GS.level1Identified=[]; GS.level1CorrectCount=0;
+  GS.level1Streak=0; GS.level2Streak=0; GS.level3Streak=0;
+  GS.level1MaxStreak=0; GS.level2MaxStreak=0; GS.level3MaxStreak=0;
+  GS.level1Identified=[]; GS.level1CorrectCount=0;
   GS.level1TargetOrgan=null;
   GAME_DATA = null;
   initMenu();

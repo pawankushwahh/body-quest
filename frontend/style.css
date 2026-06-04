@@ -658,13 +658,47 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 #screen-game.level-split-play .l2-organ-panel{
   align-self:stretch;display:flex;flex-direction:column;min-height:0}
 #screen-game.level-split-play #organ-visual{
-  flex:1;display:flex;flex-direction:column;min-height:0}
+  flex:0 1 auto;display:flex;flex-direction:column;min-height:0}
 #screen-game.level-split-play .organ-svg-container{
   flex:1;min-height:min(42vh,320px);max-height:none}
 #screen-game.level-split-play .organ-visual-img{max-height:min(36vh,280px)}
 #screen-game.level-split-play .organ-label--title{font-size:.95rem;margin-top:10px}
 #screen-game.level-split-play .organ-label--disease{
   font-size:.82rem;color:var(--text-muted);margin-top:4px}
+.level-run-stats{
+  display:none;flex-shrink:0;margin-top:4px;padding:12px 14px;
+  background:linear-gradient(160deg,rgba(14,26,48,.95),rgba(8,15,32,.98));
+  border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:0 0 20px rgba(0,184,255,.06)}
+#screen-game.level-split-play .level-run-stats{display:block}
+.level-run-stats-title{
+  font-family:'Orbitron',sans-serif;font-size:.6rem;letter-spacing:.12em;
+  color:var(--blue);text-transform:uppercase;margin-bottom:10px}
+.level-run-stat{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.level-run-stat:last-child{border-bottom:none;padding-bottom:0}
+.level-run-stat-label{font-size:.78rem;color:var(--text-muted)}
+.level-run-stat-val{
+  font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;color:var(--text)}
+.level-run-stat--streak .level-run-stat-val{color:var(--gold)}
+.level-run-stat--score .level-run-stat-val{color:var(--teal)}
+.level-run-stat--acc .level-run-stat-val{color:var(--blue);font-size:.9rem}
+
+/* Left stats — larger on desktop split layout */
+@media(min-width:1025px){
+  #screen-game.level-split-play .level-run-stats{
+    display:flex;flex-direction:column;flex:1;
+    justify-content:space-evenly;margin-top:8px;padding:16px 18px}
+  #screen-game.level-split-play .level-run-stats-title{
+    font-size:.7rem;margin-bottom:12px}
+  #screen-game.level-split-play .level-run-stat{padding:10px 0}
+  #screen-game.level-split-play .level-run-stat-label{font-size:.82rem}
+  #screen-game.level-split-play .level-run-stat-val{font-size:1.1rem}
+  #screen-game.level-split-play .level-run-stat--streak .level-run-stat-val{font-size:1.15rem}
+  #screen-game.level-split-play .level-run-stat--score .level-run-stat-val{font-size:1.5rem}
+  #screen-game.level-split-play .level-run-stat--acc .level-run-stat-val{font-size:1.05rem}
+}
 
 .level3-scenario-card{
   background:rgba(0,184,255,.06);border:1px solid rgba(0,184,255,.22);
@@ -1235,6 +1269,16 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 
 /* ── 768px: Large phones / small tablets ── */
 @media(max-width:768px){
+  #screen-game.level-split-play .level-run-stats{
+    padding:10px 12px;margin-top:6px}
+  #screen-game.level-split-play .level-run-stats-title{
+    font-size:.55rem;margin-bottom:6px;letter-spacing:.1em}
+  #screen-game.level-split-play .level-run-stat{padding:5px 0}
+  #screen-game.level-split-play .level-run-stat-label{font-size:.7rem}
+  #screen-game.level-split-play .level-run-stat-val{font-size:.88rem}
+  #screen-game.level-split-play .level-run-stat--streak .level-run-stat-val{font-size:.9rem}
+  #screen-game.level-split-play .level-run-stat--score .level-run-stat-val{font-size:.95rem}
+  #screen-game.level-split-play .level-run-stat--acc .level-run-stat-val{font-size:.85rem}
   .menu-layout{padding:55px 16px 24px}
   .game-logo{font-size:clamp(2.2rem,8vw,3.5rem)}
   .game-tagline{font-size:.72rem;padding:4px 14px}

@@ -41,8 +41,9 @@
   <div class="healed-content level-complete-content">
     <h1 class="healed-title">🎉 Level 1 Complete!</h1>
     <p class="healed-message" id="l1-complete-msg">You identified all organs correctly!</p>
-    <div class="complete-stats complete-stats-3">
+    <div class="complete-stats complete-stats-4">
       <div class="stat-card"><div class="stat-val" id="l1-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
+      <div class="stat-card"><div class="stat-val" id="l1-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
       <div class="stat-card"><div class="stat-val" id="l1-correct-display">0</div><div class="stat-label">✅ Correct IDs</div></div>
       <div class="stat-card"><div class="stat-val">10</div><div class="stat-label">🫀 Organs Found</div></div>
     </div>
@@ -59,8 +60,9 @@
     <h1 class="healed-title" id="l2-complete-title">🎉 Level 2 Complete!</h1>
     <p class="healed-message" id="l2-complete-msg">All organs investigated and healed!</p>
     <p class="level-pass-requirement" id="l2-pass-requirement">Need 70% accuracy to unlock Level 3</p>
-    <div class="complete-stats complete-stats-4">
+    <div class="complete-stats complete-stats-5">
       <div class="stat-card"><div class="stat-val" id="l2-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
+      <div class="stat-card"><div class="stat-val" id="l2-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
       <div class="stat-card"><div class="stat-val" id="l2-organs-display">10</div><div class="stat-label">🫀 Organs Healed</div></div>
       <div class="stat-card"><div class="stat-val" id="l2-acc-display">0%</div><div class="stat-label">📊 Accuracy</div></div>
       <div class="stat-card stat-card-correct"><div class="stat-val" id="l2-cw-display">0/0</div><div class="stat-label">✅ / ❌</div></div>
@@ -82,8 +84,9 @@
     <h1 class="healed-title" id="l3-complete-title">🎉 Level 3 Complete!</h1>
     <p class="healed-message" id="l3-complete-msg">You mastered advanced diagnosis!</p>
     <p class="level-pass-requirement" id="l3-pass-requirement">Need 80% accuracy to finish the game</p>
-    <div class="complete-stats complete-stats-4">
+    <div class="complete-stats complete-stats-5">
       <div class="stat-card"><div class="stat-val" id="l3-end-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
+      <div class="stat-card"><div class="stat-val" id="l3-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
       <div class="stat-card"><div class="stat-val" id="l3-end-organs-display">10</div><div class="stat-label">🫀 Organs Healed</div></div>
       <div class="stat-card"><div class="stat-val" id="l3-end-acc-display">0%</div><div class="stat-label">📊 Accuracy</div></div>
       <div class="stat-card stat-card-correct"><div class="stat-val" id="l3-end-cw-display">0/0</div><div class="stat-label">✅ / ❌</div></div>
@@ -166,7 +169,7 @@
       <div class="health-track health-track--mobile"><div class="health-fill" id="health-bar-fill-m-p" style="width:0%"></div></div>
       <span class="health-pct" id="health-percent-m-p">0%</span>
     </div>
-    <div class="score-badge">⭐ <span class="score-display">0</span></div>
+    <div class="score-badge" title="Total score across all completed levels">🌟 Overall <span class="score-display">0</span></div>
   </div>
 
   <div class="ps-main">
@@ -246,7 +249,7 @@
       <div class="health-track"><div class="health-fill" id="health-bar-fill-g" style="width:0%"></div></div>
       <span id="health-percent-g" class="health-pct">0%</span>
     </div>
-    <div class="score-badge">⭐ <span class="score-display">0</span></div>
+    <div class="score-badge" title="Total score across all completed levels">🌟 Overall <span class="score-display">0</span></div>
     <button class="btn-back-small" onclick="backToMenu()">Menu</button>
   </div>
 
@@ -303,6 +306,21 @@
     <div class="center-panel">
       <div class="l2-organ-panel">
         <div id="organ-visual"></div>
+        <div class="level-run-stats" id="level-run-stats" aria-label="Level progress">
+          <div class="level-run-stats-title" id="level-run-stats-title">Level 2 Progress</div>
+          <div class="level-run-stat level-run-stat--streak">
+            <span class="level-run-stat-label">🔥 Streak</span>
+            <span class="level-run-stat-val" id="level-run-streak">0</span>
+          </div>
+          <div class="level-run-stat level-run-stat--score">
+            <span class="level-run-stat-label">⭐ This Level</span>
+            <span class="level-run-stat-val" id="level-run-score">0</span>
+          </div>
+          <div class="level-run-stat level-run-stat--acc">
+            <span class="level-run-stat-label">📊 Accuracy</span>
+            <span class="level-run-stat-val" id="level-run-acc">—</span>
+          </div>
+        </div>
       </div>
       <div class="l2-qa-panel">
         <div class="step-tabs-wrap" id="step-tabs"></div>

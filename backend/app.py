@@ -73,6 +73,46 @@ def validate_username(name: str):
     return None
 
 
+def overall_score_from_game_state(gs: dict) -> int:
+    """
+    Leaderboard / LIVE row total_score — matches frontend getOverallScore().
+    Uses overallScore when present; otherwise sums committed levels + active run.
+    """
+    if not gs:
+        return 0
+    if gs.get('overallScore') is not None:
+        try:
+            return max(0, int(gs['overallScore']))
+        except (TypeError, ValueError):
+            pass
+
+    total = 0
+    if gs.get('level1Complete'):
+        total += max(0, int(gs.get('level1Score') or 0))
+    if gs.get('level2Complete'):
+        total += max(0, int(gs.get('level2Score') or 0))
+    if gs.get('level3Complete'):
+        total += max(0, int(gs.get('level3Score') or 0))
+
+    try:
+        lvl = int(gs.get('currentLevel') or 1)
+    except (TypeError, ValueError):
+        lvl = 1
+
+    screen = str(gs.get('screen') or '')
+    end_screens = ('level1-complete', 'level2-complete', 'level3-complete', 'complete')
+    if screen in end_screens or gs.get('levelReplay'):
+        return max(0, total)
+
+    run = max(0, int(gs.get('levelRunScore') or gs.get('score') or 0))
+    if lvl == 2 and not gs.get('level2Complete'):
+        total += run
+    elif lvl == 3 and not gs.get('level3Complete'):
+        total += run
+
+    return max(0, total)
+
+
 # ─── API: Check username availability ────────────────────────────────────────
 
 @app.route('/api/username/check', methods=['POST'])
@@ -176,6 +216,7 @@ def start_session():
 
 @app.route('/api/score/update', methods=['POST'])
 def update_score():
+    """Body score field = overall total (all completed levels + current run)."""
     data          = request.get_json(silent=True) or {}
     session_id    = str(data.get('session_id', '')).strip()
     total_score   = max(0, int(data.get('score', 0)))
@@ -284,7 +325,7 @@ def save_progress():
         return jsonify({'error': 'session_id required'}), 400
 
     organs_healed   = len(game_state.get('organsHealed', []))
-    total_score     = max(0, int(game_state.get('score', 0)))
+    total_score     = overall_score_from_game_state(game_state)
     correct_answers = max(0, int(game_state.get('totalCorrect', 0)))
     wrong_answers   = max(0, int(game_state.get('totalWrong', 0)))
     is_completed    = bool(game_state.get('completed', False))
