@@ -48,6 +48,38 @@ Use **`challengeSymptoms`** (not generic `symptoms`) for the one-at-a-time chall
 - `funFact`: one surprising fact, ages 9–11.
 - `ncertChapter`: badge text e.g. `📘 Ch 6 — Life Processes`.
 
+### Level 1 — Body map layout (visual only)
+
+Hotspot positions live in **`organs-shared.js`** (not in `level1-organs.js`). Writers usually do not need to change these unless art direction asks for pointer adjustments.
+
+**Layout (10 organs):**
+
+- **5 icons on the left**, **5 on the right** of the centered body image.
+- Each organ has a **connector line** (with arrow) from its icon to an anatomical point on the body.
+
+**Left column:** Brain, Eyes, Lungs, Stomach, Small Intestine  
+**Right column:** Skin, Blood, Heart, Large Intestine, Bones
+
+**Interaction:**
+
+| Device | Learn (info card) | Submit answer |
+|--------|-------------------|---------------|
+| Desktop | Hover organ icon | Click organ icon |
+| Phone / tablet | Tap **ℹ Info** | Tap **✓ Pick** (or **Select as my answer** in the info card) |
+
+On-screen hints update automatically for touch vs desktop.
+
+**To move where a pointer lands on the body**, edit `ORGAN_HOTSPOTS` in `organs-shared.js`:
+
+| Field | Meaning |
+|-------|---------|
+| `anchorTop` | Vertical point on body (0 = top, 100 = bottom) |
+| `anchorLeft` | Horizontal point on body (0 = left, 100 = right) |
+| `iconTop` | Vertical position of organ icon (desktop) |
+| `side` | `"left"` or `"right"` — which column |
+
+Phone icon height uses `ORGAN_HOTSPOT_MOBILE_TOP`. Shared column positions use `ORGAN_HOTSPOT_SIDES`. See [DEVELOPER.md](./DEVELOPER.md#body-map-hotspots) for full tuning steps.
+
 ---
 
 ## Levels 2 & 3 — Five steps per organ
@@ -92,9 +124,30 @@ Level 3 questions should be **harder** than Level 2 (multi-clue stems, applicati
 | Use | Path pattern |
 |-----|----------------|
 | Organ on body map / hover card | `images/<name>.png` or entry in `ORGANS_CORE.image` |
-| Food cards | `images/spinach.png`, `images/burger.png`, etc. |
+| Food cards (Levels 2 & 3) | `images/<food>.png` — see list below |
 
-If an image is missing, developers update `ORGAN_VISUAL_ASSETS` in `game.js` — tell them which organ needs art.
+All food images go in **`frontend/images/`**. Filenames must match **exactly** (lowercase, no spaces).
+
+### Food image filenames (Levels 2 & 3)
+
+Each food step uses four options. Level 2 and Level 3 share the same 40 filenames:
+
+```
+almonds.png          banana.png           bread.png            burger.png
+butter.png           buttercookies.png    cake.png             candy.png
+candyfloss.png       carrots.png          cheese.png           chips.png
+chocolate.png        cookies.png          crisps.png           friedchicken.png
+friedfish.png        fries.png            icecream.png         instantnoodles.png
+lollipop.png         milk.png             noodles.png          oats.png
+orange.png           pizza.png            popcorn.png          pumpkinseeds.png
+rice.png             samosa.png           soda.png             softdrink.png
+softdrink2.png       spinach.png          sugar.png            sweets.png
+walnuts.png          wheatbread.png       whitebread.png       whiterice.png
+```
+
+**Naming rules:** lowercase; multi-word foods joined without spaces (e.g. `friedchicken.png`, `pumpkinseeds.png`); use `softdrink.png` and `softdrink2.png` when two different soft-drink images are needed.
+
+If an image is missing, the food card shows a broken image until the PNG is added. For organ map art, tell developers which organ needs a file or update `ORGANS_CORE.image`.
 
 ---
 
@@ -113,5 +166,6 @@ If an image is missing, developers update `ORGAN_VISUAL_ASSETS` in `game.js` —
 - [ ] All 10 organs have L3 `level3Scenario` + 5 L3 steps
 - [ ] No copy-paste errors (wrong organ name in question)
 - [ ] Medical facts match NCERT Class 9–10
-- [ ] Food images exist and paths are correct
-- [ ] Tested one full playthrough per level in browser
+- [ ] Food images exist and paths are correct (see food filename list above)
+- [ ] Level 1 body map pointers look correct on desktop and phone (adjust `ORGAN_HOTSPOTS` if needed)
+- [ ] Tested one full playthrough per level in browser (desktop + phone for Level 1)

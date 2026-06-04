@@ -197,12 +197,13 @@ All three levels use the **same 10 organs** (see `ALL_ORGAN_IDS` in `organs-shar
 
 - **UI:** `data-screen="patient"` (body map with hotspots).
 - **Challenge:** One symptom at a time from `challengeSymptoms` (disease-specific, one organ only).
-- **Action:** Click the matching hotspot.
+- **Layout:** 5 organ icons on the left, 5 on the right; SVG connector lines from each icon to an anatomical anchor on the body (`human_body_3d.png`).
+- **Desktop:** Hover organ → NCERT info card (`showOrganHoverCard`); click organ → submit answer (`submitLevel1OrganAnswer`).
+- **Touch** (`isTouchLikeUI()`): **ℹ Info** opens the card; **✓ Pick** submits; card also has **Select as my answer**. Info card opens as a bottom sheet on touch.
 - **Streak:** +1 correct, −1 wrong (floor 0). Shown in `#level1-streak-bar`.
-- **Hover card:** `showOrganHoverCard()` — NCERT info from `hoverInfo` (desktop/tablet hover; ✕ close for touch).
 - **Complete:** `GS.level1Complete = true`, `GS.level1Score = GS.level1Streak`, screen `level1-complete`.
 
-Key functions in `game.js`: `initLevel1`, `pickNextLevel1Target`, `onBodyHotspotClick`, `completeLevel1`.
+Key functions in `game.js`: `initLevel1`, `pickNextLevel1Target`, `renderBodyMap`, `resolveOrganHotspot`, `onHotspotInfoClick`, `submitLevel1OrganAnswer`, `onBodyHotspotClick`, `showOrganHoverCard`, `completeLevel1`.
 
 ### Level 2 — Organ investigation
 
@@ -299,9 +300,56 @@ Navigation: `showScreen(name)` toggles `.active` on `.screen` elements.
 
 ### Body map hotspots
 
-`ORGAN_HOTSPOTS` in `organs-shared.js` defines `top`, `left` (%), and `side` (`left` | `right`) for hover-card positioning.
+All hotspot data is in **`frontend/data/organs-shared.js`**. Rendering is in `renderBodyMap()` (`game.js`).
 
-`renderBodyMap()` builds hotspot buttons; L1 adds class `identified` for completed organs.
+#### Data structures
+
+**`ORGAN_HOTSPOTS`** — per organ:
+
+```javascript
+"heart": {
+  "side": "right",       // "left" | "right" — icon column
+  "iconTop": 42,         // icon vertical % (desktop / wide screens)
+  "anchorTop": 36,       // pointer tip on body — vertical %
+  "anchorLeft": 54       // pointer tip on body — horizontal %
+}
+```
+
+**`ORGAN_HOTSPOT_SIDES`** — shared column + line routing:
+
+| Field | Purpose |
+|-------|---------|
+| `iconLeft` / `mobileIconLeft` | Horizontal position of icon column (desktop / phone) |
+| `bendX` / `mobileBendX` | Where connector lines turn vertically (reduces crossing) |
+
+**`ORGAN_HOTSPOT_MOBILE_TOP`** — per-organ icon vertical % on phone / compact layout (overrides `iconTop` when `useCompactBodyMapLayout()` is true).
+
+#### Connector lines
+
+`buildOrganConnectorPoints()` draws an L-shaped polyline in an SVG overlay (`viewBox="0 0 100 100"`):
+
+`icon → bendX (horizontal) → bendX,anchorTop (vertical) → anchorLeft,anchorTop (arrow)`
+
+#### Tuning pointers manually
+
+1. Edit `anchorTop` / `anchorLeft` in `ORGAN_HOTSPOTS` to move the arrow on the body.
+2. Edit `iconTop` (and `ORGAN_HOTSPOT_MOBILE_TOP` for phones) to move the organ icon.
+3. Edit `ORGAN_HOTSPOT_SIDES` to shift whole left/right columns or line bends.
+4. Hard-refresh the browser after each change.
+
+Rough body guide (percent of body wrap): head ~7–10% top; chest ~30–38%; abdomen ~43–52%; legs ~68–75%; horizontal center ~50%.
+
+#### CSS / layout notes
+
+- Touch hotspots use `.body-hotspot-wrap--stack` (badge + ℹ/✓ row below).
+- `#screen-patient` body wrap height scales by breakpoint (`style.css`); map re-renders on window resize from `initLevel1`.
+- L1 adds classes `identified`, `l1-target` on hotspots; lines/dots turn green when identified.
+
+#### Left / right organ assignment
+
+| Left | Right |
+|------|-------|
+| brain, eyes, lungs, stomach, small_intestine | skin, blood, heart, large_intestine, bones |
 
 ### Organ images
 
@@ -320,7 +368,9 @@ See also `frontend/data/README.md`.
 ### Shared metadata — `organs-shared.js`
 
 - `GAME_DATA_ROOT.patient` — Rohan’s name, age, generic symptoms.
-- `ORGAN_HOTSPOTS` — Body map positions.
+- `ORGAN_HOTSPOT_SIDES` — Left/right icon columns and line bend positions (desktop + mobile).
+- `ORGAN_HOTSPOT_MOBILE_TOP` — Phone icon vertical slots per organ.
+- `ORGAN_HOTSPOTS` — Per-organ side, icon position, and body anchor (pointer tip).
 - `LEVELS_CONFIG` — Level titles, `mode`, `organIds` order.
 - `ORGANS_CORE` — Per-organ `id`, `name`, `icon`, `disease`, `nutrient`, `color`, `description`, `image`.
 
@@ -397,11 +447,11 @@ Same `steps` format as Level 2, plus:
 When adding a new organ:
 
 1. Add to `ALL_ORGAN_IDS` and `ORGANS_CORE`.
-2. Add hotspot in `ORGAN_HOTSPOTS`.
+2. Add entry in `ORGAN_HOTSPOTS` (with `side`, `iconTop`, `anchorTop`, `anchorLeft`) and `ORGAN_HOTSPOT_MOBILE_TOP`.
 3. Add entries in `level1-organs.js`, `level2-organs.js`, `level3-organs.js`.
 4. Add to each level’s `organIds` in `LEVELS_CONFIG`.
-5. Add hotspot rendering asset in `ORGAN_VISUAL_ASSETS` and PNG under `images/`.
-6. Update `renderBodyMap` / game logic only if count ≠ 10 (today UI assumes 10 organs).
+5. Add PNG under `frontend/images/` and set `ORGANS_CORE.image` (or `ORGAN_VISUAL_ASSETS` in `game.js` if needed).
+6. Rebalance left/right columns if count ≠ 5 per side; update `renderBodyMap` only if the UI model changes (today: 5 + 5 layout).
 
 ---
 
@@ -526,8 +576,12 @@ Edit constants and logic in `game.js`: `DEDUCT`, `submitOpt`, `submitFood`, `hea
 
 ### Add a new food image
 
-1. Place PNG in `frontend/images/`.
-2. Reference path in step `options[].image`.
+1. Place PNG in `frontend/images/` using the naming rules in [CONTENT.md](./CONTENT.md#food-image-filenames-levels-2--3) (lowercase, no spaces, e.g. `pumpkinseeds.png`).
+2. Reference path in step `options[].image` as `images/<filename>.png` in `level2-organs.js` and `level3-organs.js` (keep both in sync).
+
+### Tune Level 1 body map pointers
+
+Edit `ORGAN_HOTSPOTS`, `ORGAN_HOTSPOT_SIDES`, and `ORGAN_HOTSPOT_MOBILE_TOP` in `frontend/data/organs-shared.js`. See [Body map hotspots](#body-map-hotspots).
 
 ### Sync Python `gamedata.py` with JS content
 
@@ -560,7 +614,10 @@ Only needed if external clients use `/api/gamedata`. Normal gameplay uses `front
 | CORS error | Frontend origin not allowed | Set `FRONTEND_URL` in `.env` |
 | Changes to questions not visible | Browser cache | Hard refresh (Cmd+Shift+R) |
 | Level 2 still locked | No `level1Complete` in saved progress | Finish L1 or clear progress for test user |
-| Broken organ image on map | Missing PNG | Add file or update `ORGAN_VISUAL_ASSETS` / `ORGANS_CORE.image` |
+| Broken organ image on map | Missing PNG | Add file or update `ORGANS_CORE.image` / `ORGAN_VISUAL_ASSETS` |
+| Broken food card image | Missing PNG or wrong filename | Add to `frontend/images/`; match name in L2/L3 step `options[].image` |
+| Level 1 pointer in wrong place | Hotspot coords | Edit `ORGAN_HOTSPOTS` anchor/icon fields in `organs-shared.js` |
+| Phone: cannot read organ info | Hover not available on touch | Use **ℹ Info** button or bottom-sheet info card |
 | `DATABASE_URL is not set` | Missing `.env` | Copy `.env.example` |
 
 ---

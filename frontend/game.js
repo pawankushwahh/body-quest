@@ -41,6 +41,15 @@ const GS = {
 
 let GAME_DATA = null;
 let _hoverCardOrganId = null;
+let _bodyMapResizeBound = false;
+
+function isTouchLikeUI() {
+  return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+}
+
+function useCompactBodyMapLayout() {
+  return isTouchLikeUI() || window.innerWidth <= 600;
+}
 /** Last `/api/levels/:userId` payload — used for Play Again / banked scores */
 let USER_LEVELS_CACHE = [];
 
@@ -629,7 +638,10 @@ function isLevel1Identify() {
 
 function applyGameLayoutMode() {
   const screen = $('screen-game');
-  if (screen) screen.classList.toggle('level-split-play', usesSplitInvestigateLayout());
+  if (screen) {
+    screen.classList.toggle('level-split-play', usesSplitInvestigateLayout());
+    screen.classList.toggle('level-3-play', isLevel3Advanced());
+  }
   const back = $('game-back-btn');
   if (back) {
     if (usesSplitInvestigateLayout()) {
@@ -670,8 +682,16 @@ function syncLevel1PatientUI(isL1) {
   if (streakBar) streakBar.style.display = isL1 ? 'flex' : 'none';
   if (bodyHint) {
     bodyHint.textContent = isL1
-      ? 'Tap an organ to learn about it, then choose the one that matches the symptom'
+      ? (isTouchLikeUI()
+        ? 'Tap ℹ on an organ to read facts · tap ✓ to submit your answer'
+        : 'Hover an organ to learn · click it to submit your answer')
       : 'Click a highlighted organ to begin';
+  }
+  const l1Hint = document.querySelector('.level1-challenge-hint');
+  if (l1Hint && isL1) {
+    l1Hint.textContent = isTouchLikeUI()
+      ? 'Tap ℹ to open the info card · tap ✓ to select that organ as your answer'
+      : 'Hover hotspots to learn · click the matching organ';
   }
 }
 
@@ -681,6 +701,19 @@ function initLevel1() {
   syncLevel1PatientUI(true);
   renderBodyMap();
   syncLevel1StreakUI();
+  if (!_bodyMapResizeBound) {
+    _bodyMapResizeBound = true;
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (GS.currentLevel === 1 && GS.screen === 'patient') {
+          renderBodyMap();
+          syncLevel1PatientUI(true);
+        }
+      }, 150);
+    });
+  }
   const organTotal = GAME_DATA?.organs?.length || 10;
   if (GS.level1Identified.length >= organTotal) {
     completeLevel1();
@@ -709,22 +742,126 @@ function organImageSrc(organ) {
   return organ.image || organ.image_url || `images/${organ.id}.png`;
 }
 
+function resolveOrganHotspot(organId) {
+  const pos = ORGAN_HOTSPOTS[organId];
+  if (!pos) {
+    return { side: 'right', iconTop: 50, iconLeft: 91.5, anchorTop: 50, anchorLeft: 50, bendX: 70 };
+  }
+  const sideCfg = ORGAN_HOTSPOT_SIDES[pos.side] || ORGAN_HOTSPOT_SIDES.right;
+  const compact = useCompactBodyMapLayout();
+  if (pos.iconTop != null && pos.anchorTop != null) {
+    return {
+      side: pos.side || 'right',
+      iconTop: compact && ORGAN_HOTSPOT_MOBILE_TOP[organId] != null
+        ? ORGAN_HOTSPOT_MOBILE_TOP[organId]
+        : pos.iconTop,
+      iconLeft: compact ? sideCfg.mobileIconLeft : sideCfg.iconLeft,
+      anchorTop: pos.anchorTop,
+      anchorLeft: pos.anchorLeft,
+      bendX: compact ? sideCfg.mobileBendX : sideCfg.bendX
+    };
+  }
+  const legacyTop = pos.top ?? 50;
+  const legacyLeft = pos.left ?? 50;
+  return {
+    side: pos.side || 'right',
+    iconTop: legacyTop,
+    iconLeft: legacyLeft,
+    anchorTop: legacyTop,
+    anchorLeft: legacyLeft,
+    bendX: sideCfg.bendX
+  };
+}
+
+function buildOrganConnectorPoints(pos) {
+  const { iconLeft, iconTop, anchorLeft, anchorTop, bendX } = pos;
+  return `${iconLeft},${iconTop} ${bendX},${iconTop} ${bendX},${anchorTop} ${anchorLeft},${anchorTop}`;
+}
+
+function buildBodyHotspotButton(o, pos, identified, nameColor, isTarget, displayLabel, touchUI) {
+  const borderColor = identified ? 'var(--green)' : o.color;
+  const classes = `body-hotspot ${identified ? 'identified' : ''} ${isTarget ? 'l1-target' : ''}${touchUI ? ' body-hotspot--readonly' : ''}`;
+  const labelHtml = `<span class="hotspot-label" style="color:${nameColor}">${displayLabel}</span>`;
+  const organBadge = `<div class="${classes}"
+      data-organ-id="${o.id}" data-side="${pos.side}"
+      style="border-color:${borderColor};--organ-color:${o.color}">${labelHtml}</div>`;
+
+  if (!touchUI || GS.currentLevel !== 1) {
+    const hoverHandlers = !touchUI
+      ? `onmouseenter="showOrganHoverCard('${o.id}', event)" onmouseleave="scheduleHideHoverCard()"`
+      : '';
+    return `<button type="button" class="${classes}"
+      data-organ-id="${o.id}" data-side="${pos.side}"
+      aria-label="${o.name}"
+      style="top:${pos.iconTop}%;left:${pos.iconLeft}%;border-color:${borderColor};--organ-color:${o.color}"
+      onclick="onBodyHotspotClick('${o.id}', event)"
+      ${hoverHandlers}
+      >${labelHtml}</button>`;
+  }
+
+  const infoBtn = `<button type="button" class="hotspot-side-btn hotspot-side-btn--info"
+    aria-label="Learn about ${o.name}"
+    onclick="onHotspotInfoClick('${o.id}', event)"><span aria-hidden="true">ℹ</span><span class="hotspot-btn-label">Info</span></button>`;
+  const selectBtn = `<button type="button" class="hotspot-side-btn hotspot-side-btn--select"
+    aria-label="Select ${o.name} as your answer"
+    onclick="submitLevel1OrganAnswer('${o.id}')"><span aria-hidden="true">✓</span><span class="hotspot-btn-label">Pick</span></button>`;
+  const stackClass = ' body-hotspot-wrap--stack';
+
+  return `<div class="body-hotspot-wrap${stackClass}" data-side="${pos.side}"
+    style="top:${pos.iconTop}%;left:${pos.iconLeft}%">
+    ${organBadge}
+    <div class="hotspot-action-row">${infoBtn}${selectBtn}</div>
+  </div>`;
+}
+
 function renderBodyMap() {
   const map = $('body-map');
   if (!map || !GAME_DATA) return;
-  map.innerHTML = GAME_DATA.organs.map(o => {
-    const pos = ORGAN_HOTSPOTS[o.id] || { top: 50, left: 50, side: 'right' };
+  const organs = GAME_DATA.organs;
+
+  const lines = organs.map(o => {
+    const pos = resolveOrganHotspot(o.id);
     const identified = GS.level1Identified.includes(o.id);
-    const imgSrc = organImageSrc(o);
-    return `<button type="button" class="body-hotspot ${identified ? 'identified' : ''}"
-      data-organ-id="${o.id}" data-side="${pos.side}"
-      aria-label="${o.name}"
-      style="top:${pos.top}%;left:${pos.left}%;border-color:${identified ? 'var(--green)' : o.color}"
-      onclick="onBodyHotspotClick('${o.id}', event)"
-      onmouseenter="showOrganHoverCard('${o.id}', event)"
-      onmouseleave="scheduleHideHoverCard()"
-      ><img class="hotspot-organ-img" src="${imgSrc}" alt=""/></button>`;
+    const stroke = identified ? '#2ed573' : o.color;
+    const points = buildOrganConnectorPoints(pos);
+    return `<polyline class="body-map-line${identified ? ' identified' : ''}" points="${points}"
+      stroke="${stroke}" data-organ-id="${o.id}"/>`;
   }).join('');
+
+  const dots = organs.map(o => {
+    const pos = resolveOrganHotspot(o.id);
+    const identified = GS.level1Identified.includes(o.id);
+    const fill = identified ? '#2ed573' : o.color;
+    return `<circle class="body-map-anchor${identified ? ' identified' : ''}" cx="${pos.anchorLeft}" cy="${pos.anchorTop}" r="0.85"
+      fill="${fill}" data-organ-id="${o.id}"/>`;
+  }).join('');
+
+  const touchUI = isTouchLikeUI();
+
+  const buttons = organs.map(o => {
+    const pos = resolveOrganHotspot(o.id);
+    const identified = GS.level1Identified.includes(o.id);
+    const nameColor = identified ? 'var(--green)' : o.color;
+    const isTarget = GS.level1TargetOrgan === o.id;
+    const arrowEmoji = isTarget ? ' ➜' : '';
+    const displayLabel = identified
+      ? `<span style="font-size:1rem">✓</span>`
+      : `<span style="font-size:.85rem;line-height:1">${o.icon || ''}</span><span class="hotspot-name">${o.name}${arrowEmoji}</span>`;
+    return buildBodyHotspotButton(o, pos, identified, nameColor, isTarget, displayLabel, touchUI);
+  }).join('');
+
+  map.innerHTML = `
+    <svg class="body-map-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <marker id="organ-line-arrow" viewBox="0 0 10 10" refX="8.5" refY="5"
+          markerWidth="3.5" markerHeight="3.5" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L10,5 L0,10 Z" fill="context-stroke"/>
+        </marker>
+      </defs>
+      ${lines}
+      ${dots}
+    </svg>
+    ${buttons}`;
 }
 
 function showOrganHoverCard(organId, evt) {
@@ -735,6 +872,8 @@ function showOrganHoverCard(organId, evt) {
   _hoverCardOrganId = organId;
   const h = organ.hoverInfo || {};
   const funcs = (h.functions || []).map(f => `<li>${f}</li>`).join('');
+  const showL1Select = GS.currentLevel === 1 && isTouchLikeUI();
+  const alreadyDone = GS.level1Identified.includes(organId) && organId !== GS.level1TargetOrgan;
   card.style.setProperty('--ohc-color', organ.color);
   card.innerHTML = `
     <button type="button" class="ohc-close" onclick="hideOrganHoverCard()" aria-label="Close">✕</button>
@@ -745,7 +884,13 @@ function showOrganHoverCard(organId, evt) {
     <div class="ohc-section"><strong>Main functions</strong><ul class="ohc-funcs">${funcs}</ul></div>
     <div class="ohc-section ohc-nutrient"><strong>Key nutrient needed</strong><p>${h.nutrientDisplay || organ.nutrient || ''}</p></div>
     <div class="ohc-section ohc-fact"><strong>Did You Know?</strong><p>${h.funFact || ''}</p></div>
-    <span class="ohc-badge">${h.ncertChapter || ''}</span>`;
+    <span class="ohc-badge">${h.ncertChapter || ''}</span>
+    ${showL1Select ? `
+    <div class="ohc-actions">
+      <button type="button" class="ohc-select-btn" onclick="submitLevel1OrganAnswer('${organId}')"
+        ${alreadyDone ? 'disabled' : ''}>✓ Select as my answer</button>
+      <p class="ohc-actions-hint">Read the facts above, then confirm your choice.</p>
+    </div>` : ''}`;
   card.classList.remove('hidden');
   card.classList.add('visible');
   card.setAttribute('aria-hidden', 'false');
@@ -758,11 +903,23 @@ function positionHoverCard(card, evt) {
   const pad = 12;
   const maxW = Math.min(320, window.innerWidth - pad * 2);
   card.style.maxWidth = maxW + 'px';
+  card.style.right = '';
+  card.style.bottom = '';
+
+  if (isTouchLikeUI()) {
+    card.style.left = `${pad}px`;
+    card.style.top = 'auto';
+    card.style.bottom = `${pad}px`;
+    card.style.maxWidth = `calc(100vw - ${pad * 2}px)`;
+    card.style.maxHeight = 'min(58vh, 520px)';
+    return;
+  }
+
   const rect = card.getBoundingClientRect();
   const w = rect.width || maxW;
   const h = rect.height || 400;
   const organId = _hoverCardOrganId;
-  const side = ORGAN_HOTSPOTS[organId]?.side || 'right';
+  const side = resolveOrganHotspot(organId).side || 'right';
   const clientX = evt?.clientX ?? window.innerWidth / 2;
   const clientY = evt?.clientY ?? 120;
 
@@ -802,7 +959,8 @@ function hideOrganHoverCard() {
 
 document.addEventListener('click', e => {
   const card = $('organ-hover-card');
-  if (card && !card.classList.contains('hidden') && !card.contains(e.target) && !e.target.closest('.body-hotspot')) {
+  if (card && !card.classList.contains('hidden') && !card.contains(e.target)
+    && !e.target.closest('.body-hotspot') && !e.target.closest('.hotspot-side-btn')) {
     hideOrganHoverCard();
   }
 });
@@ -824,9 +982,14 @@ function pickNextLevel1Target() {
   const total = GAME_DATA.organs.length;
   const done = GS.level1Identified.length;
   const titleEl = document.querySelector('.level1-challenge-title');
-  if (titleEl) titleEl.textContent = `🔍 Identify the organ (${done + 1} of ${total})`;
+  if (titleEl) titleEl.innerHTML = `🔍 <span style="color:var(--green);font-weight:800;letter-spacing:.06em">IDENTIFY THE ORGAN?</span> <span style="color:var(--text-muted);font-size:.6rem">(${done + 1} of ${total})</span>`;
   renderBodyMap();
   renderOrganSidebar();
+}
+
+function onHotspotInfoClick(organId, evt) {
+  if (evt) evt.stopPropagation();
+  showOrganHoverCard(organId, evt);
 }
 
 function onBodyHotspotClick(organId, evt) {
@@ -834,7 +997,15 @@ function onBodyHotspotClick(organId, evt) {
     if (evt) showOrganHoverCard(organId, evt);
     return;
   }
-  if (!GS.level1TargetOrgan) return;
+  if (isTouchLikeUI()) {
+    onHotspotInfoClick(organId, evt);
+    return;
+  }
+  submitLevel1OrganAnswer(organId);
+}
+
+function submitLevel1OrganAnswer(organId) {
+  if (GS.currentLevel !== 1 || !GS.level1TargetOrgan) return;
   if (GS.level1Identified.includes(organId) && organId !== GS.level1TargetOrgan) {
     showToast('That organ is already identified — find the one matching the symptom', 'info');
     return;
@@ -1252,9 +1423,20 @@ function applyProgressState(p, localSnapshot) {
 }
 
 function resolveCurrentOrgan(organId) {
-  if (!organId || typeof ORGANS_BY_ID === 'undefined') return null;
-  return GAME_DATA?.organs.find(o => o.id === organId)
-    || JSON.parse(JSON.stringify(ORGANS_BY_ID[organId]));
+  if (!organId) return null;
+  const fromLevel = GAME_DATA?.organs?.find(o => o.id === organId);
+  if (fromLevel) return fromLevel;
+  if (typeof buildOrganForLevel === 'function' && GS.currentLevel) {
+    return buildOrganForLevel(organId, GS.currentLevel);
+  }
+  if (typeof ORGANS_BY_ID === 'undefined') return null;
+  const cached = ORGANS_BY_ID[organId];
+  if (!cached) return null;
+  const organ = JSON.parse(JSON.stringify(cached));
+  if (GS.currentLevel === 3 && organ.stepsLevel3?.length) {
+    organ.steps = organ.stepsLevel3;
+  }
+  return organ;
 }
 
 function syncSessionScores() {
@@ -1542,9 +1724,9 @@ function renderOrganSidebar() {
       return `
     <div class="ps-organ-card ps-organ-card--l1 ${done ? 'healed' : ''}"
          style="border-color:${done ? 'var(--green)' : o.color};cursor:default">
+      <div class="ps-organ-icon" style="background:${done ? 'rgba(46,213,115,.15)' : o.color+'18'};border-color:${done ? 'var(--green)' : o.color}">${done ? '✓' : o.icon}</div>
       <div class="ps-organ-info">
         <div class="ps-organ-name">${o.name.toUpperCase()}</div>
-        ${status ? `<div class="ps-organ-disease" style="color:var(--green)">${status}</div>` : ''}
       </div>
       <div class="ps-organ-arrow" style="color:${done ? 'var(--green)' : o.color}">${done ? '✓' : ''}</div>
     </div>`;
@@ -1661,16 +1843,16 @@ function renderPatientPanel() {
 
 /** Canonical 3D/visual asset per organ (all 10). Used when DB has no image_url. */
 const ORGAN_VISUAL_ASSETS = {
-  blood:            { src: 'images/blood_cells.png',   caption: 'Red Blood Cells',     fit: 'cover' },
-  eyes:             { src: 'images/eye.png',           caption: 'Human Eye',           fit: 'contain' },
-  bones:            { src: 'images/bones.png',         caption: 'Bone Structure',      fit: 'cover' },
-  lungs:            { src: 'images/lungs.png',         caption: 'Lungs',               fit: 'contain' },
-  stomach:          { src: 'images/stomach.png',         caption: 'Stomach',             fit: 'contain' },
-  brain:            { src: 'images/human_body_3d.png', caption: 'Brain & Nervous System', fit: 'contain' },
-  skin:             { src: 'images/human_body_3d.png', caption: 'Skin & Body Surface', fit: 'contain' },
-  heart:            { src: 'images/human_body.png',    caption: 'Heart & Circulation', fit: 'contain' },
-  small_intestine:  { src: 'images/stomach.png',         caption: 'Small Intestine',     fit: 'contain' },
-  large_intestine:  { src: 'images/whole_grains.png',  caption: 'Large Intestine',     fit: 'contain' }
+  blood:            { src: 'images/blood_cells.png',      caption: 'Red Blood Cells',        fit: 'contain' },
+  eyes:             { src: 'images/eye.png',              caption: 'Human Eye',              fit: 'contain' },
+  bones:            { src: 'images/bones.png',            caption: 'Bone Structure',         fit: 'contain' },
+  lungs:            { src: 'images/lungs.png',            caption: 'Lungs',                  fit: 'contain' },
+  stomach:          { src: 'images/stomach.png',          caption: 'Stomach',                fit: 'contain' },
+  brain:            { src: 'images/brain.png',            caption: 'Brain & Nervous System', fit: 'contain' },
+  skin:             { src: 'images/skin.png',             caption: 'Skin & Body Surface',    fit: 'contain' },
+  heart:            { src: 'images/heart.png',            caption: 'Heart & Circulation',    fit: 'contain' },
+  small_intestine:  { src: 'images/smallintestine.png',   caption: 'Small Intestine',        fit: 'contain' },
+  large_intestine:  { src: 'images/largeIntestine.png',   caption: 'Large Intestine',        fit: 'contain' }
 };
 
 function getOrganVisualSrc(organ) {
@@ -1740,7 +1922,8 @@ function renderOrganFooter() {
     const healed  = GS.organsHealed.includes(o.id);
     const current = GS.currentOrgan?.id === o.id;
     return `<div class="footer-organ ${healed?'f-healed':''} ${current?'f-current':''}" title="${o.name}">
-      <span>${o.icon}</span>${healed ? '<span class="f-check">✓</span>' : ''}
+      <span class="f-icon">${o.icon}</span>${healed ? '<span class="f-check">✓</span>' : ''}
+      <span class="f-name">${o.name}</span>
     </div>`;
   }).join('');
 }
@@ -1770,32 +1953,44 @@ function renderCurrentStep() {
   selOpt = -1; selFoods = []; nextStepLocked = false;
   const scenarioHtml = buildLevel3ScenarioHtml(organ);
 
+  const actionsHtml = `
+      <div class="question-actions" id="question-actions">
+        <button class="submit-btn" id="submit-btn" onclick="${step.type === 'food' ? 'submitFood()' : 'submitOpt()'}" disabled>Submit Answer</button>
+        <div class="answer-feedback-slot">
+          <div class="answer-feedback" id="answer-feedback" aria-live="polite"></div>
+        </div>
+        <div class="next-btn-slot" id="next-btn-slot"></div>
+      </div>`;
+
+  const bodyStart = `<div class="question-body">`;
+  const bodyEnd = `</div>`;
+
   if (step.type === 'food') {
-    el.innerHTML = `${scenarioHtml}
+    el.className = 'question-stack';
+    el.innerHTML = `${bodyStart}${scenarioHtml}
       <div class="question-text">${step.question}</div>
       <div class="food-grid">
         ${step.options.map((f,i) => `
           <div class="food-card" onclick="clickFood(this,${i})">
             <div class="food-emoji">
-              ${f.image ? `<img src="${f.image}" alt="${f.name}" style="width:65px;height:65px;object-fit:contain;border-radius:8px;">` : f.emoji}
+              ${f.image ? `<img src="${f.image}" alt="${f.name}">` : f.emoji}
             </div>
             <div class="food-name">${f.name}</div>
           </div>`).join('')}
-      </div>
-      <button class="submit-btn" id="submit-btn" onclick="submitFood()" disabled>Submit Answer</button>
-      <div class="answer-feedback hidden" id="answer-feedback"></div>`;
+      </div>${bodyEnd}
+      ${actionsHtml}`;
   } else {
-    el.innerHTML = `${scenarioHtml}
+    el.className = 'question-stack';
+    el.innerHTML = `${bodyStart}${scenarioHtml}
       <div class="question-text">${step.question}</div>
       <div class="options-list">
         ${step.options.map((opt,i) => `
           <div class="option-item" onclick="clickOpt(this,${i})">
             <span class="option-letter">${String.fromCharCode(65+i)}</span>
-            <span>${opt}</span>
+            <span class="option-text">${opt}</span>
           </div>`).join('')}
-      </div>
-      <button class="submit-btn" id="submit-btn" onclick="submitOpt()" disabled>Submit Answer</button>
-      <div class="answer-feedback hidden" id="answer-feedback"></div>`;
+      </div>${bodyEnd}
+      ${actionsHtml}`;
   }
 }
 
@@ -1861,7 +2056,7 @@ function submitOpt() {
       $$('.option-item').forEach(e => { e.classList.remove('correct','wrong'); e.style.pointerEvents = ''; });
       selOpt = -1;
       if (btn) btn.disabled = true;
-      const fb = $('answer-feedback'); if (fb) fb.className = 'answer-feedback hidden';
+      clearFeedback();
     }, 2200);
   }
 }
@@ -1888,29 +2083,39 @@ function submitFood() {
       $$('.food-card').forEach(e => { e.classList.remove('correct-food','wrong-food','selected'); e.style.pointerEvents = ''; });
       selFoods = [];
       if (btn) btn.disabled = true;
-      const fb = $('answer-feedback'); if (fb) fb.className = 'answer-feedback hidden';
+      clearFeedback();
     }, 2200);
   }
 }
 
 function showNextButton() {
-  $('next-btn')?.remove();
+  const slot = $('next-btn-slot');
+  slot?.querySelector('#next-btn')?.remove();
   const isLast = GS.currentStep >= GS.currentOrgan.steps.length - 1;
   const btn = document.createElement('button');
   btn.id = 'next-btn'; btn.className = 'next-btn';
   btn.textContent = isLast ? '🏥 Heal Organ →' : 'Next Question →';
   btn.onclick = () => { if (nextStepLocked) return; nextStepLocked = true; btn.disabled = true; nextStep(); };
-  const qa = $('question-area'); if (qa) qa.appendChild(btn);
+  if (slot) slot.appendChild(btn);
+}
+
+function clearFeedback() {
+  const fb = $('answer-feedback');
+  if (!fb) return;
+  fb.className = 'answer-feedback';
+  fb.innerHTML = '';
+  $('question-actions')?.classList.remove('has-feedback');
 }
 
 function showFeedback(ok, explanation) {
   const fb = $('answer-feedback'); if (!fb) return;
-  fb.className = `answer-feedback ${ok ? 'correct-fb' : 'wrong-fb'}`;
+  fb.className = `answer-feedback is-visible ${ok ? 'correct-fb' : 'wrong-fb'}`;
   fb.innerHTML = `
     <span class="fb-icon">${ok ? '✅' : '❌'}</span>
-    <span><strong>${ok ? 'Correct!' : 'Not quite!'}</strong>
+    <span class="fb-text"><strong>${ok ? 'Correct!' : 'Not quite!'}</strong>
     ${!ok ? `<span style="color:var(--red);font-size:.8rem"> −${DEDUCT} pts</span> ` : ''}
     ${explanation}</span>`;
+  $('question-actions')?.classList.add('has-feedback');
 }
 
 function nextStep() {

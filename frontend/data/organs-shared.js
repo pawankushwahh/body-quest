@@ -13,56 +13,86 @@ const GAME_DATA_ROOT = {
   }
 };
 
+const ORGAN_HOTSPOT_SIDES = {
+  left:  { iconLeft: 8.5, bendX: 30, mobileIconLeft: 13, mobileBendX: 31 },
+  right: { iconLeft: 91.5, bendX: 70, mobileIconLeft: 87, mobileBendX: 69 }
+};
+
+/** Tighter vertical slots for phone — avoids icon cluster overlap */
+const ORGAN_HOTSPOT_MOBILE_TOP = {
+  "brain": 9,
+  "eyes": 26,
+  "lungs": 43,
+  "stomach": 60,
+  "small_intestine": 77,
+  "skin": 9,
+  "blood": 26,
+  "heart": 43,
+  "large_intestine": 60,
+  "bones": 77
+};
+
+/** Level 1 body map: icon columns (left/right) + anatomical anchor on the body silhouette */
 const ORGAN_HOTSPOTS = {
   "brain": {
-    "top": 8,
-    "left": 48,
-    "side": "right"
+    "side": "left",
+    "iconTop": 10,
+    "anchorTop": 7,
+    "anchorLeft": 50
   },
   "eyes": {
-    "top": 14,
-    "left": 42,
-    "side": "right"
-  },
-  "blood": {
-    "top": 22,
-    "left": 55,
-    "side": "right"
+    "side": "left",
+    "iconTop": 26,
+    "anchorTop": 14,
+    "anchorLeft": 49
   },
   "lungs": {
-    "top": 32,
-    "left": 38,
-    "side": "left"
-  },
-  "heart": {
-    "top": 36,
-    "left": 52,
-    "side": "right"
+    "side": "left",
+    "iconTop": 42,
+    "anchorTop": 31,
+    "anchorLeft": 40
   },
   "stomach": {
-    "top": 48,
-    "left": 48,
-    "side": "right"
+    "side": "left",
+    "iconTop": 58,
+    "anchorTop": 43,
+    "anchorLeft": 47
   },
   "small_intestine": {
-    "top": 58,
-    "left": 44,
-    "side": "left"
-  },
-  "large_intestine": {
-    "top": 65,
-    "left": 50,
-    "side": "right"
-  },
-  "bones": {
-    "top": 72,
-    "left": 35,
-    "side": "left"
+    "side": "left",
+    "iconTop": 74,
+    "anchorTop": 52,
+    "anchorLeft": 45
   },
   "skin": {
-    "top": 40,
-    "left": 72,
-    "side": "right"
+    "side": "right",
+    "iconTop": 10,
+    "anchorTop": 20,
+    "anchorLeft": 60
+  },
+  "blood": {
+    "side": "right",
+    "iconTop": 26,
+    "anchorTop": 27,
+    "anchorLeft": 57
+  },
+  "heart": {
+    "side": "right",
+    "iconTop": 42,
+    "anchorTop": 36,
+    "anchorLeft": 54
+  },
+  "large_intestine": {
+    "side": "right",
+    "iconTop": 58,
+    "anchorTop": 52,
+    "anchorLeft": 58
+  },
+  "bones": {
+    "side": "right",
+    "iconTop": 74,
+    "anchorTop": 68,
+    "anchorLeft": 51
   }
 };
 
@@ -225,7 +255,7 @@ const ORGANS_CORE = {
     "nutrient": "Probiotics + Fiber",
     "color": "#27ae60",
     "description": "Without enough zinc, the small intestine cannot properly absorb nutrients from food.",
-    "image": "images/stomach.png"
+    "image": "images/smallintestine.png"
   },
   "large_intestine": {
     "id": "large_intestine",
@@ -235,6 +265,6 @@ const ORGANS_CORE = {
     "nutrient": "Fiber + Water",
     "color": "#16a085",
     "description": "Without enough dietary fiber, the large intestine moves waste too slowly, causing constipation.",
-    "image": "images/whole_grains.png"
+    "image": "images/largeIntestine.png"
   }
 };
