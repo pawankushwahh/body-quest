@@ -125,7 +125,7 @@ const ORGAN_HOTSPOTS = {
  */
 const GAME_FEATURES = {
   /** When true, shuffle MCQ/food options each time a Level 2 or 3 question is shown. */
-  shuffleOptions: true 
+  shuffleOptions: false 
 };
 
 const LEVELS_CONFIG = {
