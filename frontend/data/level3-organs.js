@@ -28,25 +28,25 @@ const ORGANS_LEVEL3 = {
           {
             "name": "Spinach + lemon juice",
             "emoji": "🥬",
-            "image": "images/spinach.png",
+            "image": "images/spinachlemon.png",
             "correct": true
           },
           {
             "name": "White bread + butter",
             "emoji": "🍞",
-            "image": "images/whitebread.png",
+            "image": "images/whitebreadbutter.png",
             "correct": false
           },
           {
             "name": "Banana + milk",
             "emoji": "🍌",
-            "image": "images/banana.png",
+            "image": "images/bananamilk.png",
             "correct": false
           },
           {
             "name": "Brown rice + curd",
             "emoji": "🍚",
-            "image": "images/rice.png",
+            "image": "images/brownricecurd.png",
             "correct": false
           }
         ],
@@ -117,7 +117,7 @@ const ORGANS_LEVEL3 = {
           {
             "name": "Egg yolk",
             "emoji": "🥚",
-            "image": "images/eggs.png",
+            "image": "images/eggyolk.png",
             "correct": true
           },
           {
@@ -129,7 +129,7 @@ const ORGANS_LEVEL3 = {
           {
             "name": "Sweet potato",
             "emoji": "🍠",
-            "image": "images/papaya.png",
+            "image": "images/sweetpotato.png",
             "correct": false
           },
           {
@@ -295,7 +295,7 @@ const ORGANS_LEVEL3 = {
           {
             "name": "Amla (Indian gooseberry)",
             "emoji": "🫐",
-            "image": "images/papaya.png",
+            "image": "images/amla.png",
             "correct": true
           },
           {
@@ -307,13 +307,13 @@ const ORGANS_LEVEL3 = {
           {
             "name": "Guava",
             "emoji": "🍐",
-            "image": "images/fruits.png",
+            "image": "images/guava.png",
             "correct": false
           },
           {
             "name": "Lemon",
             "emoji": "🍋",
-            "image": "images/orange.png",
+            "image": "images/lemon.png",
             "correct": false
           }
         ],
@@ -396,13 +396,13 @@ const ORGANS_LEVEL3 = {
           {
             "name": "Whole wheat roti",
             "emoji": "🫓",
-            "image": "images/wheatbread.png",
+            "image": "images/wheatroti.png",
             "correct": false
           },
           {
             "name": "Boiled lentils",
             "emoji": "🥣",
-            "image": "images/pumpkinseeds.png",
+            "image": "images/lentils.png",
             "correct": false
           }
         ],
@@ -473,25 +473,25 @@ const ORGANS_LEVEL3 = {
           {
             "name": "Walnuts + dal",
             "emoji": "🥜",
-            "image": "images/walnuts.png",
+            "image": "images/walnutsdal.png",
             "correct": true
           },
           {
             "name": "Almonds + orange juice",
             "emoji": "🌰",
-            "image": "images/almonds.png",
+            "image": "images/almondsorangejuice.png",
             "correct": false
           },
           {
             "name": "Banana + milk",
             "emoji": "🍌",
-            "image": "images/banana.png",
+            "image": "images/bananamilk.png",
             "correct": false
           },
           {
             "name": "Oats + spinach",
             "emoji": "🌾",
-            "image": "images/oats.png",
+            "image": "images/oatsspinach.png",
             "correct": false
           }
         ],
@@ -657,19 +657,19 @@ const ORGANS_LEVEL3 = {
           {
             "name": "Salted peanuts",
             "emoji": "🥜",
-            "image": "images/pumpkinseeds.png",
+            "image": "images/peanuts.png",
             "correct": false
           },
           {
             "name": "Tomato ketchup",
             "emoji": "🍅",
-            "image": "images/soda.png",
+            "image": "images/ketchup.png",
             "correct": false
           },
           {
             "name": "Pickled vegetables",
             "emoji": "🥒",
-            "image": "images/chips.png",
+            "image": "images/pickles.png",
             "correct": false
           }
         ],

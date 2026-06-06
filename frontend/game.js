@@ -2046,7 +2046,7 @@ function renderCurrentStep() {
         ${step.options.map((f,i) => `
           <div class="food-card" onclick="clickFood(this,${i})">
             <div class="food-emoji">
-              ${f.image ? `<img src="${f.image}" alt="${f.name}">` : f.emoji}
+              ${f.image ? `<img src="${f.image}" alt="${f.name}" data-fallback="${f.emoji}" onerror="this.outerHTML=this.dataset.fallback">` : f.emoji}
             </div>
             <div class="food-name">${f.name}</div>
           </div>`).join('')}
