@@ -229,8 +229,8 @@ body::before{content:'';position:fixed;inset:0;background:
 #body-map{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:visible}
 .body-map-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .body-map-line{
-  fill:none;stroke-width:.55;stroke-linecap:round;stroke-linejoin:round;
-  opacity:.78;vector-effect:non-scaling-stroke;marker-end:url(#organ-line-arrow)}
+  fill:none;stroke-width:.5;stroke-linecap:round;stroke-linejoin:round;
+  opacity:.82;vector-effect:non-scaling-stroke;marker-end:url(#organ-line-arrow)}
 .body-map-line.identified{opacity:.95}
 .body-map-anchor{opacity:.95;vector-effect:non-scaling-stroke}
 .ps-body-base{pointer-events:none;user-select:none;position:relative;z-index:1}
@@ -396,13 +396,78 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 .ohc-select-btn:not(:disabled):active{transform:scale(.98)}
 .ohc-actions-hint{
   margin:8px 0 0;font-size:.68rem;color:var(--text-dim);text-align:center;line-height:1.35}
-#screen-level1-complete{
-  background:radial-gradient(ellipse 80% 70% at 50% 40%,#0a1a3a 0%,#04091a 60%,#020610 100%);
-  align-items:center;justify-content:center;text-align:center;padding:40px 20px}
-.level-complete-content{max-width:520px;margin:0 auto}
+/* ── Level complete screens (L1 / L2 / L3) ── */
+.level-complete-screen{
+  flex-direction:column;align-items:stretch;justify-content:flex-start;
+  min-height:100vh;overflow:hidden;
+  background:radial-gradient(ellipse 80% 70% at 50% 35%,#0a1a3a 0%,#04091a 60%,#020610 100%)}
+.level-complete-bg{
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 55% 45% at 50% 18%,rgba(0,184,255,.09) 0,transparent 65%)}
+.level-complete-bg--1{
+  background:radial-gradient(ellipse 55% 45% at 50% 18%,rgba(46,213,115,.12) 0,transparent 65%)}
+.level-complete-bg--2{
+  background:radial-gradient(ellipse 55% 45% at 50% 18%,rgba(241,196,15,.1) 0,transparent 65%)}
+.level-complete-bg--3{
+  background:radial-gradient(ellipse 55% 45% at 50% 18%,rgba(255,107,107,.1) 0,transparent 65%)}
+.level-complete-scroll{
+  position:relative;z-index:1;flex:1;overflow-y:auto;
+  padding:28px 16px 36px;display:flex;justify-content:center}
+.level-complete-panel{
+  width:100%;max-width:680px;text-align:center;
+  background:linear-gradient(160deg,rgba(12,22,42,.97),rgba(8,15,32,.99));
+  border:1px solid var(--border);border-radius:var(--radius-lg);
+  padding:26px 22px 22px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.level-complete-panel--1{border-top:3px solid rgba(46,213,115,.65)}
+.level-complete-panel--2{border-top:3px solid rgba(241,196,15,.65)}
+.level-complete-panel--3{border-top:3px solid rgba(255,107,107,.65)}
+.level-complete-hero{margin-bottom:20px}
+.level-complete-badge{
+  width:68px;height:68px;border-radius:50%;margin:0 auto 14px;
+  display:flex;align-items:center;justify-content:center;font-size:1.85rem;
+  border:2px solid rgba(255,255,255,.15);
+  box-shadow:0 0 24px rgba(0,184,255,.2)}
+.level-complete-badge--1{background:rgba(46,213,115,.12);box-shadow:0 0 24px rgba(46,213,115,.25)}
+.level-complete-badge--2{background:rgba(241,196,15,.12);box-shadow:0 0 24px rgba(241,196,15,.22)}
+.level-complete-badge--3{background:rgba(255,107,107,.12);box-shadow:0 0 24px rgba(255,107,107,.22)}
+.level-complete-title{margin-bottom:10px;font-size:clamp(1.5rem,4.5vw,2rem)}
+.level-complete-sub{margin-bottom:12px;font-size:.92rem;line-height:1.5;max-width:520px;margin-left:auto;margin-right:auto}
+.level-pass-banner{
+  display:inline-block;padding:8px 16px;border-radius:999px;
+  font-size:.8rem;font-weight:600;line-height:1.35;
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+.level-pass-banner--pass{color:var(--green);border-color:rgba(46,213,115,.35);background:rgba(46,213,115,.08)}
+.level-pass-banner.pass-met{color:var(--green);border-color:rgba(46,213,115,.35);background:rgba(46,213,115,.08)}
+.level-pass-banner.pass-miss{color:var(--gold);border-color:rgba(255,215,0,.35);background:rgba(255,215,0,.08)}
+.complete-stats-level{
+  grid-template-columns:repeat(3,1fr)!important;gap:10px;margin-bottom:18px}
+.complete-stats-level .stat-card{padding:14px 10px}
+.complete-stats-level .stat-val{font-size:clamp(1.25rem,3.5vw,1.75rem)}
+.complete-stats-level .stat-label{font-size:.72rem}
+.complete-stats-level .stat-card-correct .stat-val{color:var(--green)}
+.complete-stats-level .stat-card-wrong .stat-val{color:var(--red)}
+.level-complete-summary{
+  text-align:left;margin-bottom:18px;padding:14px 16px;
+  background:rgba(0,184,255,.04);border:1px solid rgba(0,184,255,.15);border-radius:var(--radius)}
+.level-complete-summary-title{
+  font-family:'Orbitron',sans-serif;font-size:.62rem;letter-spacing:.12em;
+  color:var(--blue);text-transform:uppercase;margin-bottom:10px;text-align:center}
+.level-organs-summary{margin-bottom:0;justify-content:flex-start}
+.level-revision-block{text-align:left;margin-bottom:16px}
+.level-revision-block .revision-title{text-align:left;font-size:.72rem}
+.level-revision-btn{width:100%;margin-top:12px}
+.level-complete-actions{
+  display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.level-complete-actions .btn-continue{width:100%;max-width:none;padding:14px 20px}
+.level-complete-actions .btn-menu{width:100%}
 .level-pass-requirement{font-size:.82rem;color:var(--text-muted);margin:-4px 0 14px;line-height:1.45}
 .level-pass-requirement.pass-met{color:var(--green)}
 .level-pass-requirement.pass-miss{color:var(--gold)}
+@media(max-width:600px){
+  .complete-stats-level{grid-template-columns:repeat(2,1fr)!important}
+  .level-complete-scroll{padding:20px 12px 28px}
+  .level-complete-panel{padding:20px 14px 18px}
+}
 
 /* ── LEVEL SELECT ── */
 #screen-level-select{
@@ -939,9 +1004,14 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 /* Levels 2–3 — compact Q&A to reduce scrolling */
 #screen-game.level-split-play .question-area-wrap{padding:16px}
 #screen-game.level-split-play .question-text{font-size:.92rem;line-height:1.45;margin-bottom:12px}
+#screen-game.level-2-play .question-text{font-size:1.28rem;line-height:1.55;margin-bottom:16px}
 #screen-game.level-split-play .option-text{font-size:.85rem;line-height:1.32}
+#screen-game.level-2-play .option-text{font-size:1.05rem;line-height:1.4}
 #screen-game.level-split-play .option-item{padding:9px 12px;gap:9px;min-height:42px}
+#screen-game.level-2-play .option-item{padding:11px 14px;gap:11px;min-height:50px}
+#screen-game.level-2-play .option-letter{width:30px;height:30px;font-size:.78rem}
 #screen-game.level-split-play .options-list{gap:5px}
+#screen-game.level-2-play .options-list{gap:7px}
 #screen-game.level-split-play .answer-feedback{font-size:.78rem;padding:10px 12px;line-height:1.42}
 #screen-game.level-split-play .question-actions{margin-top:10px;gap:8px}
 #screen-game.level-split-play .question-actions.has-feedback .answer-feedback-slot{min-height:64px}
@@ -1095,8 +1165,10 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 
 /* ── COMPLETE SCREEN ── */
 #screen-complete{background:radial-gradient(ellipse at center,#071428 0%,#040910 70%);
-  padding:30px 20px;align-items:center;overflow-y:auto}
-.complete-content{max-width:680px;width:100%;text-align:center}
+  padding:0;align-items:stretch;overflow:hidden;flex-direction:column}
+.complete-scroll{
+  flex:1;overflow-y:auto;padding:30px 20px 40px;display:flex;justify-content:center}
+.complete-content{max-width:680px;width:100%;text-align:center;margin:0 auto}
 .trophy-icon{font-size:80px;display:block;margin-bottom:10px;animation:trophyspin 1s ease .2s both}
 @keyframes trophyspin{from{transform:scale(0) rotate(-180deg);opacity:0}to{transform:scale(1) rotate(0deg);opacity:1}}
 .complete-title{font-family:'Orbitron',sans-serif;font-size:2rem;
@@ -1126,6 +1198,15 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 .revision-option.rev-selected{background:rgba(0,184,255,.11);border-color:var(--blue)}
 .revision-option.rev-correct{background:rgba(46,213,115,.12);border-color:var(--green);color:var(--green)}
 .revision-option.rev-wrong{background:rgba(255,71,87,.11);border-color:var(--red);color:#ffb3bb}
+.revision-empty{font-size:.86rem;color:var(--text-muted);text-align:center;margin:4px 0 2px;line-height:1.5}
+.revision-hint{font-size:.72rem;color:var(--text-dim);margin:-4px 0 8px;line-height:1.4}
+.revision-feedback{
+  margin-top:10px;padding:9px 11px;border-radius:8px;font-size:.78rem;line-height:1.45;
+  border:1px solid transparent}
+.revision-feedback--ok{
+  background:rgba(46,213,115,.09);border-color:rgba(46,213,115,.28);color:#a6ffc8}
+.revision-feedback--miss{
+  background:rgba(255,71,87,.08);border-color:rgba(255,71,87,.25);color:#ffb3bb}
 .complete-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 .complete-actions .btn-primary{max-width:200px}
 .complete-actions .btn-ghost{max-width:200px}
@@ -1382,7 +1463,8 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   .ps-organ-list-title{width:100%}
   #organ-sidebar{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:100%}
   .ps-health-wrap{flex:1;min-width:160px}
-  #screen-patient.show-patient-health .ps-topbar-health{display:flex}
+  #screen-patient.show-patient-health .ps-topbar-health{
+    display:flex!important;flex:1 1 100%;min-width:100%;order:5;margin-top:6px}
   #screen-patient.show-patient-health .ps-health-wrap{display:none!important}
   .organs-cleared-row{flex:1;min-width:140px}
 
@@ -1428,6 +1510,10 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   .status-panel{order:2}
   #screen-game.level-split-play .center-panel{grid-template-columns:1fr}
   #screen-game.level-split-play .l2-organ-panel{position:static}
+
+  /* Overall score: topbar only on mobile/tablet (hide duplicate footer score) */
+  #screen-game .footer-score{display:none}
+  #screen-game .game-topbar .score-badge{margin-left:auto;flex-shrink:0}
 
   /* COMPLETE */
   .complete-stats{grid-template-columns:1fr 1fr}
@@ -1534,7 +1620,10 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   .option-text{font-size:.82rem}
   .answer-feedback{font-size:.77rem;padding:10px 12px}
   #screen-game.level-split-play .option-text{font-size:.8rem}
+  #screen-game.level-2-play .option-text{font-size:.98rem}
+  #screen-game.level-2-play .option-item{padding:10px 12px;min-height:46px}
   #screen-game.level-split-play .question-text{font-size:.86rem}
+  #screen-game.level-2-play .question-text{font-size:1.1rem;line-height:1.52}
   .food-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
     grid-auto-rows:minmax(132px,auto)}
   .food-card{min-height:132px}
@@ -1640,6 +1729,14 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
     display:flex!important;width:100%;order:5;margin-top:6px}
   #screen-game.show-game-health .health-wrap{display:none!important}
   #screen-game.show-game-health .gpc-health-row{display:flex!important;padding:8px 12px}
+  /* L2/L3 split layout hides patient panel — keep health bar in topbar on phones */
+  #screen-game.level-split-play.show-game-health .health-wrap{
+    display:flex!important;flex:1 1 100%;order:10;min-width:100%;
+    padding:4px 0;margin-top:2px;align-items:center;gap:8px}
+  #screen-game.level-split-play.show-game-health .health-wrap .health-track{
+    flex:1;max-width:none;width:auto!important;height:10px}
+  #screen-game.level-split-play.show-game-health .health-pct{display:inline!important}
+  #screen-game.level-split-play.show-game-health .gpc-health-row{display:none!important}
   .game-layout{gap:8px;padding:6px 6px 0}
   .question-area-wrap{padding:12px}
   .question-text{font-size:.82rem;margin-bottom:12px}
@@ -1647,7 +1744,10 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   .option-text{font-size:.78rem}
   .answer-feedback{font-size:.75rem;padding:9px 11px}
   #screen-game.level-split-play .option-text{font-size:.76rem}
+  #screen-game.level-2-play .option-text{font-size:.92rem}
+  #screen-game.level-2-play .option-item{padding:9px 11px;min-height:44px}
   #screen-game.level-split-play .question-text{font-size:.8rem}
+  #screen-game.level-2-play .question-text{font-size:1.02rem;line-height:1.5}
   .option-letter{width:24px;height:24px;font-size:.7rem}
   .submit-btn,.next-btn{padding:11px;font-size:.85rem}
 
@@ -1663,11 +1763,10 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   /* Step tabs: 2 per row */
   .step-tab{font-size:.62rem;padding:6px 3px}
 
-  /* Organ footer — minimal */
+  /* Organ footer — minimal (score hidden via 900px rule; progress icons only) */
   .footer-label{display:none}
-  .organ-footer{padding:6px 10px;min-height:42px}
+  .organ-footer{padding:6px 10px;min-height:42px;justify-content:center}
   .footer-organ{width:30px;height:30px;font-size:13px}
-  .footer-score{font-size:.75rem}
 
   /* Healed screen */
   .healed-title{font-size:1.5rem}
@@ -1705,6 +1804,7 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   .food-name{font-size:.7rem}
   .question-text{font-size:.78rem}
   #screen-game.level-split-play .option-text{font-size:.71rem}
+  #screen-game.level-2-play .option-text{font-size:.86rem}
 }
 
 /* ── Landscape phones: short viewport ── */

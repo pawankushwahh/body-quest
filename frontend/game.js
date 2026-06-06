@@ -640,6 +640,7 @@ function applyGameLayoutMode() {
   const screen = $('screen-game');
   if (screen) {
     screen.classList.toggle('level-split-play', usesSplitInvestigateLayout());
+    screen.classList.toggle('level-2-play', isLevel2Investigate());
     screen.classList.toggle('level-3-play', isLevel3Advanced());
   }
   const back = $('game-back-btn');
@@ -750,6 +751,9 @@ function resolveOrganHotspot(organId) {
   const sideCfg = ORGAN_HOTSPOT_SIDES[pos.side] || ORGAN_HOTSPOT_SIDES.right;
   const compact = useCompactBodyMapLayout();
   if (pos.iconTop != null && pos.anchorTop != null) {
+    const bendX = compact
+      ? (pos.mobileBendX != null ? pos.mobileBendX : sideCfg.mobileBendX)
+      : (pos.bendX != null ? pos.bendX : sideCfg.bendX);
     return {
       side: pos.side || 'right',
       iconTop: compact && ORGAN_HOTSPOT_MOBILE_TOP[organId] != null
@@ -758,7 +762,7 @@ function resolveOrganHotspot(organId) {
       iconLeft: compact ? sideCfg.mobileIconLeft : sideCfg.iconLeft,
       anchorTop: pos.anchorTop,
       anchorLeft: pos.anchorLeft,
-      bendX: compact ? sideCfg.mobileBendX : sideCfg.bendX
+      bendX
     };
   }
   const legacyTop = pos.top ?? 50;
@@ -1050,8 +1054,19 @@ async function completeLevel1() {
       ? `Outstanding! You identified all 10 organs with a streak of ${GS.level1Streak}!`
       : `Well done! You found all 10 organs. Keep practising to raise your streak next time!`;
   }
+  renderLevel1OrganSummary();
   showScreen('level1-complete');
   confetti();
+}
+
+function renderLevel1OrganSummary() {
+  const el = $('l1-organs-summary');
+  if (!el || typeof ORGANS_BY_ID === 'undefined') return;
+  el.innerHTML = ALL_ORGAN_IDS.map(id => {
+    const o = ORGANS_BY_ID[id];
+    if (!o) return '';
+    return `<div class="organ-summary-chip">${o.icon} ${o.name} ✓</div>`;
+  }).join('');
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1096,6 +1111,10 @@ function syncLevelEndStats(prefix) {
   }
   if (organsEl) organsEl.textContent = GS.organsHealed.length;
   if (accEl) accEl.textContent = acc + '%';
+  const correctEl = $(`${prefix}-correct-display`);
+  const wrongEl   = $(`${prefix}-wrong-display`);
+  if (correctEl) correctEl.textContent = GS.totalCorrect;
+  if (wrongEl) wrongEl.textContent = GS.totalWrong;
   if (cwEl) cwEl.textContent = `${GS.totalCorrect} / ${GS.totalWrong}`;
   syncLevelEndMaxStreak(prefix);
   return acc;
@@ -1121,10 +1140,11 @@ function renderLevel2EndScreen(passed, acc) {
     req.textContent = passed
       ? `✅ Passed — ${min}% accuracy required`
       : `Need ${min}% accuracy — you scored ${acc}%`;
-    req.className = passed ? 'level-pass-requirement pass-met' : 'level-pass-requirement pass-miss';
+    req.className = passed ? 'level-pass-banner pass-met' : 'level-pass-banner pass-miss';
   }
   if (passActions) passActions.classList.toggle('hidden', !passed);
   if (failActions) failActions.classList.toggle('hidden', passed);
+  renderLevelRevision('l2');
 }
 
 function renderLevel3EndScreen(passed, acc) {
@@ -1147,10 +1167,11 @@ function renderLevel3EndScreen(passed, acc) {
     req.textContent = passed
       ? `✅ Passed — ${min}% accuracy required`
       : `Need ${min}% accuracy — you scored ${acc}%`;
-    req.className = passed ? 'level-pass-requirement pass-met' : 'level-pass-requirement pass-miss';
+    req.className = passed ? 'level-pass-banner pass-met' : 'level-pass-banner pass-miss';
   }
   if (passActions) passActions.classList.toggle('hidden', !passed);
   if (failActions) failActions.classList.toggle('hidden', passed);
+  renderLevelRevision('l3');
 }
 
 function retryCurrentLevel() {
@@ -1545,6 +1566,7 @@ async function restoreToScreen(screen, p) {
       if ($('l1-streak-display')) $('l1-streak-display').textContent = GS.level1Streak;
       syncLevelEndMaxStreak('l1');
       if ($('l1-correct-display')) $('l1-correct-display').textContent = GS.level1CorrectCount;
+      renderLevel1OrganSummary();
       showScreen('level1-complete');
       break;
     case 'level2-complete': {
@@ -1930,6 +1952,57 @@ function renderOrganFooter() {
 
 // ─── Question Rendering ───────────────────────────────────────
 let selOpt = -1, selFoods = [], nextStepLocked = false;
+let presentedStep = null;
+
+function isOptionShuffleEnabled() {
+  return (GS.currentLevel === 2 || GS.currentLevel === 3)
+    && typeof GAME_FEATURES !== 'undefined'
+    && GAME_FEATURES.shuffleOptions === true;
+}
+
+function shuffleIndices(length) {
+  const order = Array.from({ length }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
+function cloneStepOption(opt) {
+  return typeof opt === 'object' && opt !== null
+    ? JSON.parse(JSON.stringify(opt))
+    : opt;
+}
+
+/** Build a display copy of a step with shuffled options; source data files stay unchanged. */
+function buildPresentedStep(sourceStep) {
+  if (!sourceStep?.options?.length || !isOptionShuffleEnabled()) {
+    presentedStep = sourceStep;
+    return sourceStep;
+  }
+  const order = shuffleIndices(sourceStep.options.length);
+  const options = order.map(i => cloneStepOption(sourceStep.options[i]));
+  let correct = sourceStep.correct;
+  if (typeof correct === 'number') {
+    correct = order.indexOf(sourceStep.correct);
+  }
+  presentedStep = { ...sourceStep, options, correct };
+  return presentedStep;
+}
+
+function refreshPresentedStep() {
+  const source = GS.currentOrgan?.steps?.[GS.currentStep];
+  if (!source) {
+    presentedStep = null;
+    return null;
+  }
+  return buildPresentedStep(source);
+}
+
+function getPresentedStep() {
+  return presentedStep || GS.currentOrgan?.steps?.[GS.currentStep] || null;
+}
 
 function buildLevel3ScenarioHtml(organ) {
   if (!isLevel3Advanced() || !organ?.level3Scenario) return '';
@@ -1947,7 +2020,7 @@ function buildLevel3ScenarioHtml(organ) {
 
 function renderCurrentStep() {
   const organ = GS.currentOrgan;
-  const step  = organ.steps[GS.currentStep];
+  const step  = refreshPresentedStep();
   const el    = $('question-area');
   if (!el || !step) return;
   selOpt = -1; selFoods = []; nextStepLocked = false;
@@ -2012,7 +2085,7 @@ const DEDUCT = 30;
 
 function recordAnswer(correct) {
   const organ = GS.currentOrgan;
-  const step  = organ.steps[GS.currentStep];
+  const step  = getPresentedStep();
   if (!GS.organStats[organ.id]) GS.organStats[organ.id] = { correct: 0, wrong: 0 };
   if (correct) {
     GS.totalCorrect++;
@@ -2023,7 +2096,8 @@ function recordAnswer(correct) {
     const alreadyLogged = GS.wrongTopics.some(t => t.organId === organ.id && t.stepIndex === GS.currentStep);
     if (!alreadyLogged) GS.wrongTopics.push({
       organId: organ.id, organName: organ.name, organIcon: organ.icon,
-      stepIndex: GS.currentStep, stepType: step.type, question: step.question
+      stepIndex: GS.currentStep, stepType: step.type, question: step.question,
+      levelId: GS.currentLevel
     });
     GS.score = Math.max(0, GS.score - DEDUCT);
     adjustLevelRunStreak(false);
@@ -2033,18 +2107,29 @@ function recordAnswer(correct) {
   }
 }
 
+function getCorrectFoodIndices(step) {
+  return step.options.reduce((acc, opt, i) => (opt.correct ? acc.concat(i) : acc), []);
+}
+
+function isFoodSelectionCorrect(step, selected) {
+  const correct = getCorrectFoodIndices(step);
+  if (selected.length !== correct.length) return false;
+  return correct.every(i => selected.includes(i));
+}
+
 function submitOpt() {
   if (selOpt === -1) return;
-  const step = GS.currentOrgan.steps[GS.currentStep];
+  const step = getPresentedStep();
+  if (!step) return;
   const ok   = selOpt === step.correct;
   const clicked = selOpt;
-  $$('.option-item').forEach((el,i) => {
-    if (i === step.correct) el.classList.add('correct');
-    else if (i === clicked && !ok) el.classList.add('wrong');
+  $$('.option-item').forEach((el, i) => {
+    if (!ok && i === clicked) el.classList.add('wrong');
+    else if (ok && i === clicked) el.classList.add('correct');
     el.style.pointerEvents = 'none';
   });
   const btn = $('submit-btn'); if (btn) btn.disabled = true;
-  showFeedback(ok, step.explanation);
+  showFeedback(ok, step.explanation, false);
   if (ok) {
     recordAnswer(true);
     let pts = 100;
@@ -2053,7 +2138,7 @@ function submitOpt() {
   } else {
     recordAnswer(false); GS.stepFirstAttempt = false;
     setTimeout(() => {
-      $$('.option-item').forEach(e => { e.classList.remove('correct','wrong'); e.style.pointerEvents = ''; });
+      $$('.option-item').forEach(e => { e.classList.remove('correct', 'wrong'); e.style.pointerEvents = ''; });
       selOpt = -1;
       if (btn) btn.disabled = true;
       clearFeedback();
@@ -2063,16 +2148,17 @@ function submitOpt() {
 
 function submitFood() {
   if (selFoods.length === 0) return;
-  const step  = GS.currentOrgan.steps[GS.currentStep];
-  const ok    = selFoods.includes(step.correct);
+  const step  = getPresentedStep();
+  if (!step) return;
+  const ok    = isFoodSelectionCorrect(step, selFoods);
   const picked = [...selFoods];
-  $$('.food-card').forEach((el,i) => {
-    if (step.options[i].correct) el.classList.add('correct-food');
-    else if (picked.includes(i) && !step.options[i].correct) el.classList.add('wrong-food');
+  $$('.food-card').forEach((el, i) => {
+    if (ok && picked.includes(i) && step.options[i].correct) el.classList.add('correct-food');
+    else if (!ok && picked.includes(i) && !step.options[i].correct) el.classList.add('wrong-food');
     el.style.pointerEvents = 'none';
   });
   const btn = $('submit-btn'); if (btn) btn.disabled = true;
-  showFeedback(ok, step.explanation);
+  showFeedback(ok, step.explanation, true);
   if (ok) {
     recordAnswer(true);
     let pts = 100; if (GS.stepFirstAttempt) pts += 50;
@@ -2080,7 +2166,7 @@ function submitFood() {
   } else {
     recordAnswer(false); GS.stepFirstAttempt = false;
     setTimeout(() => {
-      $$('.food-card').forEach(e => { e.classList.remove('correct-food','wrong-food','selected'); e.style.pointerEvents = ''; });
+      $$('.food-card').forEach(e => { e.classList.remove('correct-food', 'wrong-food', 'selected'); e.style.pointerEvents = ''; });
       selFoods = [];
       if (btn) btn.disabled = true;
       clearFeedback();
@@ -2107,19 +2193,29 @@ function clearFeedback() {
   $('question-actions')?.classList.remove('has-feedback');
 }
 
-function showFeedback(ok, explanation) {
+function showFeedback(ok, explanation, multiSelect = false) {
   const fb = $('answer-feedback'); if (!fb) return;
   fb.className = `answer-feedback is-visible ${ok ? 'correct-fb' : 'wrong-fb'}`;
-  fb.innerHTML = `
-    <span class="fb-icon">${ok ? '✅' : '❌'}</span>
-    <span class="fb-text"><strong>${ok ? 'Correct!' : 'Not quite!'}</strong>
-    ${!ok ? `<span style="color:var(--red);font-size:.8rem"> −${DEDUCT} pts</span> ` : ''}
-    ${explanation}</span>`;
+  if (ok) {
+    fb.innerHTML = `
+      <span class="fb-icon">✅</span>
+      <span class="fb-text"><strong>Correct!</strong> ${explanation}</span>`;
+  } else {
+    const retryHint = multiSelect
+      ? 'Try again — select all correct options (and no incorrect ones), then submit again.'
+      : 'Try again — select the correct answer and submit again.';
+    fb.innerHTML = `
+      <span class="fb-icon">❌</span>
+      <span class="fb-text"><strong>Wrong Answer</strong>
+      <span style="color:var(--red);font-size:.8rem"> −${DEDUCT} pts</span><br>
+      ${retryHint}</span>`;
+  }
   $('question-actions')?.classList.add('has-feedback');
 }
 
 function nextStep() {
   GS.currentStep++; selOpt = -1; selFoods = []; nextStepLocked = false;
+  presentedStep = null;
   GS.stepFirstAttempt = true;
   if (GS.currentStep >= GS.currentOrgan.steps.length) healOrgan();
   else renderGameScreen();
@@ -2226,20 +2322,225 @@ function renderCompleteScreen(accuracyPct) {
       return `<div class="organ-summary-chip">${o.icon} ${o.name} — ${o.disease} ✓</div>`;
     }).join('');
   }
-  renderRevisionTopics();
+  renderLevelRevision('final');
 }
 
-function renderRevisionTopics() {
-  const el = $('revision-topics-box'); if (!el) return;
+const revisionSessions = {};
+
+function revisionKey(prefix) {
+  return prefix && prefix !== 'final' ? prefix : 'final';
+}
+
+function revisionTopicsElId(prefix) {
+  return revisionKey(prefix) === 'final' ? 'revision-topics-box' : `${prefix}-revision-topics-box`;
+}
+
+function revisionQuizElId(prefix) {
+  return revisionKey(prefix) === 'final' ? 'revision-quiz' : `${prefix}-revision-quiz`;
+}
+
+function revisionBtnElId(prefix) {
+  return revisionKey(prefix) === 'final' ? 'check-revision-btn' : `${prefix}-check-revision-btn`;
+}
+
+function revOptId(prefix, qi, oi) {
+  return `rev-opt-${revisionKey(prefix)}-${qi}-${oi}`;
+}
+
+function revFbId(prefix, qi) {
+  return `rev-fb-${revisionKey(prefix)}-${qi}`;
+}
+
+function getRevisionSession(prefix) {
+  const key = revisionKey(prefix);
+  if (!revisionSessions[key]) revisionSessions[key] = { checked: false, answers: [] };
+  return revisionSessions[key];
+}
+
+function renderLevelRevision(prefix) {
+  renderRevisionTopics(prefix);
+  renderRevisionQuiz(prefix);
+}
+
+function getRevisionStepForTopic(topic) {
+  const level = topic.levelId || 3;
+  const bank = level === 3 ? (typeof ORGANS_LEVEL3 !== 'undefined' ? ORGANS_LEVEL3 : null)
+    : (typeof ORGANS_LEVEL2 !== 'undefined' ? ORGANS_LEVEL2 : null);
+  const steps = bank?.[topic.organId]?.steps;
+  if (!steps || topic.stepIndex == null) return null;
+  const step = steps[topic.stepIndex];
+  if (!step) return null;
+  return JSON.parse(JSON.stringify(step));
+}
+
+function getRevisionQuestions() {
+  return GS.wrongTopics.map(topic => {
+    const step = getRevisionStepForTopic(topic);
+    return step ? { topic, step } : null;
+  }).filter(Boolean);
+}
+
+function renderRevisionQuiz(prefix = 'final') {
+  const el = $(revisionQuizElId(prefix));
+  const btn = $(revisionBtnElId(prefix));
+  if (!el) return;
+
+  const session = getRevisionSession(prefix);
+  session.checked = false;
+  const questions = getRevisionQuestions();
+  session.answers = questions.map(q => (q.step.type === 'food' ? [] : -1));
+
+  if (!questions.length) {
+    el.innerHTML = `<p class="revision-empty">🌟 You answered everything correctly — no revision quiz needed!</p>`;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Check My Answers ✓';
+      btn.style.opacity = '0.45';
+      btn.style.cursor = 'not-allowed';
+    }
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = 'Check My Answers ✓';
+    btn.style.opacity = '';
+    btn.style.cursor = '';
+  }
+
+  const p = revisionKey(prefix);
+  el.innerHTML = questions.map((q, qi) => {
+    const { topic, step } = q;
+    const organLabel = `${topic.organIcon} ${topic.organName}`;
+    const hint = step.type === 'food'
+      ? '<div class="revision-hint">Select all correct foods (if more than one).</div>'
+      : '';
+    const optionsHtml = step.type === 'food'
+      ? step.options.map((opt, oi) => `
+          <div class="revision-option" id="${revOptId(prefix, qi, oi)}"
+            onclick="pickRevisionFood('${p}',${qi},${oi},this)">${opt.name}</div>`).join('')
+      : step.options.map((opt, oi) => `
+          <div class="revision-option" id="${revOptId(prefix, qi, oi)}"
+            onclick="pickRevisionOpt('${p}',${qi},${oi},this)">${opt}</div>`).join('');
+
+    return `<div class="revision-card" data-rev-qi="${qi}">
+      <div class="revision-organ">${organLabel}</div>
+      <div class="revision-question">${step.question}</div>
+      ${hint}
+      <div class="revision-options">${optionsHtml}</div>
+      <div class="revision-feedback" id="${revFbId(prefix, qi)}" aria-live="polite"></div>
+    </div>`;
+  }).join('');
+}
+
+function pickRevisionOpt(prefix, qi, oi, el) {
+  const session = getRevisionSession(prefix);
+  if (session.checked) return;
+  session.answers[qi] = oi;
+  const card = el.closest('.revision-card');
+  card?.querySelectorAll('.revision-option').forEach(o => o.classList.remove('rev-selected'));
+  el.classList.add('rev-selected');
+}
+
+function pickRevisionFood(prefix, qi, oi, el) {
+  const session = getRevisionSession(prefix);
+  if (session.checked) return;
+  el.classList.toggle('rev-selected');
+  const picked = session.answers[qi] || [];
+  if (el.classList.contains('rev-selected')) {
+    if (!picked.includes(oi)) picked.push(oi);
+  } else {
+    session.answers[qi] = picked.filter(i => i !== oi);
+    return;
+  }
+  session.answers[qi] = picked;
+}
+
+function revisionAllAnswered(questions, answers) {
+  return questions.every((q, qi) => {
+    if (q.step.type === 'food') return (answers[qi] || []).length > 0;
+    return answers[qi] !== -1;
+  });
+}
+
+function checkRevision(prefix = 'final') {
+  const session = getRevisionSession(prefix);
+  const questions = getRevisionQuestions();
+  if (!questions.length || session.checked) return;
+
+  if (!revisionAllAnswered(questions, session.answers)) {
+    showToast('Please answer all revision questions before checking.', 'error');
+    return;
+  }
+
+  session.checked = true;
+  let correct = 0;
+
+  questions.forEach((q, qi) => {
+    const { step } = q;
+    const fb = $(revFbId(prefix, qi));
+    let ok = false;
+
+    if (step.type === 'food') {
+      ok = isFoodSelectionCorrect(step, session.answers[qi] || []);
+      step.options.forEach((opt, oi) => {
+        const el = $(revOptId(prefix, qi, oi));
+        if (!el) return;
+        const picked = (session.answers[qi] || []).includes(oi);
+        el.classList.remove('rev-selected');
+        if (opt.correct) el.classList.add('rev-correct');
+        else if (picked) el.classList.add('rev-wrong');
+        el.style.pointerEvents = 'none';
+      });
+    } else {
+      const sel = session.answers[qi];
+      ok = sel === step.correct;
+      step.options.forEach((_, oi) => {
+        const el = $(revOptId(prefix, qi, oi));
+        if (!el) return;
+        el.classList.remove('rev-selected');
+        if (oi === step.correct) el.classList.add('rev-correct');
+        else if (oi === sel) el.classList.add('rev-wrong');
+        el.style.pointerEvents = 'none';
+      });
+    }
+
+    if (ok) correct++;
+    if (fb) {
+      fb.className = `revision-feedback ${ok ? 'revision-feedback--ok' : 'revision-feedback--miss'}`;
+      fb.innerHTML = ok
+        ? `✅ Correct! ${step.explanation || ''}`
+        : `❌ Review: ${step.explanation || 'See the highlighted correct answer(s) above.'}`;
+    }
+  });
+
+  const btn = $(revisionBtnElId(prefix));
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = `Revision Score: ${correct} / ${questions.length}`;
+    btn.style.opacity = '0.85';
+  }
+  showToast(
+    correct === questions.length
+      ? `Perfect revision — ${correct}/${questions.length}!`
+      : `Revision: ${correct}/${questions.length} correct. Review the explanations below.`,
+    correct === questions.length ? 'success' : 'info'
+  );
+}
+
+function renderRevisionTopics(prefix = 'final') {
+  const el = $(revisionTopicsElId(prefix));
+  if (!el) return;
   const stepLabels = ['Disease Identification','Food Selection','Why This Food?','Prevention Method','Conceptual Biology'];
   if (!GS.wrongTopics.length) {
-    el.innerHTML = `<div class="rev-topic-empty">🌟 Perfect! No topics need revision.</div>`; return;
+    el.innerHTML = `<div class="rev-topic-empty">🌟 Perfect! No topics need revision.</div>`;
+    return;
   }
   el.innerHTML = GS.wrongTopics.map(t => `
     <div class="rev-topic-card">
       <span class="rev-topic-icon">${t.organIcon}</span>
       <div class="rev-topic-info">
-        <div class="rev-topic-organ">${t.organName} — <span class="rev-topic-type">${stepLabels[t.stepIndex]||''}</span></div>
+        <div class="rev-topic-organ">${t.organName} — <span class="rev-topic-type">${stepLabels[t.stepIndex] || ''}</span></div>
         <div class="rev-topic-q">${t.question}</div>
       </div>
     </div>`).join('');

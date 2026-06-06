@@ -80,6 +80,12 @@ body-quest/
 
 **Scoring (L2/L3):** +100 correct, +50 first try, −30 wrong, +200 per organ healed, +500 on full completion. **L1** saves final **streak** as `level1Score`.
 
+**Answer rules (L2/L3):** Wrong answers do not reveal the correct option; players retry until correct. Food steps require **all** correct foods and **no** incorrect selections.
+
+**Option randomization (L2/L3):** MCQ and food options are shuffled at runtime. Toggle with `GAME_FEATURES.shuffleOptions` in `organs-shared.js` (see [docs/DEVELOPER.md](docs/DEVELOPER.md#option-randomization-l2--l3)).
+
+**Level complete screens:** Scrollable results panels with stats, topics-to-revise, and an optional **Revision Quiz** (L2, L3, and final results). See [docs/DEVELOPER.md](docs/DEVELOPER.md#level-completion--revision-quiz).
+
 **Content:** Edit `frontend/data/level1-organs.js`, `level2-organs.js`, `level3-organs.js` — see [docs/CONTENT.md](docs/CONTENT.md).
 
 ---

@@ -219,9 +219,10 @@ Key functions in `game.js`: `initLevel1`, `pickNextLevel1Target`, `renderBodyMap
 | 4 | `prevent` | MCQ — prevention |
 | 5 | `concept` | MCQ — NCERT concept |
 
-- **Health bar:** Starts at **0%**, +**10%** per organ healed (max 100%). Shown on patient sidebar (desktop) and mobile topbar / game patient card.
+- **Health bar:** Starts at **0%**, +**10%** per organ healed (max 100%). Desktop: game topbar (`health-wrap`). Mobile: patient topbar on organ-select screen; game topbar on L2/L3 split layout (see [Responsive UI](#responsive-ui-level-2--3)).
+- **Typography:** Level 2 uses larger question/option text via CSS class `level-2-play` (Level 3 unchanged).
 - **Pass to unlock L3:** All 10 organs healed **and** `accuracy >= 70%` (`LEVEL_PASS_MIN[2]`). Otherwise retry screen; `level2Complete` stays `false`.
-- **Complete:** `showLevel2Complete()` → `level2-complete` screen (pass or fail UI).
+- **Complete:** `showLevel2Complete()` → `level2-complete` screen (pass or fail UI, revision quiz, stats panel).
 
 ### Level 3 — Advanced diagnosis
 
@@ -231,6 +232,49 @@ Key functions in `game.js`: `initLevel1`, `pickNextLevel1Target`, `renderBodyMap
 - **Health bar:** Same as Level 2 (0% → +10% per organ).
 - **Pass:** All 10 organs healed **and** `accuracy >= 80%`. Sets `level3Complete`; then **View Final Results** → `gameComplete()`.
 - **Fail:** `level3-complete` screen with retry; Level 3 not marked complete on server.
+
+### Answer validation & retries (L2 & L3)
+
+Implemented in `submitOpt()`, `submitFood()`, and `showFeedback()` (`game.js`).
+
+| Behavior | Detail |
+|----------|--------|
+| Wrong MCQ | Shows **Wrong Answer** only (no explanation, no correct highlight). −30 pts once per wrong attempt. Question resets after ~2s for retry. |
+| Correct MCQ | Shows explanation, awards points (+100, +50 first-try bonus), reveals **Next Question**. |
+| Food steps | Answer is correct only when the player selects **every** option with `correct: true` and **no** option with `correct: false`. Partial correct + wrong = incorrect. |
+| First-try bonus | `GS.stepFirstAttempt` becomes `false` after the first wrong attempt on that step; a later correct answer still earns +100 but not +50. |
+| Wrong-topic log | First wrong per step is appended to `GS.wrongTopics` (used by revision quiz). Includes `levelId` for question-bank lookup. |
+
+Rewards are granted only after a fully correct submission.
+
+### Option randomization (L2 & L3)
+
+Question **content files are not modified** at runtime. Instead, when each Level 2 or Level 3 step is displayed, `game.js` builds a **presentation copy** of that step with options in a random order.
+
+| Topic | Detail |
+|--------|--------|
+| **Scope** | All MCQ steps (`identify`, `reason`, `prevent`, `concept`) and `food` steps |
+| **When** | Each time `renderCurrentStep()` runs (new question, new organ, resume) |
+| **Retry** | A wrong answer does **not** re-shuffle; the player retries the same order until correct |
+| **Source data** | `level2-organs.js` / `level3-organs.js` keep their original option order |
+| **Validation** | `presentedStep` stores shuffled `options` and an updated `correct` index; food steps keep each option’s `correct: true/false` flag on the shuffled objects |
+
+**Configuration flag** — `frontend/data/organs-shared.js`:
+
+```javascript
+const GAME_FEATURES = {
+  shuffleOptions: true   // production default
+};
+```
+
+| `shuffleOptions` | Behavior |
+|------------------|----------|
+| `true` | Options shuffled when each L2/L3 question loads (recommended for production) |
+| `false` | Options appear in file order (useful for testing, debugging, or content review) |
+
+After changing the flag, hard-refresh the browser. No backend or build step is required.
+
+**Implementation** (`game.js`): `buildPresentedStep`, `refreshPresentedStep`, `getPresentedStep` — used by `renderCurrentStep`, `submitOpt`, `submitFood`, and `recordAnswer`.
 
 ### Scoring (Levels 2 & 3)
 
@@ -247,6 +291,37 @@ Defined in `game.js` (`DEDUCT = 30`, `submitOpt`, `submitFood`, `healOrgan`):
 **Level 1** does not use the point system above; final **`level1Score`** equals the **streak** at completion.
 
 Leaderboard / level cards may show L2/L3 as points; L1 as streak.
+
+### Level completion & revision quiz
+
+Level end screens use a **scrollable panel layout** (`.level-complete-screen` → `.level-complete-panel`) instead of a small centered block.
+
+| Screen | `data-screen` | Contents |
+|--------|---------------|----------|
+| Level 1 complete | `level1-complete` | Streak stats, organ summary chips, Start Level 2 |
+| Level 2 complete | `level2-complete` | Pass/fail banner, 6-stat grid, topics to revise, revision quiz, next actions |
+| Level 3 complete | `level3-complete` | Same pattern as L2; **View Final Results** when passed |
+| All levels complete | `complete` | Combined scores, organ chips, topics, revision quiz, Play Again / Leaderboard |
+
+**Revision quiz** (`renderLevelRevision`, `checkRevision`):
+
+- Built from `GS.wrongTopics` for the **current level run** (cleared when `resetLevelPlayState()` starts a new level).
+- Separate instances per screen: prefixes `l2`, `l3`, and `final` (final results screen).
+- Questions load from `ORGANS_LEVEL2` / `ORGANS_LEVEL3` by `topic.levelId` and `topic.stepIndex`.
+- Options are shown in **file order** (not shuffled) for consistent study review.
+- **Check My Answers** validates selections, highlights correct/wrong, shows explanations, and displays a revision score.
+
+Key functions: `renderLevel2EndScreen`, `renderLevel3EndScreen`, `renderCompleteScreen`, `renderRevisionTopics`, `renderRevisionQuiz`, `checkRevision`, `renderLevel1OrganSummary`.
+
+### Responsive UI (Level 2 & 3)
+
+| Feature | Desktop | Mobile / tablet (≤900px) |
+|---------|---------|---------------------------|
+| Patient health bar | Game topbar `health-wrap` when `show-game-health` | L2/L3 split layout: health stays in **topbar** (not hidden patient panel). Patient screen: `ps-topbar-health`. |
+| Overall score | Topbar `score-badge` + footer `footer-score` | **Topbar only** — footer score hidden to save space |
+| Level 2 question text | Larger via `#screen-game.level-2-play` | Scales down at 768px / 480px breakpoints |
+
+CSS: `#screen-game.level-split-play`, `#screen-game.level-2-play`, `#screen-game.show-game-health`, `.level-complete-*`.
 
 ---
 
@@ -266,6 +341,8 @@ All runtime state lives in the `GS` object at the top of `game.js`. Important fi
 | `level1Streak`, `level1Identified`, `level1TargetOrgan` | L1 identification |
 | `level1Complete`, `level2Complete`, `level3Complete` | Unlock flags |
 | `level1Score`, `level2Score`, `level3Score` | Persisted level totals |
+| `wrongTopics` | Steps missed in current L2/L3 run — drives revision quiz |
+| `totalCorrect`, `totalWrong` | Answer counts for accuracy on L2/L3 |
 
 `buildGameState()` serializes `GS` for `localStorage` and `/api/progress/save`.
 
@@ -290,8 +367,9 @@ loadGameData(levelId)
 | `game` | L2/L3 investigation |
 | `healed` | Per-organ celebration (L2/L3) |
 | `level1-complete` | L1 finished |
-| `level2-complete` | L2 finished |
-| `complete` | Full game finished (L3) |
+| `level2-complete` | L2 finished (pass or fail) |
+| `level3-complete` | L3 finished (pass or fail) |
+| `complete` | Full game finished (after L3 pass → View Final Results) |
 | `leaderboard` | Top scores |
 | `howtoplay` | Rules |
 | `level-quiz` | **Legacy** — not used in current unlock flow |
@@ -309,18 +387,22 @@ All hotspot data is in **`frontend/data/organs-shared.js`**. Rendering is in `re
 ```javascript
 "heart": {
   "side": "right",       // "left" | "right" — icon column
-  "iconTop": 42,         // icon vertical % (desktop / wide screens)
-  "anchorTop": 36,       // pointer tip on body — vertical %
-  "anchorLeft": 54       // pointer tip on body — horizontal %
+  "iconTop": 36,         // icon vertical % (desktop / wide screens)
+  "anchorTop": 33,       // pointer tip on body — vertical %
+  "anchorLeft": 52,      // pointer tip on body — horizontal %
+  "bendX": 74,           // optional per-organ line elbow (desktop)
+  "mobileBendX": 71      // optional per-organ line elbow (phone)
 }
 ```
 
-**`ORGAN_HOTSPOT_SIDES`** — shared column + line routing:
+**`ORGAN_HOTSPOT_SIDES`** — shared column defaults (used when an organ omits its own bend):
 
 | Field | Purpose |
 |-------|---------|
 | `iconLeft` / `mobileIconLeft` | Horizontal position of icon column (desktop / phone) |
-| `bendX` / `mobileBendX` | Where connector lines turn vertically (reduces crossing) |
+| `bendX` / `mobileBendX` | Default elbow X where connector lines turn vertically |
+
+Each organ should define its own `bendX` / `mobileBendX` so parallel connectors on the same side stay visually separated.
 
 **`ORGAN_HOTSPOT_MOBILE_TOP`** — per-organ icon vertical % on phone / compact layout (overrides `iconTop` when `useCompactBodyMapLayout()` is true).
 
@@ -368,6 +450,7 @@ See also `frontend/data/README.md`.
 ### Shared metadata — `organs-shared.js`
 
 - `GAME_DATA_ROOT.patient` — Rohan’s name, age, generic symptoms.
+- `GAME_FEATURES` — Runtime flags (`shuffleOptions` — see [Option randomization](#option-randomization-l2--l3)).
 - `ORGAN_HOTSPOT_SIDES` — Left/right icon columns and line bend positions (desktop + mobile).
 - `ORGAN_HOTSPOT_MOBILE_TOP` — Phone icon vertical slots per organ.
 - `ORGAN_HOTSPOTS` — Per-organ side, icon position, and body anchor (pointer tip).
@@ -572,7 +655,15 @@ Edit constants and logic in `game.js`: `DEDUCT`, `submitOpt`, `submitFood`, `hea
 
 ### Tune health bars
 
-`getInitialPatientHealth`, `getHealthGainPerOrgan`, `getHealthBarMin`, `recalcPatientHealth` in `game.js`.
+`getInitialPatientHealth`, `getHealthGainPerOrgan`, `getHealthBarMin`, `recalcPatientHealth`, `syncAllHealthBars` in `game.js`. Mobile visibility: `show-game-health` / `show-patient-health` classes and rules in `style.css` (see [Responsive UI](#responsive-ui-level-2--3)).
+
+### Disable option shuffling (testing)
+
+Set `GAME_FEATURES.shuffleOptions = false` in `frontend/data/organs-shared.js`, then hard-refresh.
+
+### Tune Level 2 question/option size
+
+Edit `#screen-game.level-2-play` rules in `frontend/style.css` (do not change `level-3-play` unless intentional).
 
 ### Add a new food image
 
@@ -618,6 +709,9 @@ Only needed if external clients use `/api/gamedata`. Normal gameplay uses `front
 | Broken food card image | Missing PNG or wrong filename | Add to `frontend/images/`; match name in L2/L3 step `options[].image` |
 | Level 1 pointer in wrong place | Hotspot coords | Edit `ORGAN_HOTSPOTS` anchor/icon fields in `organs-shared.js` |
 | Phone: cannot read organ info | Hover not available on touch | Use **ℹ Info** button or bottom-sheet info card |
+| Health bar missing on phone (L2/L3) | Split layout hides patient panel | Health should appear in game **topbar** — check `show-game-health` + `level-split-play` CSS |
+| Duplicate score on mobile | Footer + topbar both visible | Footer score hidden ≤900px; only topbar `score-badge` shows |
+| Revision quiz empty | Perfect run (no `wrongTopics`) | Expected — button disabled; topics show “Perfect!” message |
 | `DATABASE_URL is not set` | Missing `.env` | Copy `.env.example` |
 
 ---
@@ -633,8 +727,10 @@ Search for these banner comments:
 - `LEVEL QUIZ (legacy)` — unused quiz UI
 - Session restore — `restoreFromSessionId`, `resumeGame`
 - `PATIENT SCREEN` — `showPatientScreen`, sidebar
-- Game screen / steps — `renderGameScreen`, `submitOpt`, `submitFood`
-- Complete screens — `completeLevel1`, `showLevel2Complete`, `finishLevel3`
+- Game screen / steps — `renderGameScreen`, `buildPresentedStep`, `submitOpt`, `submitFood`
+- Question rendering — `renderCurrentStep`, option shuffle helpers
+- Complete screens — `completeLevel1`, `showLevel2Complete`, `finishLevel3`, `gameComplete`
+- Revision quiz — `renderLevelRevision`, `checkRevision`, `renderRevisionTopics`
 
 ---
 

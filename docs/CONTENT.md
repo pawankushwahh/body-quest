@@ -77,12 +77,25 @@ On-screen hints update automatically for touch vs desktop.
 | `anchorLeft` | Horizontal point on body (0 = left, 100 = right) |
 | `iconTop` | Vertical position of organ icon (desktop) |
 | `side` | `"left"` or `"right"` — which column |
+| `bendX` | Optional desktop elbow X for the connector line (keeps parallel lines from overlapping) |
+| `mobileBendX` | Optional phone elbow X (falls back to `bendX` if omitted) |
 
-Phone icon height uses `ORGAN_HOTSPOT_MOBILE_TOP`. Shared column positions use `ORGAN_HOTSPOT_SIDES`. See [DEVELOPER.md](./DEVELOPER.md#body-map-hotspots) for full tuning steps.
+Phone icon height uses `ORGAN_HOTSPOT_MOBILE_TOP`. Shared column defaults use `ORGAN_HOTSPOT_SIDES`. Per-organ `bendX` / `mobileBendX` override the side defaults when lines need separate paths. See [DEVELOPER.md](./DEVELOPER.md#body-map-hotspots) for full tuning steps.
 
 ---
 
 ## Levels 2 & 3 — Five steps per organ
+
+### How answers work in the game
+
+| Rule | What players see |
+|------|------------------|
+| Wrong MCQ | **Wrong Answer** only — no correct option revealed, no explanation until they get it right |
+| Retry | Same question resets after ~2 seconds; player keeps trying until correct |
+| Correct MCQ | Explanation shown; points awarded (+100, +50 first-try bonus if no prior wrong attempt) |
+| Food step | Player must select **all** foods marked `"correct": true` and **none** marked `false`. One extra wrong food = incorrect. |
+| Option order | Shuffled at runtime (`GAME_FEATURES.shuffleOptions` in `organs-shared.js`). File order is for authoring only. |
+| Revision quiz | After a level, missed steps appear in **Topics to Revise** and an optional quiz (options in file order, not shuffled). |
 
 Each organ must have exactly **5 steps** in order:
 
@@ -102,9 +115,9 @@ Each organ must have exactly **5 steps** in order:
 ### Food step checklist
 
 - 4 food options with `name`, `emoji`, `image` path under `images/`.
-- Exactly one option has `"correct": true`.
-- `correct` index must match the winning card.
-- Images must exist in `frontend/images/`.
+- Mark every correct food with `"correct": true` (today: one per step; the engine supports multiple if curriculum needs it).
+- Do **not** mark distractors as correct — partial selection fails the step.
+- Images must exist in `frontend/images/` (see filename list below).
 
 ### Level 3 only — scenario block
 
@@ -169,3 +182,5 @@ If an image is missing, the food card shows a broken image until the PNG is adde
 - [ ] Food images exist and paths are correct (see food filename list above)
 - [ ] Level 1 body map pointers look correct on desktop and phone (adjust `ORGAN_HOTSPOTS` if needed)
 - [ ] Tested one full playthrough per level in browser (desktop + phone for Level 1)
+- [ ] Wrong-answer flow: no answer leak on MCQ; food step rejects extra selections
+- [ ] Level 2/3 end screens: stats and revision quiz render when topics were missed
