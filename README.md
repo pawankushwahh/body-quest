@@ -2,7 +2,9 @@
 
 **Journey Inside the Human Body** — an NCERT Class 9–10 biology learning game for the [UTMT Learning Games Portal](https://utmt.org).
 
-Students help patient **Rohan** across three levels: identify organs on a body map, investigate nutrient-related diseases, and complete advanced diagnosis challenges.
+Students help patient **Rohan** across three levels: identify organs on a body map, investigate nutrient-related diseases, and complete advanced clinical diagnosis challenges.
+
+**Status:** Content and assets are finalized for all three levels (10 organs × 5 steps in L2/L3, full L1 body map, 80 food/organ images in `frontend/images/`).
 
 ---
 
@@ -76,7 +78,7 @@ body-quest/
 |-------|------|-----------------|
 | **1** | Organ identification | Match symptoms to body-map organs (5 left / 5 right); learn with info card, submit with pick; build a streak |
 | **2** | Investigation | 5 steps × 10 organs; health 0% → +10%/organ (max 100%); 70% accuracy to pass |
-| **3** | Advanced | Same flow + scenario cards; harder questions; health 0% → +10%/organ |
+| **3** | Advanced | Same flow + **scenario cards**; clinical, integrative questions (no L2 repeat); health 0% → +10%/organ; pass at **80%** accuracy |
 
 **Scoring (L2/L3):** +100 correct, +50 first try, −30 wrong, +200 per organ healed, +500 on full completion. **L1** saves final **streak** as `level1Score`.
 
@@ -87,6 +89,8 @@ body-quest/
 **Level complete screens:** Scrollable results panels with stats, topics-to-revise, and an optional **Revision Quiz** (L2, L3, and final results). See [docs/DEVELOPER.md](docs/DEVELOPER.md#level-completion--revision-quiz).
 
 **Content:** Edit `frontend/data/level1-organs.js`, `level2-organs.js`, `level3-organs.js` — see [docs/CONTENT.md](docs/CONTENT.md).
+
+**Food images:** Level 2 uses 40 base food PNGs; Level 3 adds 18 more (10 single foods + 8 composite combos). Paths in data look like `images/spinach.png`. Missing files show the option emoji (not a broken image). Full catalog: [docs/CONTENT.md#images](docs/CONTENT.md#images).
 
 ---
 

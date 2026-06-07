@@ -289,6 +289,10 @@
       <div class="health-track"><div class="health-fill" id="health-bar-fill-g" style="width:0%"></div></div>
       <span id="health-percent-g" class="health-pct">0%</span>
     </div>
+    <div class="game-run-badges" id="game-run-badges" style="display:none" aria-label="Level score and streak">
+      <div class="run-badge run-badge--streak" title="Current streak">🔥 <span id="game-topbar-streak">0</span></div>
+      <div class="run-badge run-badge--score" title="Score this level">⭐ <span id="game-topbar-level-score">0</span></div>
+    </div>
     <div class="score-badge" title="Total score across all completed levels">🌟 Overall <span class="score-display">0</span></div>
     <button class="btn-back-small" onclick="backToMenu()">Menu</button>
   </div>
@@ -348,13 +352,17 @@
         <div id="organ-visual"></div>
         <div class="level-run-stats" id="level-run-stats" aria-label="Level progress">
           <div class="level-run-stats-title" id="level-run-stats-title">Level 2 Progress</div>
-          <div class="level-run-stat level-run-stat--streak">
-            <span class="level-run-stat-label">🔥 Streak</span>
-            <span class="level-run-stat-val" id="level-run-streak">0</span>
-          </div>
-          <div class="level-run-stat level-run-stat--score">
-            <span class="level-run-stat-label">⭐ This Level</span>
-            <span class="level-run-stat-val" id="level-run-score">0</span>
+          <div class="level-run-hero">
+            <div class="level-run-hero-stat level-run-hero-stat--streak">
+              <span class="level-run-hero-icon" aria-hidden="true">🔥</span>
+              <span class="level-run-hero-val" id="level-run-streak">0</span>
+              <span class="level-run-hero-label">Streak</span>
+            </div>
+            <div class="level-run-hero-stat level-run-hero-stat--score">
+              <span class="level-run-hero-icon" aria-hidden="true">⭐</span>
+              <span class="level-run-hero-val" id="level-run-score">0</span>
+              <span class="level-run-hero-label">This Level</span>
+            </div>
           </div>
           <div class="level-run-stat level-run-stat--acc">
             <span class="level-run-stat-label">📊 Accuracy</span>

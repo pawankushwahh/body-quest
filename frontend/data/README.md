@@ -72,4 +72,27 @@ Full rules: [CONTENT.md — How answers work](../../docs/CONTENT.md#how-answers-
 
 PNG files live in `frontend/images/`. Paths in question data look like `images/spinach.png`.
 
-Full filename list and naming rules: [CONTENT.md — Images](../../docs/CONTENT.md#images)
+| Level | Food image count | Data file |
+|-------|------------------|-----------|
+| Level 2 | 40 base foods | `level2-organs.js` |
+| Level 3 | 40 base + **18 additional** (8 composites + 10 L3-only singles) | `level3-organs.js` |
+
+**Display:** If `image` is set and loads, the PNG shows; otherwise the option `emoji` displays. Failed loads also fall back to emoji (`game.js` `onerror` handler).
+
+**Naming:** lowercase, no spaces; composites join words (`spinachlemon.png`, `bananamilk.png`).
+
+Full filename lists, L3 combo mapping table, and naming rules: [CONTENT.md — Images](../../docs/CONTENT.md#images)
+
+### Level 3 composite images (quick reference)
+
+| Option | File |
+|--------|------|
+| Spinach + lemon juice | `spinachlemon.png` |
+| White bread + butter | `whitebreadbutter.png` |
+| Banana + milk | `bananamilk.png` |
+| Brown rice + curd | `brownricecurd.png` |
+| Walnuts + dal | `walnutsdal.png` |
+| Almonds + orange juice | `almondsorangejuice.png` |
+| Oats + spinach | `oatsspinach.png` |
+| Whole wheat roti | `wheatroti.png` |
+| Egg yolk | `eggyolk.png` |

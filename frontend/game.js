@@ -389,7 +389,18 @@ function commitLevelScore(level, passed = true) {
 }
 
 function syncLevelRunStatsUI() {
-  if (!usesSplitInvestigateLayout()) return;
+  const split = usesSplitInvestigateLayout();
+  const runBadges = $('game-run-badges');
+  if (runBadges) runBadges.style.display = split ? 'flex' : 'none';
+
+  const streak = getLevelRunStreak();
+  const score = getLevelRunScore().toLocaleString();
+  const topStreak = $('game-topbar-streak');
+  const topScore = $('game-topbar-level-score');
+  if (topStreak) topStreak.textContent = streak;
+  if (topScore) topScore.textContent = score;
+
+  if (!split) return;
   const streakEl = $('level-run-streak');
   const scoreEl = $('level-run-score');
   const accEl = $('level-run-acc');
@@ -400,8 +411,8 @@ function syncLevelRunStatsUI() {
       ? `Level 3 Progress${practice}`
       : `Level 2 Progress${practice}`;
   }
-  if (streakEl) streakEl.textContent = getLevelRunStreak();
-  if (scoreEl) scoreEl.textContent = getLevelRunScore().toLocaleString();
+  if (streakEl) streakEl.textContent = streak;
+  if (scoreEl) scoreEl.textContent = score;
   if (accEl) {
     const total = GS.totalCorrect + GS.totalWrong;
     accEl.textContent = total > 0
@@ -652,6 +663,7 @@ function applyGameLayoutMode() {
       back.textContent = '← Organs';
     }
   }
+  syncLevelRunStatsUI();
 }
 
 function syncLevel1PatientUI(isL1) {
@@ -782,10 +794,10 @@ function buildOrganConnectorPoints(pos) {
   return `${iconLeft},${iconTop} ${bendX},${iconTop} ${bendX},${anchorTop} ${anchorLeft},${anchorTop}`;
 }
 
-function buildBodyHotspotButton(o, pos, identified, nameColor, isTarget, displayLabel, touchUI) {
+function buildBodyHotspotButton(o, pos, identified, isTarget, displayLabel, touchUI) {
   const borderColor = identified ? 'var(--green)' : o.color;
   const classes = `body-hotspot ${identified ? 'identified' : ''} ${isTarget ? 'l1-target' : ''}${touchUI ? ' body-hotspot--readonly' : ''}`;
-  const labelHtml = `<span class="hotspot-label" style="color:${nameColor}">${displayLabel}</span>`;
+  const labelHtml = `<span class="hotspot-label">${displayLabel}</span>`;
   const organBadge = `<div class="${classes}"
       data-organ-id="${o.id}" data-side="${pos.side}"
       style="border-color:${borderColor};--organ-color:${o.color}">${labelHtml}</div>`;
@@ -845,13 +857,12 @@ function renderBodyMap() {
   const buttons = organs.map(o => {
     const pos = resolveOrganHotspot(o.id);
     const identified = GS.level1Identified.includes(o.id);
-    const nameColor = identified ? 'var(--green)' : o.color;
     const isTarget = GS.level1TargetOrgan === o.id;
     const arrowEmoji = isTarget ? ' ➜' : '';
     const displayLabel = identified
       ? `<span style="font-size:1rem">✓</span>`
       : `<span style="font-size:.85rem;line-height:1">${o.icon || ''}</span><span class="hotspot-name">${o.name}${arrowEmoji}</span>`;
-    return buildBodyHotspotButton(o, pos, identified, nameColor, isTarget, displayLabel, touchUI);
+    return buildBodyHotspotButton(o, pos, identified, isTarget, displayLabel, touchUI);
   }).join('');
 
   map.innerHTML = `
@@ -1888,6 +1899,7 @@ function renderOrganVisual() {
   const el = $('organ-visual');
   if (!el) return;
   const organ  = GS.currentOrgan;
+  el.style.setProperty('--oc', organ.color || '#00b8ff');
   const healed = GS.organsHealed.includes(organ.id);
   const asset  = ORGAN_VISUAL_ASSETS[organ.id];
   const imgSrc = getOrganVisualSrc(organ);
@@ -1899,7 +1911,7 @@ function renderOrganVisual() {
         <img class="organ-visual-img organ-visual-img--${fit}" src="${imgSrc}" alt="${organ.name}"
              onerror="this.style.display='none';this.nextElementSibling?.classList.remove('hidden')"/>
         <div class="organ-visual-fallback hidden">${organ.icon}</div>
-        <div class="organ-visual-caption" style="color:${organ.color}">${caption}</div>
+        <div class="organ-visual-caption">${caption}</div>
        </div>`
     : `<div class="organ-visual-fallback organ-visual-fallback--solo">${organ.icon}</div>`;
 
@@ -1907,7 +1919,7 @@ function renderOrganVisual() {
     <div class="organ-svg-container ${healed ? 'healed-glow' : 'problem-pulse'}" style="--oc:${organ.color}">
       ${imgHtml}
     </div>
-    <div class="organ-label organ-label--title" style="color:${organ.color}">${organ.icon} ${organ.name}</div>
+    <div class="organ-label organ-label--title">${organ.icon} ${organ.name}</div>
     <div class="organ-label organ-label--disease">${organ.disease}</div>`;
 }
 
