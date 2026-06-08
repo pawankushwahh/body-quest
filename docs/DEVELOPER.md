@@ -156,7 +156,10 @@ cp backend/.env.example backend/.env
 Example `.env`:
 
 ```
-DATABASE_URL=postgresql://postgres:your_password@localhost:5432/bodyquest
+# macOS/Homebrew: use your macOS username — the "postgres" role often does not exist locally
+DATABASE_URL=postgresql://YOUR_MAC_USERNAME@localhost:5432/bodyquest
+# Linux/Docker:
+# DATABASE_URL=postgresql://postgres:your_password@localhost:5432/bodyquest
 FRONTEND_URL=http://localhost:5500
 FLASK_DEBUG=true
 PORT=5001
@@ -198,15 +201,19 @@ All three levels use the **same 10 organs** (see `ALL_ORGAN_IDS` in `organs-shar
 
 ### Level 1 — Organ identification
 
-- **UI:** `data-screen="patient"` (body map with hotspots).
-- **Challenge:** One symptom at a time from `challengeSymptoms` (disease-specific, one organ only).
+- **UI:** `data-screen="patient"` with CSS class `level-1-play` on `#screen-patient` (body map with hotspots).
+- **Challenge:** One symptom at a time from `challengeSymptoms` (5 per organ; disease-specific, one organ only). Random organ until all 10 identified.
 - **Layout:** 5 organ icons on the left, 5 on the right; SVG connector lines from each icon to an anatomical anchor on the body (`human_body_3d.png`).
 - **Desktop:** Hover organ → NCERT info card (`showOrganHoverCard`); click organ → submit answer (`submitLevel1OrganAnswer`).
 - **Touch** (`isTouchLikeUI()`): **ℹ Info** opens the card; **✓ Pick** submits; card also has **Select as my answer**. Info card opens as a bottom sheet on touch.
-- **Streak:** +1 correct, −1 wrong (floor 0). Shown in `#level1-streak-bar`.
+- **Answer flow:** No auto-advance. `submitLevel1OrganAnswer` → `showLevel1AnswerFeedback` → player taps **Next Question** (`onLevel1NextQuestion`). While awaiting next, hotspots are disabled (`GS.level1AwaitingNext`).
+- **Wrong answer:** Streak −1 (floor 0); same target organ; `pickRandomLevel1Symptom` picks a new clue (avoids repeating the last clue when possible).
+- **Correct answer:** Organ added to `GS.level1Identified`; streak +1; **Next Question** advances to a new random unidentified organ.
+- **Streak:** +1 correct, −1 wrong (floor 0). Shown in `#level1-big-streak` below the organ sidebar (`syncLevel1PatientUI` hides topbar streak on L1).
+- **Accessibility / contrast:** Level 1 uses light text tokens (`#FFFFFF`, `#E2E8F0`, `#CBD5E1`), larger hotspot labels, and a white **Menu** button (`.btn-menu-nav`). Level badge mirrors Menu styling with green/teal label colors.
 - **Complete:** `GS.level1Complete = true`, `GS.level1Score = GS.level1Streak`, screen `level1-complete`.
 
-Key functions in `game.js`: `initLevel1`, `pickNextLevel1Target`, `renderBodyMap`, `resolveOrganHotspot`, `onHotspotInfoClick`, `submitLevel1OrganAnswer`, `onBodyHotspotClick`, `showOrganHoverCard`, `completeLevel1`.
+Key functions in `game.js`: `initLevel1`, `pickNextLevel1Target`, `pickRandomLevel1Symptom`, `getLevel1QuestionPool`, `showLevel1AnswerFeedback`, `onLevel1NextQuestion`, `hideLevel1AnswerUI`, `syncLevel1PatientUI`, `renderBodyMap`, `resolveOrganHotspot`, `onHotspotInfoClick`, `submitLevel1OrganAnswer`, `onBodyHotspotClick`, `showOrganHoverCard`, `completeLevel1`.
 
 ### Level 2 — Organ investigation
 
@@ -343,6 +350,7 @@ All runtime state lives in the `GS` object at the top of `game.js`. Important fi
 | `score` | Running points (L2/L3) |
 | `patientHealth`, `organsHealed` | L2/L3 health progression |
 | `level1Streak`, `level1Identified`, `level1TargetOrgan` | L1 identification |
+| `level1AwaitingNext`, `level1LastAnswerCorrect`, `level1LastSymptomText` | L1 feedback / Next Question flow |
 | `level1Complete`, `level2Complete`, `level3Complete` | Unlock flags |
 | `level1Score`, `level2Score`, `level3Score` | Persisted level totals |
 | `wrongTopics` | Steps missed in current L2/L3 run — drives revision quiz |
@@ -489,7 +497,7 @@ Per organ key (e.g. `"blood"`):
 ```javascript
 {
   "symptoms": ["..."],           // General clues (sidebar / legacy)
-  "challengeSymptoms": ["..."],  // One-at-a-time L1 clues (USE THESE for gameplay)
+  "challengeSymptoms": ["...", "...", "...", "...", "..."],  // 5 one-at-a-time L1 clues (USE THESE for gameplay)
   "hoverInfo": {
     "definition": "...",
     "location": "...",
@@ -753,6 +761,7 @@ Only needed if external clients use `/api/gamedata`. Normal gameplay uses `front
 | Duplicate score on mobile | Footer + topbar both visible | Footer score hidden ≤900px; only topbar `score-badge` shows |
 | Revision quiz empty | Perfect run (no `wrongTopics`) | Expected — button disabled; topics show “Perfect!” message |
 | `DATABASE_URL is not set` | Missing `.env` | Copy `.env.example` |
+| `FATAL: role "postgres" does not exist` | macOS Homebrew Postgres has no `postgres` user | Set `DATABASE_URL` to `postgresql://YOUR_MAC_USERNAME@localhost:5432/bodyquest` |
 
 ---
 

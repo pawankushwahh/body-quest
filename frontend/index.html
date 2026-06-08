@@ -200,7 +200,7 @@
 <div class="screen" data-screen="patient" id="screen-patient">
   <!-- Top bar -->
   <div class="ps-topbar">
-    <button class="btn-back-small" onclick="backToMenu()">← Menu</button>
+    <button type="button" class="btn-back-small btn-menu-nav" onclick="backToMenu()">← Menu</button>
     <div class="level-play-badge" id="level-badge-patient" aria-label="Current level"></div>
     <div class="ps-title" id="ps-screen-title">SELECT ORGAN</div>
     <div class="level1-streak-badge" id="level1-streak-bar" style="display:none">🔥 Streak: <span id="level1-streak-count">0</span></div>
@@ -233,6 +233,8 @@
         <p class="level1-symptom-label">Symptom clue (one organ only):</p>
         <p id="level1-symptom-text" class="level1-symptom-text"></p>
         <p class="level1-challenge-hint">Hover hotspots to learn · click the matching organ</p>
+        <div id="level1-answer-feedback" class="level1-answer-feedback" role="status" aria-live="polite"></div>
+        <button type="button" class="level1-next-btn" id="level1-next-btn" style="display:none" onclick="onLevel1NextQuestion()">Next Question →</button>
       </div>
       <div class="level1-guidelines" id="level1-guidelines" style="display:none" aria-label="Level 1 instructions">
         <div class="level1-guidelines-title">📋 What to do in Level 1</div>
@@ -241,6 +243,7 @@
           <li><strong>Hover</strong> the dots on the body map to open NCERT facts (name, location, nutrients).</li>
           <li><strong>Click</strong> the organ you think matches the clue.</li>
           <li>Each correct pick adds to your <strong>🔥 streak</strong>; a wrong pick lowers it (never below 0).</li>
+          <li>After each answer, tap <strong>Next Question</strong> — wrong answers show a new random clue for the same organ.</li>
           <li>Identify <strong>all 10 organs</strong> to complete the level and unlock Level 2.</li>
         </ol>
       </div>
@@ -261,6 +264,13 @@
     <div class="ps-right">
       <div class="ps-organ-list-title" id="ps-organ-list-title">SELECT ORGAN</div>
       <div id="organ-sidebar"></div>
+      <div class="level1-big-streak" id="level1-big-streak" style="display:none" aria-label="Current streak">
+        <span class="level1-big-streak-icon" aria-hidden="true">🔥</span>
+        <div class="level1-big-streak-body">
+          <span class="level1-big-streak-label">Streak</span>
+          <span class="level1-big-streak-val" id="level1-big-streak-count">0</span>
+        </div>
+      </div>
       <div class="ps-health-wrap patient-health-bar" id="ps-health-wrap">
         <div class="ps-health-label">
           <span>❤️ Patient Health</span>

@@ -7,7 +7,7 @@ Game content is split so you can edit each level separately.
 | File | What to edit |
 |------|----------------|
 | `organs-shared.js` | Patient info, **body-map layout** (hotspots, pointers, left/right columns), level config, organ names/colors/images, **`GAME_FEATURES` flags** |
-| `level1-organs.js` | **Level 1** — `challengeSymptoms` (one-at-a-time disease clues), `symptoms`, and `hoverInfo` (NCERT info cards) |
+| `level1-organs.js` | **Level 1** — `challengeSymptoms` (**5** one-at-a-time disease clues per organ), `symptoms`, and `hoverInfo` (NCERT info cards) |
 | `level2-organs.js` | **Level 2** — `steps` array (5 questions per organ: identify → food → why → prevent → concept) |
 | `level3-organs.js` | **Level 3** — `level3Scenario` (mixed symptom text + hint) and `steps` (harder Q&A) |
 
@@ -55,6 +55,18 @@ Used by Level 1 only (patient screen body map).
 **Move whole column:** change `ORGAN_HOTSPOT_SIDES`
 
 Details: [Body map hotspots](../../docs/DEVELOPER.md#body-map-hotspots) · [Content guide — L1 layout](../../docs/CONTENT.md#level-1--body-map-layout-visual-only)
+
+---
+
+## Answer behavior (Level 1)
+
+- One random clue at a time from `challengeSymptoms` (5 per organ).
+- After submit: inline feedback + **Next Question** (no auto-advance).
+- **Wrong:** streak −1; **Next Question** shows a new random clue for the same organ.
+- **Correct:** organ marked identified; **Next Question** picks a new organ; streak +1.
+- Streak displays in `#level1-big-streak` below the organ progress list.
+
+Full rules: [CONTENT.md — Level 1 answers](../../docs/CONTENT.md#level-1--how-answers-work-in-the-game) · [DEVELOPER.md — Level 1](../../docs/DEVELOPER.md#level-1--organ-identification)
 
 ---
 

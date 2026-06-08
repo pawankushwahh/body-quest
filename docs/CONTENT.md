@@ -36,8 +36,20 @@ Use **`challengeSymptoms`** (not generic `symptoms`) for the one-at-a-time chall
 - One symptom paragraph = one organ only.
 - Mention Rohan by name where helpful.
 - Tie clues to that organ’s **disease** (see table above).
-- Provide 2–3 alternate clues per organ (randomly picked).
+- Provide **5 alternate clues per organ** (randomly picked; avoid near-duplicates).
 - Keep Grade 9–10 reading level.
+
+### Level 1 — How answers work in the game
+
+| Rule | What players see |
+|------|------------------|
+| One organ at a time | A random clue from that organ’s `challengeSymptoms` |
+| Submit | Click/tap the organ on the body map (or **✓ Pick** on touch) |
+| After any answer | Inline feedback + **Next Question** button (no auto-advance) |
+| Correct | Organ marked identified; **Next Question** → new random organ + clue; streak +1 |
+| Wrong | Streak −1 (floor 0); **Next Question** → new random clue for the **same** organ until correct |
+| Streak | Large streak card below the organ progress list (not the top bar) |
+| Complete | All 10 organs identified; final streak saved as `level1Score` |
 
 **`hoverInfo` rules:**
 
@@ -230,7 +242,7 @@ For organ map art, update `ORGANS_CORE.image` or ask a developer to add an entry
 
 ## Review checklist before shipping content
 
-- [ ] All 10 organs have complete L1 `challengeSymptoms` + `hoverInfo`
+- [ ] All 10 organs have **5** L1 `challengeSymptoms` + complete `hoverInfo`
 - [ ] All 10 organs have 5 L2 steps with valid `correct` indices
 - [ ] All 10 organs have L3 `level3Scenario` + 5 L3 steps (distinct from L2 wording)
 - [ ] L3 `food` steps use object options (`name`, `emoji`, `image`, `correct`) — not strings

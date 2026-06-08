@@ -24,7 +24,9 @@ const ORGANS_LEVEL1 = {
     "challengeSymptoms": [
       "Rohan feels tired and weak, and his skin looks pale — signs linked to anemia.",
       "He gets dizzy when he stands up quickly — a clue pointing to the blood.",
-      "His doctor says his blood may not be carrying enough oxygen."
+      "His doctor says his blood may not be carrying enough oxygen.",
+      "His lips look pale and he gets headaches when he runs — his blood may lack healthy red cells.",
+      "The nurse notes he is always exhausted after school, even when he sleeps well."
     ]
   },
   "eyes": {
@@ -48,7 +50,9 @@ const ORGANS_LEVEL1 = {
     "challengeSymptoms": [
       "Rohan bumps into things in dim light — a symptom of night blindness.",
       "His eyes feel dry and scratchy, especially at night.",
-      "He struggles to read in a room with low lighting."
+      "He struggles to read in a room with low lighting.",
+      "Bright lights bother him and colours look dull — early signs of vision trouble.",
+      "He squints at the board and complains his eyes burn after reading."
     ]
   },
   "bones": {
@@ -72,7 +76,9 @@ const ORGANS_LEVEL1 = {
     "challengeSymptoms": [
       "Rohan's legs hurt when he walks and his bones feel soft — signs of rickets.",
       "His legs look slightly bent when he stands — a bone growth problem.",
-      "He feels weak and his bones ache after little exercise."
+      "He feels weak and his bones ache after little exercise.",
+      "His knees knock together when he walks and he avoids jumping — his bones may be soft.",
+      "He fractures easily during sports and healing takes longer than his friends."
     ]
   },
   "lungs": {
@@ -96,7 +102,9 @@ const ORGANS_LEVEL1 = {
     "challengeSymptoms": [
       "Rohan gets out of breath climbing stairs — his lungs may be weak.",
       "He catches colds very often and his chest feels tight.",
-      "He cannot run far without gasping for air."
+      "He cannot run far without gasping for air.",
+      "He wheezes at night and needs to sit up to breathe comfortably.",
+      "His breathing is fast and shallow even when he is sitting still."
     ]
   },
   "stomach": {
@@ -120,7 +128,9 @@ const ORGANS_LEVEL1 = {
     "challengeSymptoms": [
       "Rohan's stomach hurts after greasy meals and he feels bloated — indigestion.",
       "He feels heavy and uncomfortable after eating lunch.",
-      "His digestion is slow and his belly feels full for hours."
+      "His digestion is slow and his belly feels full for hours.",
+      "He burps often and has a bitter taste after meals — stomach acid may be off.",
+      "He skips meals because eating makes his upper belly ache."
     ]
   },
   "brain": {
@@ -144,7 +154,9 @@ const ORGANS_LEVEL1 = {
     "challengeSymptoms": [
       "Rohan cannot focus in class and forgets his homework — his brain needs help.",
       "He feels mentally tired quickly when studying.",
-      "He has trouble remembering what he learned yesterday."
+      "He has trouble remembering what he learned yesterday.",
+      "He mixes up simple instructions and feels dizzy when concentrating hard.",
+      "His friends notice he zones out mid-conversation and cannot finish tasks."
     ]
   },
   "skin": {
@@ -168,7 +180,9 @@ const ORGANS_LEVEL1 = {
     "challengeSymptoms": [
       "Rohan's skin is dry, itchy, and has red patches — dermatitis signs.",
       "Red rashes appear on his arms and his skin feels rough.",
-      "His skin cracks easily and feels irritated."
+      "His skin cracks easily and feels irritated.",
+      "Small blisters appear on his hands after washing often — his skin barrier is weak.",
+      "His lips crack in winter and his scalp flakes — signs of poor skin nutrition."
     ]
   },
   "heart": {
@@ -192,7 +206,9 @@ const ORGANS_LEVEL1 = {
     "challengeSymptoms": [
       "Rohan's heartbeat sometimes skips and he tires quickly — heart health concern.",
       "He feels his heart beating irregularly after playing.",
-      "He gets tired fast during sports and feels pressure in his chest."
+      "He gets tired fast during sports and feels pressure in his chest.",
+      "His ankles swell by evening and he feels dizzy when standing up.",
+      "He avoids exercise because his chest feels tight and his pulse races."
     ]
   },
   "small_intestine": {
@@ -216,7 +232,9 @@ const ORGANS_LEVEL1 = {
     "challengeSymptoms": [
       "Rohan eats enough but still feels weak — his small intestine may not absorb nutrients.",
       "He often has loose stools even when he eats well.",
-      "He does not grow or heal as fast as his friends."
+      "He does not grow or heal as fast as his friends.",
+      "He feels gassy after bread and dairy — nutrients may not be absorbed well.",
+      "Blood tests show low iron even though he eats spinach daily."
     ]
   },
   "large_intestine": {
@@ -240,7 +258,9 @@ const ORGANS_LEVEL1 = {
     "challengeSymptoms": [
       "Rohan has not had a comfortable bowel movement in days — constipation.",
       "His stomach feels hard and he has painful cramps.",
-      "He drinks little water and rarely eats whole grains."
+      "He drinks little water and rarely eats whole grains.",
+      "He strains on the toilet and feels uncomfortable for days at a time.",
+      "His belly looks swollen and he passes hard, dry stools."
     ]
   }
 };

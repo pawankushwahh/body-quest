@@ -35,6 +35,9 @@ const GS = {
   level1Identified: [],
   level1CorrectCount: 0,
   level1TargetOrgan:  null,
+  level1AwaitingNext: false,
+  level1LastAnswerCorrect: false,
+  level1LastSymptomText: null,
   /** True when replaying an already-completed level — overall/banked scores stay fixed */
   levelReplay:        false
 };
@@ -275,6 +278,9 @@ function resetLevelPlayState(levelId) {
   GS.level1Identified = [];
   GS.level1CorrectCount = 0;
   GS.level1TargetOrgan = null;
+  GS.level1AwaitingNext = false;
+  GS.level1LastAnswerCorrect = false;
+  GS.level1LastSymptomText = null;
   if (levelId === 2) { GS.level2Streak = 0; GS.level2MaxStreak = 0; }
   if (levelId === 3) { GS.level3Streak = 0; GS.level3MaxStreak = 0; }
   GS.currentLevel = levelId;
@@ -485,6 +491,9 @@ async function startGame() {
   GS.level1MaxStreak = 0; GS.level2MaxStreak = 0; GS.level3MaxStreak = 0;
   GS.level1Identified = []; GS.level1CorrectCount = 0;
   GS.level1TargetOrgan = null;
+  GS.level1AwaitingNext = false;
+  GS.level1LastAnswerCorrect = false;
+  GS.level1LastSymptomText = null;
 
   const btn = document.querySelector('.start-btn, button[onclick="startGame()"]');
   if (btn) { btn.disabled = true; btn.textContent = 'Starting…'; }
@@ -679,10 +688,14 @@ function syncLevel1PatientUI(isL1) {
   const challenge = $('level1-challenge');
   const guidelines = $('level1-guidelines');
   const streakBar = $('level1-streak-bar');
+  const bigStreak = $('level1-big-streak');
   const bodyHint = $('ps-body-hint');
   const showHealth = !isL1;
 
-  if (patientScreen) patientScreen.classList.toggle('show-patient-health', showHealth);
+  if (patientScreen) {
+    patientScreen.classList.toggle('show-patient-health', showHealth);
+    patientScreen.classList.toggle('level-1-play', isL1);
+  }
   if (symBox) symBox.style.display = isL1 ? 'none' : '';
   if (hint) hint.style.display = isL1 ? 'none' : '';
   if (health) health.style.display = showHealth ? '' : 'none';
@@ -692,7 +705,8 @@ function syncLevel1PatientUI(isL1) {
   if (left) left.classList.toggle('l1-active', isL1);
   if (challenge) challenge.style.display = isL1 ? 'block' : 'none';
   if (guidelines) guidelines.style.display = isL1 ? 'block' : 'none';
-  if (streakBar) streakBar.style.display = isL1 ? 'flex' : 'none';
+  if (streakBar) streakBar.style.display = 'none';
+  if (bigStreak) bigStreak.style.display = isL1 ? 'flex' : 'none';
   if (bodyHint) {
     bodyHint.textContent = isL1
       ? (isTouchLikeUI()
@@ -711,6 +725,9 @@ function syncLevel1PatientUI(isL1) {
 function initLevel1() {
   const title = $('ps-screen-title');
   if (title) title.textContent = 'IDENTIFY ORGANS';
+  GS.level1AwaitingNext = false;
+  GS.level1LastAnswerCorrect = false;
+  hideLevel1AnswerUI();
   syncLevel1PatientUI(true);
   renderBodyMap();
   syncLevel1StreakUI();
@@ -731,15 +748,110 @@ function initLevel1() {
   if (GS.level1Identified.length >= organTotal) {
     completeLevel1();
   } else {
-    pickNextLevel1Target();
+    const hasActiveTarget = GS.level1TargetOrgan
+      && !GS.level1Identified.includes(GS.level1TargetOrgan);
+    pickNextLevel1Target(!hasActiveTarget);
   }
 }
 
 function syncLevel1StreakUI() {
+  const streak = GS.level1Streak;
   const el = $('level1-streak-count');
-  if (el) el.textContent = GS.level1Streak;
+  if (el) el.textContent = streak;
+  const big = $('level1-big-streak-count');
+  if (big) big.textContent = streak;
   const bar = $('level1-streak-bar');
-  if (bar) bar.setAttribute('aria-label', `Current streak: ${GS.level1Streak}`);
+  if (bar) bar.setAttribute('aria-label', `Current streak: ${streak}`);
+  const bigBar = $('level1-big-streak');
+  if (bigBar) bigBar.setAttribute('aria-label', `Current streak: ${streak}`);
+}
+
+function getLevel1OrganRecord(organId) {
+  return GAME_DATA?.organs?.find(o => o.id === organId) || null;
+}
+
+function getLevel1QuestionPool(organ) {
+  const pool = [...(organ?.challengeSymptoms || [])];
+  const extras = organ?.symptoms || [];
+  let i = 0;
+  while (pool.length < 5 && extras.length && i < extras.length * 2) {
+    const candidate = extras[i % extras.length];
+    if (!pool.includes(candidate)) pool.push(candidate);
+    i++;
+  }
+  return pool.slice(0, 5);
+}
+
+function pickRandomLevel1Symptom(organId, excludeText = null) {
+  const organ = getLevel1OrganRecord(organId);
+  if (!organ) return '';
+  const pool = getLevel1QuestionPool(organ);
+  let choices = excludeText ? pool.filter(s => s !== excludeText) : pool.slice();
+  if (!choices.length) choices = pool.slice();
+  return choices[Math.floor(Math.random() * choices.length)] || pool[0] || '';
+}
+
+function updateLevel1ChallengeUI(symptomText) {
+  const el = $('level1-symptom-text');
+  if (el) el.textContent = symptomText;
+  const total = GAME_DATA?.organs?.length || 10;
+  const done = GS.level1Identified.length;
+  const titleEl = document.querySelector('.level1-challenge-title');
+  if (titleEl) {
+    titleEl.innerHTML = `🔍 <span style="color:#4dffb5;font-weight:800;letter-spacing:.06em;text-shadow:0 0 12px rgba(77,255,181,.35)">IDENTIFY THE ORGAN?</span> <span style="color:#b8d8f0;font-size:.78rem">(${Math.min(done + 1, total)} of ${total})</span>`;
+  }
+}
+
+function hideLevel1AnswerUI() {
+  const fb = $('level1-answer-feedback');
+  const btn = $('level1-next-btn');
+  if (fb) {
+    fb.className = 'level1-answer-feedback';
+    fb.innerHTML = '';
+  }
+  if (btn) btn.style.display = 'none';
+}
+
+function showLevel1AnswerFeedback(correct, pickedOrganId) {
+  const fb = $('level1-answer-feedback');
+  const btn = $('level1-next-btn');
+  const targetOrgan = getLevel1OrganRecord(GS.level1TargetOrgan);
+  const pickedOrgan = getLevel1OrganRecord(pickedOrganId);
+  GS.level1AwaitingNext = true;
+  GS.level1LastAnswerCorrect = correct;
+
+  if (fb) {
+    fb.className = `level1-answer-feedback ${correct ? 'level1-answer-feedback--correct' : 'level1-answer-feedback--wrong'} is-visible`;
+    fb.innerHTML = correct
+      ? `<span class="level1-fb-icon" aria-hidden="true">✅</span><span>Correct! That was the <strong>${targetOrgan?.name || 'organ'}</strong>. Streak: <strong>${GS.level1Streak}</strong></span>`
+      : `<span class="level1-fb-icon" aria-hidden="true">❌</span><span>Not quite — you picked <strong>${pickedOrgan?.name || 'that organ'}</strong>, not the one for this clue. Streak: <strong>${GS.level1Streak}</strong>. Tap <strong>Next Question</strong> for a new clue.</span>`;
+  }
+  if (btn) {
+    btn.style.display = 'block';
+    btn.textContent = correct ? 'Next Question →' : 'Try Another Clue →';
+  }
+  renderBodyMap();
+  renderOrganSidebar();
+}
+
+function onLevel1NextQuestion() {
+  if (!GS.level1AwaitingNext || GS.currentLevel !== 1) return;
+  hideLevel1AnswerUI();
+  GS.level1AwaitingNext = false;
+
+  if (GS.level1LastAnswerCorrect) {
+    if (GS.level1Identified.length >= (GAME_DATA?.organs?.length || 10)) {
+      completeLevel1();
+      return;
+    }
+    pickNextLevel1Target(true);
+    return;
+  }
+
+  const sym = pickRandomLevel1Symptom(GS.level1TargetOrgan, GS.level1LastSymptomText);
+  GS.level1LastSymptomText = sym;
+  updateLevel1ChallengeUI(sym);
+  renderBodyMap();
 }
 
 function getOrganRecord(organId) {
@@ -889,6 +1001,7 @@ function showOrganHoverCard(organId, evt) {
   const funcs = (h.functions || []).map(f => `<li>${f}</li>`).join('');
   const showL1Select = GS.currentLevel === 1 && isTouchLikeUI();
   const alreadyDone = GS.level1Identified.includes(organId) && organId !== GS.level1TargetOrgan;
+  const awaitingNext = GS.level1AwaitingNext;
   card.style.setProperty('--ohc-color', organ.color);
   card.innerHTML = `
     <button type="button" class="ohc-close" onclick="hideOrganHoverCard()" aria-label="Close">✕</button>
@@ -903,7 +1016,7 @@ function showOrganHoverCard(organId, evt) {
     ${showL1Select ? `
     <div class="ohc-actions">
       <button type="button" class="ohc-select-btn" onclick="submitLevel1OrganAnswer('${organId}')"
-        ${alreadyDone ? 'disabled' : ''}>✓ Select as my answer</button>
+        ${alreadyDone || awaitingNext ? 'disabled' : ''}>✓ Select as my answer</button>
       <p class="ohc-actions-hint">Read the facts above, then confirm your choice.</p>
     </div>` : ''}`;
   card.classList.remove('hidden');
@@ -980,24 +1093,25 @@ document.addEventListener('click', e => {
   }
 });
 
-function pickNextLevel1Target() {
+function pickNextLevel1Target(forceNewOrgan = true) {
+  hideLevel1AnswerUI();
+  GS.level1AwaitingNext = false;
+  GS.level1LastAnswerCorrect = false;
+
   const remaining = GAME_DATA.organs.filter(o => !GS.level1Identified.includes(o.id));
   if (!remaining.length) {
     completeLevel1();
     return;
   }
-  const organ = remaining[Math.floor(Math.random() * remaining.length)];
-  GS.level1TargetOrgan = organ.id;
-  const pool = organ.challengeSymptoms?.length
-    ? organ.challengeSymptoms
-    : (organ.symptoms || []);
-  const sym = pool[Math.floor(Math.random() * pool.length)] || organ.description;
-  const el = $('level1-symptom-text');
-  if (el) el.textContent = sym;
-  const total = GAME_DATA.organs.length;
-  const done = GS.level1Identified.length;
-  const titleEl = document.querySelector('.level1-challenge-title');
-  if (titleEl) titleEl.innerHTML = `🔍 <span style="color:var(--green);font-weight:800;letter-spacing:.06em">IDENTIFY THE ORGAN?</span> <span style="color:var(--text-muted);font-size:.6rem">(${done + 1} of ${total})</span>`;
+
+  if (forceNewOrgan || !GS.level1TargetOrgan || GS.level1Identified.includes(GS.level1TargetOrgan)) {
+    const organ = remaining[Math.floor(Math.random() * remaining.length)];
+    GS.level1TargetOrgan = organ.id;
+  }
+
+  const sym = pickRandomLevel1Symptom(GS.level1TargetOrgan, null);
+  GS.level1LastSymptomText = sym;
+  updateLevel1ChallengeUI(sym);
   renderBodyMap();
   renderOrganSidebar();
 }
@@ -1012,6 +1126,10 @@ function onBodyHotspotClick(organId, evt) {
     if (evt) showOrganHoverCard(organId, evt);
     return;
   }
+  if (GS.level1AwaitingNext) {
+    showToast('Tap Next Question to continue', 'info');
+    return;
+  }
   if (isTouchLikeUI()) {
     onHotspotInfoClick(organId, evt);
     return;
@@ -1021,10 +1139,13 @@ function onBodyHotspotClick(organId, evt) {
 
 function submitLevel1OrganAnswer(organId) {
   if (GS.currentLevel !== 1 || !GS.level1TargetOrgan) return;
+  if (GS.level1AwaitingNext) return;
   if (GS.level1Identified.includes(organId) && organId !== GS.level1TargetOrgan) {
     showToast('That organ is already identified — find the one matching the symptom', 'info');
     return;
   }
+  hideOrganHoverCard();
+
   if (organId === GS.level1TargetOrgan) {
     GS.level1Streak++;
     recordLevelMaxStreak(1);
@@ -1032,14 +1153,12 @@ function submitLevel1OrganAnswer(organId) {
     if (!GS.level1Identified.includes(organId)) GS.level1Identified.push(organId);
     syncLevel1StreakUI();
     saveGameState({ completed: false });
-    hideOrganHoverCard();
-    showToast(`Correct! Streak is now ${GS.level1Streak}`, 'success');
-    pickNextLevel1Target();
+    showLevel1AnswerFeedback(true, organId);
   } else {
     GS.level1Streak = Math.max(0, GS.level1Streak - 1);
     syncLevel1StreakUI();
     saveGameState({ completed: false });
-    showToast('Wrong organ — try again! (−1 streak)', 'error');
+    showLevel1AnswerFeedback(false, organId);
   }
 }
 
@@ -1441,6 +1560,9 @@ function applyProgressState(p, localSnapshot) {
   GS.level1Identified = merged.level1Identified || [];
   GS.level1CorrectCount = merged.level1CorrectCount || 0;
   GS.level1TargetOrgan  = merged.level1TargetOrgan || null;
+  GS.level1AwaitingNext = false;
+  GS.level1LastAnswerCorrect = false;
+  GS.level1LastSymptomText = null;
   GS.currentStep      = merged.currentStep ?? 0;
   GS.stepFirstAttempt = merged.stepFirstAttempt !== false;
   GS.currentLevel     = merged.currentLevel || 1;

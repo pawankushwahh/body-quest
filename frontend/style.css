@@ -179,6 +179,19 @@ body::before{content:'';position:fixed;inset:0;background:
   background:rgba(255,255,255,.18);border-color:#fff;color:#fff;
   box-shadow:0 0 18px rgba(255,255,255,.2)}
 .btn-back-small:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#screen-patient.level-1-play .btn-menu-nav,
+.btn-menu-nav.btn-back-small{
+  background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.14));
+  border:2px solid #fff;color:#fff;
+  font-size:.92rem;font-weight:800;padding:9px 20px;
+  letter-spacing:.05em;text-transform:uppercase;
+  box-shadow:0 0 28px rgba(255,255,255,.3),0 4px 14px rgba(0,0,0,.35),
+    inset 0 1px 0 rgba(255,255,255,.35);
+  text-shadow:0 1px 3px rgba(0,0,0,.5)}
+#screen-patient.level-1-play .btn-menu-nav:hover,
+.btn-menu-nav.btn-back-small:hover{
+  background:linear-gradient(135deg,rgba(255,255,255,.42),rgba(255,255,255,.22));
+  box-shadow:0 0 36px rgba(255,255,255,.45),0 4px 16px rgba(0,0,0,.4)}
 
 /* ── PATIENT SCREEN ── */
 #screen-patient{background:var(--bg);height:100vh;overflow:hidden}
@@ -198,8 +211,10 @@ body::before{content:'';position:fixed;inset:0;background:
   letter-spacing:.06em;white-space:nowrap}
 .level-badge-name{font-size:.62rem;color:var(--text-muted);letter-spacing:.04em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
-.level-badge--1 .level-badge-main{color:#2ed573}
-.level-badge--1{border-color:rgba(46,213,115,.35);background:rgba(46,213,115,.08)}
+.level-badge--1 .level-badge-main{color:#4dffb5;text-shadow:0 0 12px rgba(77,255,181,.35)}
+.level-badge--1{border-color:rgba(77,255,181,.5);background:rgba(77,255,181,.14);
+  box-shadow:0 0 18px rgba(77,255,181,.12)}
+.level-badge--1 .level-badge-name{color:#b8f5d8}
 .level-badge--2 .level-badge-main{color:#f1c40f}
 .level-badge--2{border-color:rgba(241,196,15,.35);background:rgba(241,196,15,.08)}
 .level-badge--3 .level-badge-main{color:#ff6b6b}
@@ -316,50 +331,166 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 @keyframes hotspot-pulse{0%,100%{box-shadow:0 0 12px rgba(255,71,87,.5)}50%{box-shadow:0 0 28px rgba(255,71,87,.9)}}
 
 .level1-streak-badge{
-  font-family:'Orbitron',sans-serif;font-size:.92rem;color:#ffe566;
-  letter-spacing:.06em;padding:8px 16px;border:1.5px solid rgba(255,215,0,.55);
+  font-family:'Orbitron',sans-serif;font-size:1.05rem;color:#ffe566;
+  letter-spacing:.06em;padding:9px 18px;border:1.5px solid rgba(255,215,0,.55);
   border-radius:10px;background:rgba(255,215,0,.14);
   box-shadow:0 0 20px rgba(255,215,0,.28);flex-shrink:0;display:flex;align-items:center;gap:6px;
   font-weight:700;text-shadow:0 0 12px rgba(255,215,0,.4)}
-.level1-streak-badge #level1-streak-count{font-size:1.1rem;font-weight:900}
+.level1-streak-badge #level1-streak-count{font-size:1.3rem;font-weight:900}
 .level1-challenge-box{
-  background:linear-gradient(135deg,rgba(255,215,0,.12),rgba(255,160,0,.06));
-  border:2px solid rgba(255,215,0,.55);
-  border-radius:12px;padding:10px 12px;margin-top:6px;
-  box-shadow:0 0 24px rgba(255,215,0,.18), 0 0 0 1px rgba(255,215,0,.1);
+  background:linear-gradient(155deg,rgba(42,28,6,.92),rgba(24,16,4,.96));
+  border:2px solid rgba(255,200,60,.65);
+  border-radius:12px;padding:14px 14px;margin-top:6px;
+  box-shadow:0 0 32px rgba(255,180,40,.2),inset 0 1px 0 rgba(255,230,150,.12);
   position:relative;overflow:hidden}
 .level1-challenge-box::before{
   content:'';position:absolute;top:0;left:0;right:0;height:3px;
-  background:linear-gradient(90deg,var(--gold),#ffaa00,var(--gold));
+  background:linear-gradient(90deg,#ffb830,#ffe566,#ffb830);
   border-radius:12px 12px 0 0}
-.level1-challenge-title{font-family:'Orbitron',sans-serif;font-size:.65rem;color:var(--gold);
-  letter-spacing:.08em;margin-bottom:6px;text-transform:uppercase;
-  display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.level1-symptom-label{font-size:.58rem;color:var(--gold);text-transform:uppercase;
-  letter-spacing:.1em;margin:0 0 6px;font-weight:700;opacity:.8}
+.level1-challenge-title{font-family:'Orbitron',sans-serif;font-size:.82rem;color:#ffe566;
+  letter-spacing:.08em;margin-bottom:8px;text-transform:uppercase;
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+  text-shadow:0 0 14px rgba(255,220,80,.35)}
+.level1-symptom-label{font-size:.74rem;color:#ffd54a;text-transform:uppercase;
+  letter-spacing:.1em;margin:0 0 8px;font-weight:700}
 .level1-symptom-text{
-  font-size:.85rem;color:#fff;line-height:1.5;margin:0 0 8px;font-weight:600;
-  background:rgba(255,215,0,.06);border-left:3px solid var(--gold);
-  padding:8px 10px;border-radius:0 8px 8px 0;
-  box-shadow:inset 0 0 12px rgba(255,215,0,.05)}
-.level1-challenge-hint{font-size:.68rem;color:rgba(255,240,180,.7);margin:0;line-height:1.35;font-style:italic}
+  font-size:1.05rem;color:#fff8e8;line-height:1.55;margin:0 0 10px;font-weight:600;
+  background:rgba(0,0,0,.35);border-left:4px solid #ffc93a;
+  padding:12px 14px;border-radius:0 10px 10px 0;
+  box-shadow:inset 0 0 20px rgba(255,180,40,.08)}
+.level1-challenge-hint{font-size:.88rem;color:#ffe9a8;margin:0;line-height:1.45;font-style:italic}
 .level1-guidelines{
-  margin-top:6px;padding:8px 10px;border-radius:10px;
-  background:rgba(0,184,255,.06);border:1px solid rgba(0,184,255,.22);
-  box-shadow:0 0 16px rgba(0,184,255,.06)}
+  margin-top:6px;padding:12px 12px;border-radius:10px;
+  background:linear-gradient(155deg,rgba(6,28,48,.95),rgba(4,18,36,.98));
+  border:1px solid rgba(80,210,255,.45);
+  box-shadow:0 0 22px rgba(0,180,255,.12),inset 0 1px 0 rgba(120,220,255,.08)}
 .level1-guidelines-title{
-  font-family:'Orbitron',sans-serif;font-size:.58rem;color:var(--blue);
-  letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+  font-family:'Orbitron',sans-serif;font-size:.74rem;color:#6ee8ff;
+  letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;
+  text-shadow:0 0 12px rgba(110,232,255,.3)}
 .level1-guidelines-list{
-  margin:0;padding-left:14px;font-size:.68rem;color:var(--text-muted);
-  line-height:1.45}
-.level1-guidelines-list li{margin-bottom:4px}
+  margin:0;padding-left:16px;font-size:.86rem;color:#dceeff;
+  line-height:1.5}
+.level1-guidelines-list li{margin-bottom:6px}
 .level1-guidelines-list li:last-child{margin-bottom:0}
-.level1-guidelines-list strong{color:var(--text);font-weight:600}
+.level1-guidelines-list strong{color:#fff;font-weight:700}
 .ps-left.l1-active .level1-challenge-box{margin-top:0;flex:0 0 auto}
 .ps-left.l1-active .level1-guidelines{flex:1;min-width:0}
 .ps-left.l1-active .ps-patient-card{flex-shrink:0}
 .ps-topbar .level1-streak-badge{flex-shrink:0}
+.level1-big-streak{
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  margin-top:10px;padding:16px 18px;border-radius:var(--radius-lg);
+  background:linear-gradient(160deg,rgba(80,45,0,.85),rgba(40,22,0,.92));
+  border:2px solid rgba(255,190,50,.7);
+  box-shadow:0 0 36px rgba(255,170,30,.28),inset 0 1px 0 rgba(255,230,150,.15)}
+.level1-big-streak-icon{font-size:2rem;line-height:1;filter:drop-shadow(0 0 10px rgba(255,160,0,.6))}
+.level1-big-streak-body{display:flex;flex-direction:column;align-items:center;gap:2px}
+.level1-big-streak-label{
+  font-family:'Orbitron',sans-serif;font-size:.72rem;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:#ffe9a0}
+.level1-big-streak-val{
+  font-family:'Orbitron',sans-serif;font-size:2.4rem;font-weight:900;line-height:1;
+  color:#ffea60;text-shadow:0 0 28px rgba(255,210,50,.7),0 2px 6px rgba(0,0,0,.5)}
+.level1-answer-feedback{
+  display:none;margin-top:12px;padding:12px 14px;border-radius:10px;
+  font-size:.9rem;line-height:1.45;align-items:flex-start;gap:10px}
+.level1-answer-feedback.is-visible{display:flex}
+.level1-answer-feedback--correct{
+  background:rgba(20,80,50,.75);border:1.5px solid rgba(77,255,181,.55);color:#c8ffe0}
+.level1-answer-feedback--wrong{
+  background:rgba(80,20,28,.75);border:1.5px solid rgba(255,120,130,.55);color:#ffd0d5}
+.level1-fb-icon{font-size:1.2rem;flex-shrink:0}
+.level1-next-btn{
+  display:none;width:100%;margin-top:12px;padding:13px 16px;
+  background:linear-gradient(135deg,#00a85c,#3dffa8);
+  border:1.5px solid rgba(120,255,200,.45);border-radius:var(--radius);color:#042a18;
+  font-family:'Exo 2',sans-serif;font-size:.95rem;font-weight:800;
+  letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:var(--tr);
+  box-shadow:0 0 26px rgba(61,255,168,.4)}
+.level1-next-btn:hover{transform:translateY(-2px);box-shadow:0 0 36px rgba(61,255,168,.55)}
+
+/* Level 1 — theme, typography & layout on dark backgrounds */
+#screen-patient.level-1-play{
+  --l1-green:#4dffb5;
+  --l1-green-dim:rgba(77,255,181,.16);
+  --l1-cyan:#6ee8ff;
+  --l1-gold:#ffdc4a}
+#screen-patient.level-1-play .ps-topbar{
+  background:linear-gradient(90deg,rgba(4,28,22,.95),rgba(6,20,50,.92));
+  border-bottom-color:rgba(77,255,181,.28)}
+#screen-patient.level-1-play .ps-title{
+  font-size:1.15rem;color:var(--l1-green);
+  text-shadow:0 0 20px rgba(77,255,181,.4)}
+#screen-patient.level-1-play .ps-body-hint{
+  font-size:.92rem;color:#c8e8ff;
+  background:rgba(0,30,60,.55);padding:8px 14px;border-radius:999px;
+  border:1px solid rgba(110,232,255,.25)}
+#screen-patient.level-1-play .ps-patient-card{
+  border-color:rgba(77,255,181,.35);
+  background:linear-gradient(160deg,rgba(8,28,24,.95),rgba(6,16,28,.98));
+  box-shadow:0 0 20px rgba(77,255,181,.08)}
+#screen-patient.level-1-play .ps-patient-name{color:var(--l1-cyan)}
+#screen-patient.level-1-play .ps-patient-img{border-color:rgba(110,232,255,.55);
+  box-shadow:0 0 16px rgba(110,232,255,.2)}
+#screen-patient.level-1-play .ps-organ-list-title{
+  color:var(--l1-cyan);text-shadow:0 0 12px rgba(110,232,255,.3)}
+#screen-patient.level-1-play .ps-organ-card--l1{
+  background:linear-gradient(135deg,rgba(10,24,40,.95),rgba(6,14,28,.98));
+  border-color:rgba(110,232,255,.22)}
+#screen-patient.level-1-play .ps-organ-card--l1 .ps-organ-name{color:#eef6ff}
+#screen-patient.level-1-play .organs-cleared-row{
+  color:#c8e0ff;background:rgba(6,20,40,.7);padding:10px 12px;border-radius:10px;
+  border:1px solid rgba(110,232,255,.22)}
+#screen-patient.level-1-play .organs-cleared-row #organs-cleared-count{
+  color:var(--l1-green)!important;text-shadow:0 0 12px rgba(77,255,181,.4)}
+#screen-patient.level-1-play .body-hotspot{
+  background:rgba(4,12,28,.94)!important;
+  border-color:rgba(180,220,255,.55)}
+#screen-patient.level-1-play .body-hotspot.identified{
+  background:rgba(20,70,45,.9)!important;border-color:var(--l1-green)!important;
+  box-shadow:0 0 20px rgba(77,255,181,.35)}
+#screen-patient.level-1-play .body-hotspot.identified .hotspot-label{
+  color:var(--l1-green);text-shadow:0 0 10px rgba(77,255,181,.5)}
+#screen-patient.level-1-play .body-hotspot.l1-target{
+  border-color:#ff8c5a;animation:l1-target-pulse 1.2s ease-in-out infinite}
+@keyframes l1-target-pulse{
+  0%,100%{box-shadow:0 0 14px rgba(255,140,90,.5),0 0 0 2px rgba(255,140,90,.3)}
+  50%{box-shadow:0 0 28px rgba(255,140,90,.85),0 0 0 3px rgba(255,140,90,.5)}}
+#screen-patient.level-1-play .level-play-badge{
+  padding:9px 18px;gap:4px;border-radius:10px}
+#screen-patient.level-1-play .level-play-badge .level-badge-main{
+  color:var(--l1-green);font-size:1.08rem;letter-spacing:.07em}
+#screen-patient.level-1-play .level-play-badge .level-badge-name{
+  color:#b8f5d8;font-size:.92rem;max-width:220px;font-weight:600}
+#screen-patient.level-1-play .body-hotspot{width:76px;height:76px;padding:5px}
+#screen-patient.level-1-play .body-hotspot .hotspot-label{font-size:.68rem}
+#screen-patient.level-1-play .body-hotspot .hotspot-name{font-size:.62rem;-webkit-line-clamp:3}
+#screen-patient.level-1-play .body-hotspot.identified .hotspot-label{font-size:.95rem}
+#screen-patient.level-1-play .body-hotspot-wrap{max-width:100px}
+#screen-patient.level-1-play .body-hotspot-wrap .body-hotspot{width:68px;height:68px}
+#screen-patient.level-1-play .body-hotspot-wrap--stack .body-hotspot{width:62px;height:62px}
+#screen-patient.level-1-play .hotspot-side-btn{width:32px;height:32px;font-size:.8rem}
+#screen-patient.level-1-play .body-hotspot-wrap--stack .hotspot-side-btn{
+  min-width:38px;height:26px;font-size:.66rem}
+#screen-patient.level-1-play .body-hotspot-wrap--stack .hotspot-btn-label{font-size:.58rem}
+#screen-patient.level-1-play .ps-organ-list-title{font-size:.78rem;margin-bottom:6px}
+#screen-patient.level-1-play .ps-organ-card--l1 .ps-organ-name{
+  font-size:.88rem;font-weight:700}
+#screen-patient.level-1-play .ps-organ-card--l1 .ps-organ-icon{
+  width:34px;height:34px;font-size:1.1rem}
+#screen-patient.level-1-play .organs-cleared-row{font-size:.92rem}
+#screen-patient.level-1-play .organs-cleared-row #organs-cleared-count{font-size:1rem}
+#screen-patient.level-1-play .organ-hover-card .ohc-name{font-size:1.15rem}
+#screen-patient.level-1-play .organ-hover-card .ohc-section{font-size:.9rem}
+#screen-patient.level-1-play .organ-hover-card .ohc-section strong{font-size:.7rem}
+#screen-patient.level-1-play .organ-hover-card .ohc-funcs{font-size:.86rem}
+#screen-patient.level-1-play .organ-hover-card .ohc-badge{font-size:.72rem}
+#screen-patient.level-1-play .ohc-select-btn{font-size:.92rem}
+#screen-patient.level-1-play .ohc-actions-hint{font-size:.82rem}
+#screen-patient.level-1-play .level1-big-streak{width:100%;margin-top:12px}
+#screen-patient.level-1-play .level1-next-btn{font-size:1rem;padding:14px 16px}
+#screen-patient.level-1-play .level1-answer-feedback{font-size:.95rem}
 
 .organ-hover-card{
   --ohc-color:var(--blue);
@@ -419,7 +550,7 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(ellipse 55% 45% at 50% 18%,rgba(0,184,255,.09) 0,transparent 65%)}
 .level-complete-bg--1{
-  background:radial-gradient(ellipse 55% 45% at 50% 18%,rgba(46,213,115,.12) 0,transparent 65%)}
+  background:radial-gradient(ellipse 55% 45% at 50% 18%,rgba(77,255,181,.18) 0,transparent 65%)}
 .level-complete-bg--2{
   background:radial-gradient(ellipse 55% 45% at 50% 18%,rgba(241,196,15,.1) 0,transparent 65%)}
 .level-complete-bg--3{
@@ -432,7 +563,9 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   background:linear-gradient(160deg,rgba(12,22,42,.97),rgba(8,15,32,.99));
   border:1px solid var(--border);border-radius:var(--radius-lg);
   padding:26px 22px 22px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
-.level-complete-panel--1{border-top:3px solid rgba(46,213,115,.65)}
+.level-complete-panel--1{
+  border-top:3px solid rgba(77,255,181,.75);
+  box-shadow:0 12px 40px rgba(0,0,0,.45),0 0 40px rgba(77,255,181,.08)}
 .level-complete-panel--2{border-top:3px solid rgba(241,196,15,.65)}
 .level-complete-panel--3{border-top:3px solid rgba(255,107,107,.65)}
 .level-complete-hero{margin-bottom:20px}
@@ -441,7 +574,9 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   display:flex;align-items:center;justify-content:center;font-size:1.85rem;
   border:2px solid rgba(255,255,255,.15);
   box-shadow:0 0 24px rgba(0,184,255,.2)}
-.level-complete-badge--1{background:rgba(46,213,115,.12);box-shadow:0 0 24px rgba(46,213,115,.25)}
+.level-complete-badge--1{
+  background:rgba(77,255,181,.15);border-color:rgba(77,255,181,.45);
+  box-shadow:0 0 28px rgba(77,255,181,.35)}
 .level-complete-badge--2{background:rgba(241,196,15,.12);box-shadow:0 0 24px rgba(241,196,15,.22)}
 .level-complete-badge--3{background:rgba(255,107,107,.12);box-shadow:0 0 24px rgba(255,107,107,.22)}
 .level-complete-title{margin-bottom:10px;font-size:clamp(1.5rem,4.5vw,2rem)}
@@ -450,7 +585,7 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   display:inline-block;padding:8px 16px;border-radius:999px;
   font-size:.8rem;font-weight:600;line-height:1.35;
   border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
-.level-pass-banner--pass{color:var(--green);border-color:rgba(46,213,115,.35);background:rgba(46,213,115,.08)}
+.level-pass-banner--pass{color:#4dffb5;border-color:rgba(77,255,181,.45);background:rgba(77,255,181,.12)}
 .level-pass-banner.pass-met{color:var(--green);border-color:rgba(46,213,115,.35);background:rgba(46,213,115,.08)}
 .level-pass-banner.pass-miss{color:var(--gold);border-color:rgba(255,215,0,.35);background:rgba(255,215,0,.08)}
 .complete-stats-level{
@@ -460,6 +595,9 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 .complete-stats-level .stat-label{font-size:.72rem}
 .complete-stats-level .stat-card-correct .stat-val{color:var(--green)}
 .complete-stats-level .stat-card-wrong .stat-val{color:var(--red)}
+.level-complete-panel--1 .stat-val{color:#ffdc4a;text-shadow:0 0 16px rgba(255,220,80,.35)}
+.level-complete-panel--1 .stat-label{color:#b8d8f0}
+.level-complete-panel--1 .level-complete-sub{color:#c8dff5}
 .level-complete-summary{
   text-align:left;margin-bottom:18px;padding:14px 16px;
   background:rgba(0,184,255,.04);border:1px solid rgba(0,184,255,.15);border-radius:var(--radius)}
@@ -525,10 +663,11 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   transition:var(--tr);overflow:hidden}
 .level-card::before{
   content:'';position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:4px 0 0 4px}
-.level-card--1::before{background:linear-gradient(180deg,#2ed573,#1e9e57)}
+.level-card--1::before{background:linear-gradient(180deg,#4dffb5,#1cb86e)}
 .level-card--2::before{background:linear-gradient(180deg,#f1c40f,#d4a017)}
 .level-card--3::before{background:linear-gradient(180deg,#ff6b6b,#c0392b)}
-.level-card--1{border-color:rgba(46,213,115,.22)}
+.level-card--1{border-color:rgba(77,255,181,.35);
+  box-shadow:0 0 24px rgba(77,255,181,.1)}
 .level-card--2{border-color:rgba(241,196,15,.22)}
 .level-card--3{border-color:rgba(255,107,107,.22)}
 .level-card:not(.level-card--locked):hover{
@@ -547,14 +686,16 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   width:52px;height:52px;border-radius:14px;flex-shrink:0;
   display:flex;align-items:center;justify-content:center;font-size:1.6rem;
   border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.25)}
-.level-card--1 .level-card-icon{box-shadow:0 0 16px rgba(46,213,115,.25)}
+.level-card--1 .level-card-icon{
+  box-shadow:0 0 20px rgba(77,255,181,.35);
+  border-color:rgba(77,255,181,.3);background:rgba(77,255,181,.08)}
 .level-card--2 .level-card-icon{box-shadow:0 0 16px rgba(241,196,15,.25)}
 .level-card--3 .level-card-icon{box-shadow:0 0 16px rgba(255,107,107,.25)}
 .level-card-head{flex:1;min-width:0}
 .level-card-level{
   font-family:'Orbitron',sans-serif;font-size:.62rem;letter-spacing:.14em;
   text-transform:uppercase;margin-bottom:4px}
-.level-card--1 .level-card-level{color:#2ed573}
+.level-card--1 .level-card-level{color:#4dffb5;text-shadow:0 0 10px rgba(77,255,181,.3)}
 .level-card--2 .level-card-level{color:#f1c40f}
 .level-card--3 .level-card-level{color:#ff7b7b}
 .level-card-title{
@@ -1515,6 +1656,16 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   .body-hotspot-wrap--stack .hotspot-side-btn .hotspot-btn-label{font-size:.46rem}
   .body-hotspot .hotspot-name{font-size:.44rem;-webkit-line-clamp:2;line-height:1.05}
   .body-hotspot .hotspot-label{font-size:.54rem}
+  #screen-patient.level-1-play .body-hotspot{width:62px;height:62px}
+  #screen-patient.level-1-play .body-hotspot-wrap .body-hotspot{width:56px;height:56px}
+  #screen-patient.level-1-play .body-hotspot-wrap--stack .body-hotspot{width:54px;height:54px}
+  #screen-patient.level-1-play .body-hotspot .hotspot-label{font-size:.62rem}
+  #screen-patient.level-1-play .body-hotspot .hotspot-name{font-size:.56rem;-webkit-line-clamp:3}
+  #screen-patient.level-1-play .level1-symptom-text{font-size:.98rem}
+  #screen-patient.level-1-play .level1-challenge-title{font-size:.76rem}
+  #screen-patient.level-1-play .level1-guidelines-list{font-size:.82rem}
+  #screen-patient.level-1-play .ps-organ-card--l1 .ps-organ-name{font-size:.82rem}
+  #screen-patient.level-1-play .ps-body-hint{font-size:.86rem}
   .body-map-line{stroke-width:.65}
   .body-map-anchor{r:.9}
   .organ-hover-card{
@@ -1614,6 +1765,9 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   /* topbars */
   .ps-topbar{padding:10px 14px}
   .ps-title{font-size:.82rem;letter-spacing:.12em}
+  #screen-patient.level-1-play .level-play-badge{padding:8px 14px}
+  #screen-patient.level-1-play .level-play-badge .level-badge-main{font-size:.98rem}
+  #screen-patient.level-1-play .level-play-badge .level-badge-name{font-size:.86rem}
   .game-topbar{padding:8px 12px;gap:8px;flex-wrap:wrap;min-height:auto}
   .topbar-organ{font-size:.72rem;flex:1;min-width:0}
   .health-track{width:80px!important}
@@ -1741,6 +1895,15 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   .body-hotspot-wrap .body-hotspot{width:46px;height:46px}
   .body-hotspot-wrap--stack .hotspot-side-btn{min-width:28px;height:18px}
   .body-hotspot .hotspot-name{font-size:.42rem}
+  #screen-patient.level-1-play .body-hotspot{width:58px;height:58px}
+  #screen-patient.level-1-play .body-hotspot-wrap .body-hotspot{width:52px;height:52px}
+  #screen-patient.level-1-play .body-hotspot .hotspot-label{font-size:.58rem}
+  #screen-patient.level-1-play .body-hotspot .hotspot-name{font-size:.52rem}
+  #screen-patient.level-1-play .level1-symptom-text{font-size:.94rem;line-height:1.5}
+  #screen-patient.level-1-play .level1-challenge-hint{font-size:.82rem}
+  #screen-patient.level-1-play .level1-guidelines-list{font-size:.8rem}
+  #screen-patient.level-1-play .ps-organ-card--l1 .ps-organ-name{font-size:.8rem}
+  #screen-patient.level-1-play .level1-streak-badge{font-size:.95rem}
   #organ-sidebar{grid-template-columns:1fr 1fr}
   .ps-organ-card{padding:9px 10px}
   .ps-organ-icon{width:38px;height:38px}
