@@ -62,7 +62,7 @@ Details: [Body map hotspots](../../docs/DEVELOPER.md#body-map-hotspots) · [Cont
 
 - One random clue at a time from `challengeSymptoms` (5 per organ).
 - After submit: inline feedback + **Next Question** (no auto-advance).
-- **Wrong:** streak −1; **Next Question** shows a new random clue for the same organ.
+- **Wrong:** streak −1; **Next Question** picks a random question from remaining unidentified organs.
 - **Correct:** organ marked identified; **Next Question** picks a new organ; streak +1.
 - Streak displays in `#level1-big-streak` below the organ progress list.
 

@@ -824,11 +824,11 @@ function showLevel1AnswerFeedback(correct, pickedOrganId) {
     fb.className = `level1-answer-feedback ${correct ? 'level1-answer-feedback--correct' : 'level1-answer-feedback--wrong'} is-visible`;
     fb.innerHTML = correct
       ? `<span class="level1-fb-icon" aria-hidden="true">✅</span><span>Correct! That was the <strong>${targetOrgan?.name || 'organ'}</strong>. Streak: <strong>${GS.level1Streak}</strong></span>`
-      : `<span class="level1-fb-icon" aria-hidden="true">❌</span><span>Not quite — you picked <strong>${pickedOrgan?.name || 'that organ'}</strong>, not the one for this clue. Streak: <strong>${GS.level1Streak}</strong>. Tap <strong>Next Question</strong> for a new clue.</span>`;
+      : `<span class="level1-fb-icon" aria-hidden="true">❌</span><span>Not quite — you picked <strong>${pickedOrgan?.name || 'that organ'}</strong>, not the one for this clue. Streak: <strong>${GS.level1Streak}</strong>. Tap <strong>Next Question</strong> for a new random question.</span>`;
   }
   if (btn) {
     btn.style.display = 'block';
-    btn.textContent = correct ? 'Next Question →' : 'Try Another Clue →';
+    btn.textContent = 'Next Question →';
   }
   renderBodyMap();
   renderOrganSidebar();
@@ -839,19 +839,12 @@ function onLevel1NextQuestion() {
   hideLevel1AnswerUI();
   GS.level1AwaitingNext = false;
 
-  if (GS.level1LastAnswerCorrect) {
-    if (GS.level1Identified.length >= (GAME_DATA?.organs?.length || 10)) {
-      completeLevel1();
-      return;
-    }
-    pickNextLevel1Target(true);
+  if (GS.level1LastAnswerCorrect && GS.level1Identified.length >= (GAME_DATA?.organs?.length || 10)) {
+    completeLevel1();
     return;
   }
 
-  const sym = pickRandomLevel1Symptom(GS.level1TargetOrgan, GS.level1LastSymptomText);
-  GS.level1LastSymptomText = sym;
-  updateLevel1ChallengeUI(sym);
-  renderBodyMap();
+  pickNextLevel1Target(true);
 }
 
 function getOrganRecord(organId) {

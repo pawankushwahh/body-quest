@@ -47,7 +47,7 @@ Use **`challengeSymptoms`** (not generic `symptoms`) for the one-at-a-time chall
 | Submit | Click/tap the organ on the body map (or **✓ Pick** on touch) |
 | After any answer | Inline feedback + **Next Question** button (no auto-advance) |
 | Correct | Organ marked identified; **Next Question** → new random organ + clue; streak +1 |
-| Wrong | Streak −1 (floor 0); **Next Question** → new random clue for the **same** organ until correct |
+| Wrong | Streak −1 (floor 0); **Next Question** → new random question from any **remaining unidentified** organ |
 | Streak | Large streak card below the organ progress list (not the top bar) |
 | Complete | All 10 organs identified; final streak saved as `level1Score` |
 

@@ -76,7 +76,7 @@ body-quest/
 
 | Level | Mode | What players do |
 |-------|------|-----------------|
-| **1** | Organ identification | Match symptoms to body-map organs (5 left / 5 right); 5 clues per organ; answer feedback + **Next Question**; wrong → new clue, same organ; build a streak |
+| **1** | Organ identification | Match symptoms to body-map organs (5 left / 5 right); 5 clues per organ; answer feedback + **Next Question**; wrong → new random question from remaining organs; build a streak |
 | **2** | Investigation | 5 steps × 10 organs; health 0% → +10%/organ (max 100%); 70% accuracy to pass |
 | **3** | Advanced | Same flow + **scenario cards**; clinical, integrative questions (no L2 repeat); health 0% → +10%/organ; pass at **80%** accuracy |
 
