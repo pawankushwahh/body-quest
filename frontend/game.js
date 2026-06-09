@@ -690,6 +690,7 @@ function syncLevel1PatientUI(isL1) {
   const listTitle = $('ps-organ-list-title');
   const clearedLabel = $('organs-cleared-label');
   const left = document.querySelector('.ps-left');
+  const patientCard = left?.querySelector('.ps-patient-card');
   const challenge = $('level1-challenge');
   const guidelinesWrap = $('level1-guidelines-wrap');
   const streakBar = $('level1-streak-bar');
@@ -708,6 +709,7 @@ function syncLevel1PatientUI(isL1) {
   if (listTitle) listTitle.textContent = isL1 ? 'ORGAN PROGRESS' : 'SELECT ORGAN';
   if (clearedLabel) clearedLabel.textContent = isL1 ? 'Identified:' : 'Organs cleared:';
   if (left) left.classList.toggle('l1-active', isL1);
+  if (patientCard) patientCard.style.display = '';
   if (challenge) challenge.style.display = isL1 ? 'block' : 'none';
   if (guidelinesWrap) guidelinesWrap.style.display = isL1 ? '' : 'none';
   if (!isL1) collapseLevel1Guidelines();
@@ -745,11 +747,17 @@ function initLevel1() {
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
+        const hoverCard = $('organ-hover-card');
+        if (hoverCard?.classList.contains('visible')) positionHoverCard(hoverCard, null);
         if (GS.currentLevel === 1 && GS.screen === 'patient') {
           renderBodyMap();
           syncLevel1PatientUI(true);
         }
       }, 150);
+    });
+    window.visualViewport?.addEventListener('resize', () => {
+      const hoverCard = $('organ-hover-card');
+      if (hoverCard?.classList.contains('visible')) positionHoverCard(hoverCard, null);
     });
   }
   const organTotal = GAME_DATA?.organs?.length || 10;
@@ -1165,40 +1173,58 @@ function showOrganHoverCard(organId, evt) {
   card.setAttribute('aria-hidden', 'false');
   card.onmouseenter = clearHoverHideTimer;
   card.onmouseleave = scheduleHideHoverCard;
-  requestAnimationFrame(() => positionHoverCard(card, evt));
+  requestAnimationFrame(() => {
+    positionHoverCard(card, evt);
+    requestAnimationFrame(() => positionHoverCard(card, evt));
+  });
+}
+
+function getViewportSize() {
+  const vv = window.visualViewport;
+  return {
+    width: vv?.width ?? window.innerWidth,
+    height: vv?.height ?? window.innerHeight,
+    offsetTop: vv?.offsetTop ?? 0,
+    offsetLeft: vv?.offsetLeft ?? 0,
+  };
 }
 
 function positionHoverCard(card, evt) {
   const pad = 12;
-  const maxW = Math.min(320, window.innerWidth - pad * 2);
-  card.style.maxWidth = maxW + 'px';
+  const vp = getViewportSize();
+  const maxW = Math.min(320, vp.width - pad * 2);
+  const maxH = Math.max(120, vp.height - pad * 2);
+  card.style.maxWidth = `${maxW}px`;
+  card.style.maxHeight = `${maxH}px`;
   card.style.right = '';
   card.style.bottom = '';
 
   if (isTouchLikeUI()) {
-    card.style.left = `${pad}px`;
+    card.style.left = `${vp.offsetLeft + pad}px`;
     card.style.top = 'auto';
     card.style.bottom = `${pad}px`;
     card.style.maxWidth = `calc(100vw - ${pad * 2}px)`;
-    card.style.maxHeight = 'min(58vh, 520px)';
+    card.style.maxHeight = `${Math.min(vp.height * 0.58, maxH)}px`;
     return;
   }
 
   const rect = card.getBoundingClientRect();
   const w = rect.width || maxW;
-  const h = rect.height || 400;
+  const h = rect.height || Math.min(400, maxH);
   const organId = _hoverCardOrganId;
   const side = resolveOrganHotspot(organId).side || 'right';
-  const clientX = evt?.clientX ?? window.innerWidth / 2;
-  const clientY = evt?.clientY ?? 120;
+  const clientX = evt?.clientX ?? vp.offsetLeft + vp.width / 2;
+  const clientY = evt?.clientY ?? vp.offsetTop + 120;
+  const viewRight = vp.offsetLeft + vp.width;
+  const viewBottom = vp.offsetTop + vp.height;
 
   let left = side === 'left' ? clientX - w - 18 : clientX + 18;
-  if (left + w > window.innerWidth - pad) left = window.innerWidth - w - pad;
-  if (left < pad) left = pad;
+  if (left + w > viewRight - pad) left = viewRight - w - pad;
+  if (left < vp.offsetLeft + pad) left = vp.offsetLeft + pad;
 
   let top = clientY - 24;
-  if (top + h > window.innerHeight - pad) top = window.innerHeight - h - pad;
-  if (top < pad) top = pad;
+  if (top + h > viewBottom - pad) top = viewBottom - h - pad;
+  if (top < vp.offsetTop + pad) top = vp.offsetTop + pad;
 
   card.style.left = `${left}px`;
   card.style.top = `${top}px`;
