@@ -254,7 +254,8 @@ body::before{content:'';position:fixed;inset:0;background:
 .ps-body-wrap{
   position:relative;width:100%;max-width:750px;flex:1;min-height:0;height:auto;max-height:100%;
   overflow:visible;margin:0 auto}
-#body-map{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:visible}
+#body-map{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:visible;
+  --body-hotspot-fit-scale:1}
 .body-map-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .body-map-line{
   fill:none;stroke-width:.5;stroke-linecap:round;stroke-linejoin:round;
@@ -272,7 +273,7 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   border:2.5px solid rgba(255,255,255,.5);
   transition:var(--tr);
   box-shadow:0 0 14px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06);
-  transform:translate(-50%,-50%);
+  transform:translate(-50%,-50%) scale(var(--body-hotspot-fit-scale,1));
   background:rgba(6,14,28,.88)!important;
   overflow:hidden}
 .ps-body-svg{width:100%;height:100%}
@@ -296,7 +297,7 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   hyphens:auto;width:100%;text-align:center;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .body-hotspot:hover{
-  transform:translate(-50%,-50%) scale(1.08);z-index:10;
+  transform:translate(-50%,-50%) scale(calc(var(--body-hotspot-fit-scale,1) * 1.08));z-index:10;
   box-shadow:0 0 22px color-mix(in srgb,var(--organ-color,var(--blue)) 60%,transparent);
   background:rgba(6,14,28,.95)!important}
 .body-hotspot:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -306,7 +307,7 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 .body-hotspot.l1-target{animation:hotspot-pulse 1.2s ease-in-out infinite}
 .body-hotspot--readonly{cursor:default;pointer-events:none}
 .body-hotspot-wrap{
-  position:absolute;transform:translate(-50%,-50%);z-index:3;
+  position:absolute;transform:translate(-50%,-50%) scale(var(--body-hotspot-fit-scale,1));z-index:3;
   display:flex;align-items:center;gap:5px;pointer-events:none;max-width:92px}
 .body-hotspot-wrap .body-hotspot{
   position:relative;top:auto;left:auto;transform:none;width:62px;height:62px;flex-shrink:0}

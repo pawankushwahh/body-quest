@@ -47,6 +47,9 @@ const GS = {
 let GAME_DATA = null;
 let _hoverCardOrganId = null;
 let _bodyMapResizeBound = false;
+let _hotspotLayoutOverrides = null;
+let _bodyMapLayoutObserver = null;
+let _bodyMapLayoutTimer = null;
 
 function isTouchLikeUI() {
   return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
@@ -749,15 +752,16 @@ function initLevel1() {
       resizeTimer = setTimeout(() => {
         const hoverCard = $('organ-hover-card');
         if (hoverCard?.classList.contains('visible')) positionHoverCard(hoverCard, null);
-        if (GS.currentLevel === 1 && GS.screen === 'patient') {
+        if (GS.screen === 'patient') {
           renderBodyMap();
-          syncLevel1PatientUI(true);
+          if (GS.currentLevel === 1) syncLevel1PatientUI(true);
         }
       }, 150);
     });
     window.visualViewport?.addEventListener('resize', () => {
       const hoverCard = $('organ-hover-card');
       if (hoverCard?.classList.contains('visible')) positionHoverCard(hoverCard, null);
+      if (GS.screen === 'patient') scheduleBodyMapLayout();
     });
   }
   const organTotal = GAME_DATA?.organs?.length || 10;
@@ -1016,7 +1020,7 @@ function organImageSrc(organ) {
   return organ.image || organ.image_url || `images/${organ.id}.png`;
 }
 
-function resolveOrganHotspot(organId) {
+function getRawOrganHotspot(organId) {
   const pos = ORGAN_HOTSPOTS[organId];
   if (!pos) {
     return { side: 'right', iconTop: 50, iconLeft: 91.5, anchorTop: 50, anchorLeft: 50, bendX: 70 };
@@ -1048,6 +1052,175 @@ function resolveOrganHotspot(organId) {
     anchorLeft: legacyLeft,
     bendX: sideCfg.bendX
   };
+}
+
+function resolveOrganHotspot(organId) {
+  const base = getRawOrganHotspot(organId);
+  const ov = _hotspotLayoutOverrides?.[organId];
+  return ov ? { ...base, ...ov } : base;
+}
+
+/** Minimum center-to-center spacing so circles never overlap (px). */
+function measureHotspotNodeSize(map) {
+  const scale = parseFloat(getComputedStyle(map).getPropertyValue('--body-hotspot-fit-scale')) || 1;
+  const wrap = map.querySelector('.body-hotspot-wrap');
+  const btn = map.querySelector('button.body-hotspot');
+  const el = wrap || btn;
+  if (el) {
+    const r = el.getBoundingClientRect();
+    if (r.height > 0 && r.width > 0) {
+      return { height: r.height / scale, width: r.width / scale };
+    }
+  }
+  const compact = useCompactBodyMapLayout();
+  const l1 = GS.currentLevel === 1;
+  const touch = isTouchLikeUI();
+  let circle = compact ? 56 : 68;
+  if (l1 && !compact) circle = 76;
+  if (l1 && compact) circle = touch ? 56 : 62;
+  const actionRow = touch && l1 ? 26 : 0;
+  const stackGap = touch && l1 ? 3 : 0;
+  return { height: circle + actionRow + stackGap, width: touch && l1 ? 76 : circle };
+}
+
+function distributeVerticalCenters(desiredYs, minDist, minY, maxY, nodeH) {
+  const n = desiredYs.length;
+  if (n === 0) return [];
+  const order = desiredYs.map((y, i) => i).sort((a, b) => desiredYs[a] - desiredYs[b]);
+  const centers = order.map(i => Math.max(minY, Math.min(maxY, desiredYs[i])));
+
+  const avail = maxY - minY;
+  let minSep = minDist;
+  if (n > 1 && (n - 1) * minSep > avail) {
+    minSep = avail / (n - 1);
+  }
+  if (nodeH && minSep < nodeH && n > 1) {
+    minSep = Math.max(nodeH, avail / (n - 1));
+  }
+
+  const relax = () => {
+    for (let i = 1; i < n; i++) {
+      if (centers[i] - centers[i - 1] < minSep) centers[i] = centers[i - 1] + minSep;
+    }
+    for (let i = n - 2; i >= 0; i--) {
+      if (centers[i + 1] - centers[i] < minSep) centers[i] = centers[i + 1] - minSep;
+    }
+    if (centers[0] < minY) {
+      const d = minY - centers[0];
+      for (let i = 0; i < n; i++) centers[i] += d;
+    }
+    if (centers[n - 1] > maxY) {
+      const d = centers[n - 1] - maxY;
+      for (let i = 0; i < n; i++) centers[i] -= d;
+    }
+  };
+
+  relax();
+  if (n > 1 && centers[n - 1] - centers[0] > avail) {
+    for (let i = 0; i < n; i++) centers[i] = minY + (i / (n - 1)) * avail;
+  }
+  relax();
+
+  const result = [];
+  order.forEach((origIdx, sortedIdx) => {
+    result[origIdx] = centers[sortedIdx];
+  });
+  return result;
+}
+
+function computeHotspotLayoutOverrides() {
+  const map = $('body-map');
+  if (!map || !GAME_DATA?.organs?.length) return null;
+
+  const mapH = map.clientHeight;
+  const mapW = map.clientWidth;
+  if (mapH < 48 || mapW < 48) return null;
+
+  const { height: rawNodeH } = measureHotspotNodeSize(map);
+  const safeGap = Math.max(4, Math.min(8, mapH * 0.012));
+  const rawPadY = rawNodeH / 2 + 4;
+  const rawMinY = rawPadY;
+  const rawMaxY = mapH - rawPadY;
+  const rawAvailSpan = rawMaxY - rawMinY;
+  const rawMinDist = rawNodeH + safeGap;
+
+  let fitScale = 1;
+  ['left', 'right'].forEach(side => {
+    const count = GAME_DATA.organs.filter(o => getRawOrganHotspot(o.id).side === side).length;
+    if (count > 1) {
+      const needed = (count - 1) * rawMinDist;
+      if (needed > rawAvailSpan) fitScale = Math.min(fitScale, rawAvailSpan / needed);
+    }
+  });
+  fitScale = Math.max(0.72, Math.min(1, fitScale));
+  map.style.setProperty('--body-hotspot-fit-scale', fitScale.toFixed(3));
+
+  const nodeH = rawNodeH * fitScale;
+  const minDist = nodeH + safeGap;
+  const padY = nodeH / 2 + 4;
+  const minY = padY;
+  const maxY = mapH - padY;
+
+  const overrides = {};
+  const sides = ['left', 'right'];
+
+  sides.forEach(side => {
+    const organs = GAME_DATA.organs.filter(o => getRawOrganHotspot(o.id).side === side);
+    if (!organs.length) return;
+
+    const desiredYs = organs.map(o => (getRawOrganHotspot(o.id).iconTop / 100) * mapH);
+    const adjustedYs = distributeVerticalCenters(desiredYs, minDist, minY, maxY, nodeH);
+
+    organs.forEach((o, i) => {
+      const rawTop = getRawOrganHotspot(o.id).iconTop;
+      const newTop = (adjustedYs[i] / mapH) * 100;
+      if (Math.abs(newTop - rawTop) > 0.12) {
+        overrides[o.id] = { iconTop: newTop };
+      }
+    });
+  });
+
+  return overrides;
+}
+
+function getHotspotPositionElement(map, organId) {
+  const inner = map.querySelector(`.body-hotspot[data-organ-id="${organId}"]`);
+  if (inner?.closest('.body-hotspot-wrap')) return inner.closest('.body-hotspot-wrap');
+  return map.querySelector(`button.body-hotspot[data-organ-id="${organId}"]`);
+}
+
+function applyHotspotLayoutToDOM() {
+  const map = $('body-map');
+  if (!map || !GAME_DATA?.organs) return;
+
+  GAME_DATA.organs.forEach(o => {
+    const pos = resolveOrganHotspot(o.id);
+    const el = getHotspotPositionElement(map, o.id);
+    if (el) {
+      el.style.top = `${pos.iconTop}%`;
+      el.style.left = `${pos.iconLeft}%`;
+    }
+    const line = map.querySelector(`.body-map-line[data-organ-id="${o.id}"]`);
+    if (line) line.setAttribute('points', buildOrganConnectorPoints(pos));
+  });
+}
+
+function scheduleBodyMapLayout() {
+  clearTimeout(_bodyMapLayoutTimer);
+  _bodyMapLayoutTimer = setTimeout(() => {
+    if (!$('body-map') || !$('screen-patient')?.classList.contains('active')) return;
+    const overrides = computeHotspotLayoutOverrides();
+    _hotspotLayoutOverrides = overrides || {};
+    applyHotspotLayoutToDOM();
+  }, 40);
+}
+
+function initBodyMapLayoutObserver() {
+  if (_bodyMapLayoutObserver) return;
+  const wrap = document.querySelector('.ps-body-wrap');
+  if (!wrap || typeof ResizeObserver === 'undefined') return;
+  _bodyMapLayoutObserver = new ResizeObserver(() => scheduleBodyMapLayout());
+  _bodyMapLayoutObserver.observe(wrap);
 }
 
 function buildOrganConnectorPoints(pos) {
@@ -1094,6 +1267,7 @@ function buildBodyHotspotButton(o, pos, identified, isTarget, displayLabel, touc
 function renderBodyMap() {
   const map = $('body-map');
   if (!map || !GAME_DATA) return;
+  _hotspotLayoutOverrides = null;
   const organs = GAME_DATA.organs;
 
   const lines = organs.map(o => {
@@ -1138,6 +1312,15 @@ function renderBodyMap() {
       ${dots}
     </svg>
     ${buttons}`;
+
+  initBodyMapLayoutObserver();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const overrides = computeHotspotLayoutOverrides();
+      _hotspotLayoutOverrides = overrides || {};
+      applyHotspotLayoutToDOM();
+    });
+  });
 }
 
 function showOrganHoverCard(organId, evt) {
