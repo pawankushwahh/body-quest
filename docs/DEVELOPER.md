@@ -207,8 +207,9 @@ All three levels use the **same 10 organs** (see `ALL_ORGAN_IDS` in `organs-shar
 - **Desktop:** Hover organ → NCERT info card (`showOrganHoverCard`); click organ → submit answer (`submitLevel1OrganAnswer`).
 - **Touch** (`isTouchLikeUI()`): **ℹ Info** opens the card; **✓ Pick** submits; card also has **Select as my answer**. Info card opens as a bottom sheet on touch.
 - **Answer flow:** No auto-advance. `submitLevel1OrganAnswer` → `showLevel1AnswerFeedback` → player taps **Next Question** (`onLevel1NextQuestion`). While awaiting next, hotspots are disabled (`GS.level1AwaitingNext`).
-- **Wrong answer:** Streak −1 (floor 0); target organ stays unidentified; **Next Question** calls `pickNextLevel1Target(true)` — random organ from remaining unidentified pool + random clue.
-- **Correct answer:** Organ added to `GS.level1Identified`; streak +1; **Next Question** also calls `pickNextLevel1Target(true)` for the next random unidentified organ.
+- **Question pool:** 50 slots (10 organs × 5 `challengeSymptoms`). `GS.level1UsedSymptoms` tracks wrong-consumed clues per unidentified organ. **Questions remaining** = `50 − 5×identified − wrongConsumed` (shown in `#level1-questions-remaining`).
+- **Wrong answer:** Streak −1 (floor 0); current clue marked used; **Next Question** → `pickRandomLevel1Question()` (random unused clue from unidentified organs — never retries the same question).
+- **Correct answer:** Organ added to `GS.level1Identified` (removes all 5 clues for that organ from the pool); streak +1; **Next Question** picks another random unused question.
 - **Streak:** +1 correct, −1 wrong (floor 0). Shown in `#level1-big-streak` below the organ sidebar (`syncLevel1PatientUI` hides topbar streak on L1).
 - **Accessibility / contrast:** Level 1 uses light text tokens (`#FFFFFF`, `#E2E8F0`, `#CBD5E1`), larger hotspot labels, and a white **Menu** button (`.btn-menu-nav`). Level badge mirrors Menu styling with green/teal label colors.
 - **Complete:** `GS.level1Complete = true`, `GS.level1Score = GS.level1Streak`, screen `level1-complete`.
@@ -350,7 +351,7 @@ All runtime state lives in the `GS` object at the top of `game.js`. Important fi
 | `score` | Running points (L2/L3) |
 | `patientHealth`, `organsHealed` | L2/L3 health progression |
 | `level1Streak`, `level1Identified`, `level1TargetOrgan` | L1 identification |
-| `level1AwaitingNext`, `level1LastAnswerCorrect`, `level1LastSymptomText` | L1 feedback / Next Question flow |
+| `level1AwaitingNext`, `level1LastAnswerCorrect`, `level1LastSymptomText`, `level1UsedSymptoms` | L1 feedback / Next Question flow / question pool |
 | `level1Complete`, `level2Complete`, `level3Complete` | Unlock flags |
 | `level1Score`, `level2Score`, `level3Score` | Persisted level totals |
 | `wrongTopics` | Steps missed in current L2/L3 run — drives revision quiz |

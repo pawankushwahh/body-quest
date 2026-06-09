@@ -49,6 +49,7 @@ Use **`challengeSymptoms`** (not generic `symptoms`) for the one-at-a-time chall
 | Correct | Organ marked identified; **Next Question** → new random organ + clue; streak +1 |
 | Wrong | Streak −1 (floor 0); **Next Question** → new random question from any **remaining unidentified** organ |
 | Streak | Large streak card below the organ progress list (not the top bar) |
+| Questions remaining | **50** total (10 organs × 5 clues). Correct organ → **−5**; wrong answer → **−1** (new random question, no retry) |
 | Complete | All 10 organs identified; final streak saved as `level1Score` |
 
 **`hoverInfo` rules:**

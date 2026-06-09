@@ -42,9 +42,9 @@
     <div class="level-complete-panel level-complete-panel--1">
       <div class="level-complete-hero">
         <div class="level-complete-badge level-complete-badge--1" aria-hidden="true">🟢</div>
-        <h1 class="healed-title level-complete-title">🎉 Level 1 Complete!</h1>
+        <h1 class="healed-title level-complete-title" id="l1-complete-title">🎉 Level 1 Complete!</h1>
         <p class="healed-message level-complete-sub" id="l1-complete-msg">You identified all organs correctly!</p>
-        <div class="level-pass-banner level-pass-banner--pass">✅ All 10 organs identified</div>
+        <div class="level-pass-banner level-pass-banner--pass" id="l1-pass-banner">✅ All 10 organs identified · Streak 10+</div>
       </div>
       <div class="complete-stats complete-stats-level">
         <div class="stat-card"><div class="stat-val" id="l1-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
@@ -56,9 +56,13 @@
         <div class="level-complete-summary-title">Organs you identified</div>
         <div class="organs-summary level-organs-summary" id="l1-organs-summary"></div>
       </div>
-      <div class="level-complete-actions">
+      <div class="level-complete-actions" id="l1-pass-actions">
         <button class="btn-continue" onclick="startLevelAfterComplete(2)">Start Level 2 →</button>
         <button class="btn-menu" onclick="backToMenu()">Menu</button>
+      </div>
+      <div class="level-complete-actions hidden" id="l1-fail-actions">
+        <button class="btn-continue" onclick="retryCurrentLevel()">🔄 Try Again</button>
+        <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
       </div>
     </div>
   </div>
@@ -229,23 +233,33 @@
         Multiple systems affected — select an organ to investigate
       </div>
       <div class="level1-challenge-box" id="level1-challenge" style="display:none">
-        <div class="level1-challenge-title">🔍 Identify the organ</div>
+        <div class="level1-challenge-title">
+          🔍 <span class="level1-challenge-title-main">Identify the organ</span>
+          <span id="level1-questions-remaining" class="level1-questions-remaining" aria-live="polite"></span>
+        </div>
         <p class="level1-symptom-label">Symptom clue (one organ only):</p>
         <p id="level1-symptom-text" class="level1-symptom-text"></p>
         <p class="level1-challenge-hint">Hover hotspots to learn · click the matching organ</p>
         <div id="level1-answer-feedback" class="level1-answer-feedback" role="status" aria-live="polite"></div>
         <button type="button" class="level1-next-btn" id="level1-next-btn" style="display:none" onclick="onLevel1NextQuestion()">Next Question →</button>
       </div>
-      <div class="level1-guidelines" id="level1-guidelines" style="display:none" aria-label="Level 1 instructions">
-        <div class="level1-guidelines-title">📋 What to do in Level 1</div>
-        <ol class="level1-guidelines-list">
-          <li>Read the <strong>symptom clue</strong> above — it points to <strong>one organ only</strong>.</li>
-          <li><strong>Hover</strong> the dots on the body map to open NCERT facts (name, location, nutrients).</li>
-          <li><strong>Click</strong> the organ you think matches the clue.</li>
-          <li>Each correct pick adds to your <strong>🔥 streak</strong>; a wrong pick lowers it (never below 0).</li>
-          <li>After each answer, tap <strong>Next Question</strong> — you’ll get a new random question from the remaining unidentified organs.</li>
-          <li>Identify <strong>all 10 organs</strong> to complete the level and unlock Level 2.</li>
-        </ol>
+      <div class="level1-guidelines-wrap" id="level1-guidelines-wrap" style="display:none">
+        <button type="button" class="level1-guidelines-toggle" id="level1-guidelines-toggle"
+          aria-expanded="false" aria-controls="level1-guidelines"
+          onclick="toggleLevel1Guidelines()">
+          <span class="level1-guidelines-toggle-label">📋 What to do in Level 1</span>
+          <span class="level1-guidelines-toggle-icon" aria-hidden="true">▼</span>
+        </button>
+        <div class="level1-guidelines level1-guidelines-panel hidden" id="level1-guidelines" aria-label="Level 1 instructions">
+          <ol class="level1-guidelines-list">
+            <li>Read the <strong>symptom clue</strong> above — it points to <strong>one organ only</strong>.</li>
+            <li><strong>Hover</strong> the dots on the body map to open NCERT facts (name, location, nutrients).</li>
+            <li><strong>Click</strong> the organ you think matches the clue.</li>
+            <li>Each correct pick adds to your <strong>🔥 streak</strong>; a wrong pick lowers it (never below 0).</li>
+            <li>After each answer, tap <strong>Next Question</strong> — you’ll get a new random question from the remaining unidentified organs.</li>
+            <li>Reach a <strong>streak of 10</strong> and identify <strong>all 10 organs</strong> before questions run out to unlock Level 2.</li>
+          </ol>
+        </div>
       </div>
     </div>
 
