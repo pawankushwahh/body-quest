@@ -1689,15 +1689,26 @@ function showOrganHoverCard(organId, evt) {
   _hoverCardOrganId = organId;
   const h = organ.hoverInfo || {};
   const funcs = (h.functions || []).map(f => `<li>${f}</li>`).join('');
-  const showL1Select = GS.currentLevel === 1 && (isTouchLikeUI() || isLevel1MobileLayout());
+  const mobileL1 = isLevel1MobileLayout() && GS.currentLevel === 1;
+  const showL1Select = GS.currentLevel === 1 && (mobileL1 || isTouchLikeUI());
   const alreadyDone = GS.level1Identified.includes(organId) && organId !== GS.level1TargetOrgan;
   const awaitingNext = GS.level1AwaitingNext;
   card.style.setProperty('--ohc-color', organ.color);
-  card.innerHTML = `
-    <div class="ohc-header">
+  const closeBtn = mobileL1
+    ? `<div class="ohc-header">
       <h3 class="ohc-name">${organ.icon} ${organ.name}</h3>
       <button type="button" class="ohc-close" onclick="closeL1MobilePopups()" aria-label="Close popup">✕</button>
-    </div>
+    </div>`
+    : `<button type="button" class="ohc-close" onclick="hideOrganHoverCard()" aria-label="Close">✕</button>
+    <h3 class="ohc-name">${organ.icon} ${organ.name}</h3>`;
+  const selectActions = showL1Select ? `
+    <div class="ohc-actions">
+      <button type="button" class="ohc-select-btn${mobileL1 ? ' ohc-select-btn--mobile' : ''}" onclick="submitLevel1OrganAnswer('${organId}')"
+        ${alreadyDone || awaitingNext ? 'disabled' : ''}>${mobileL1 ? 'Select This Organ' : '✓ Select as my answer'}</button>
+      <p class="ohc-actions-hint">${mobileL1 ? 'Tap above to read NCERT facts, then confirm your answer.' : 'Read the facts above, then confirm your choice.'}</p>
+    </div>` : '';
+  card.innerHTML = `
+    ${closeBtn}
     <img class="ohc-img" src="${organImageSrc(organ)}" alt="${organ.name}"/>
     <div class="ohc-section"><strong>What is it?</strong><p>${h.definition || organ.description || ''}</p></div>
     <div class="ohc-section"><strong>Location in body</strong><p>${h.location || ''}</p></div>
@@ -1705,19 +1716,14 @@ function showOrganHoverCard(organId, evt) {
     <div class="ohc-section ohc-nutrient"><strong>Key nutrient needed</strong><p>${h.nutrientDisplay || organ.nutrient || ''}</p></div>
     <div class="ohc-section ohc-fact"><strong>Did You Know?</strong><p>${h.funFact || ''}</p></div>
     <span class="ohc-badge">${h.ncertChapter || ''}</span>
-    ${showL1Select ? `
-    <div class="ohc-actions">
-      <button type="button" class="ohc-select-btn${isLevel1MobileLayout() ? ' ohc-select-btn--mobile' : ''}" onclick="submitLevel1OrganAnswer('${organId}')"
-        ${alreadyDone || awaitingNext ? 'disabled' : ''}>${isLevel1MobileLayout() ? 'Select This Organ' : '✓ Select as my answer'}</button>
-      <p class="ohc-actions-hint">${isLevel1MobileLayout() ? 'Tap above to read NCERT facts, then confirm your answer.' : 'Read the facts above, then confirm your choice.'}</p>
-    </div>` : ''}`;
+    ${selectActions}`;
   card.classList.remove('hidden');
   card.classList.add('visible');
   card.setAttribute('aria-hidden', 'false');
-  if (isLevel1MobileLayout() && GS.currentLevel === 1) {
+  if (mobileL1) {
     $('screen-patient')?.classList.add('l1-organ-sheet-open');
+    syncL1MobileBackdrop();
   }
-  syncL1MobileBackdrop();
   card.onmouseenter = clearHoverHideTimer;
   card.onmouseleave = scheduleHideHoverCard;
   requestAnimationFrame(() => {
@@ -1863,7 +1869,7 @@ function onBodyHotspotClick(organId, evt) {
     showToast('Tap Next Question to continue', 'info');
     return;
   }
-  if (isTouchLikeUI() || isLevel1MobileLayout()) {
+  if (isTouchLikeUI()) {
     onHotspotInfoClick(organId, evt);
     return;
   }
@@ -2620,13 +2626,13 @@ function renderOrganSidebar() {
     </div>`;
       }
       return `
-    <div class="ps-organ-card ps-organ-card--l1 ${done ? 'healed' : 'l1-progress-pending'}"
-         style="border-color:${done ? 'var(--green)' : 'rgba(255,255,255,0.14)'};cursor:default">
-      <div class="ps-organ-icon" style="background:${done ? 'rgba(46,213,115,.15)' : 'rgba(255,255,255,0.06)'};border-color:${done ? 'var(--green)' : 'rgba(255,255,255,0.18)'}">${done ? '✓' : o.icon}</div>
+    <div class="ps-organ-card ps-organ-card--l1 ${done ? 'healed' : ''}"
+         style="border-color:${done ? 'var(--green)' : o.color};cursor:default">
+      <div class="ps-organ-icon" style="background:${done ? 'rgba(46,213,115,.15)' : o.color + '18'};border-color:${done ? 'var(--green)' : o.color}">${done ? '✓' : o.icon}</div>
       <div class="ps-organ-info">
-        ${done ? `<div class="ps-organ-name">${o.name.toUpperCase()}</div>` : ''}
+        <div class="ps-organ-name">${o.name.toUpperCase()}</div>
       </div>
-      <div class="ps-organ-arrow" style="color:${done ? 'var(--green)' : 'transparent'}">${done ? '✓' : ''}</div>
+      <div class="ps-organ-arrow" style="color:${done ? 'var(--green)' : o.color}">${done ? '✓' : ''}</div>
     </div>`;
     }
     return `
