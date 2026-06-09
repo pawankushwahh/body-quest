@@ -47,6 +47,7 @@ const GS = {
 let GAME_DATA = null;
 let _hoverCardOrganId = null;
 let _bodyMapResizeBound = false;
+let _l1MobileMqBound = false;
 let _hotspotLayoutOverrides = null;
 let _bodyMapLayoutObserver = null;
 let _bodyMapLayoutTimer = null;
@@ -55,8 +56,187 @@ function isTouchLikeUI() {
   return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 }
 
+function isLevel1MobileLayout() {
+  return window.matchMedia('(max-width: 768px)').matches;
+}
+
 function useCompactBodyMapLayout() {
-  return isTouchLikeUI() || window.innerWidth <= 600;
+  return isLevel1MobileLayout() || isTouchLikeUI() || window.innerWidth <= 600;
+}
+
+function reparentL1MobileProgress(mobile) {
+  const wrap = $('l1-organ-progress-wrap');
+  const chrome = $('l1-mobile-chrome');
+  const psRight = document.querySelector('.ps-right');
+  const listTitle = $('ps-organ-list-title');
+  if (!wrap || !psRight) return;
+  if (mobile && chrome) {
+    if (wrap.parentElement !== chrome) chrome.appendChild(wrap);
+  } else if (listTitle && wrap.parentElement !== psRight) {
+    psRight.insertBefore(wrap, listTitle.nextSibling);
+  }
+}
+
+function reparentL1MobileQuestionAbove(mobile) {
+  const stack = $('l1-mobile-question-above');
+  const psLeft = document.querySelector('.ps-left');
+  const patientCard = psLeft?.querySelector('.ps-patient-card');
+  const challenge = $('level1-challenge');
+  const header = $('l1-mobile-left-header');
+  const guidelines = $('level1-guidelines-wrap');
+  if (!stack || !psLeft || !patientCard || !challenge) return;
+  if (mobile) {
+    if (patientCard.parentElement !== stack) stack.appendChild(patientCard);
+    if (challenge.parentElement !== stack) stack.appendChild(challenge);
+  } else {
+    if (patientCard.parentElement !== psLeft) {
+      psLeft.insertBefore(patientCard, header?.nextSibling || psLeft.firstChild);
+    }
+    if (challenge.parentElement !== psLeft) {
+      psLeft.insertBefore(challenge, guidelines || null);
+    }
+  }
+}
+
+function scrollL1MobileQuestionIntoView(focusFeedback) {
+  const stack = $('l1-mobile-question-above');
+  if (!stack) return;
+  if (focusFeedback) {
+    const fb = $('level1-answer-feedback');
+    const btn = $('level1-next-btn');
+    requestAnimationFrame(() => {
+      fb?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      btn?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+    return;
+  }
+  stack.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function syncL1MobileNavActive(panel) {
+  document.querySelectorAll('.l1-mobile-nav-btn').forEach(btn => {
+    btn.classList.toggle('l1-mobile-nav-btn--active', panel && btn.dataset.l1Panel === panel);
+  });
+}
+
+function closeL1MobilePanels() {
+  const screen = $('screen-patient');
+  if (!screen?.classList.contains('level-1-mobile')) return;
+  screen.classList.remove('l1-mobile-show-clue', 'l1-mobile-show-progress', 'l1-mobile-show-help');
+  syncL1MobileNavActive(null);
+}
+
+function syncL1MobileSheetHeaders() {
+  const screen = $('screen-patient');
+  const title = $('l1-mobile-left-title');
+  if (!screen?.classList.contains('level-1-mobile') || !title) return;
+  if (screen.classList.contains('l1-mobile-show-help')) title.textContent = 'Help';
+  else if (screen.classList.contains('l1-mobile-show-clue')) title.textContent = 'Symptom clue';
+}
+
+function syncL1MobileBackdrop() {
+  const screen = $('screen-patient');
+  const backdrop = $('l1-mobile-backdrop');
+  if (!backdrop) return;
+  const mobile = screen?.classList.contains('level-1-mobile');
+  const card = $('organ-hover-card');
+  const organOpen = card && !card.classList.contains('hidden');
+  const sheetOpen = mobile && (
+    screen.classList.contains('l1-mobile-show-clue')
+    || screen.classList.contains('l1-mobile-show-progress')
+    || screen.classList.contains('l1-mobile-show-help')
+  );
+  const open = mobile && (sheetOpen || organOpen);
+  backdrop.classList.toggle('hidden', !open);
+  backdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
+}
+
+/** Close any open Level 1 mobile popup (sheet or organ info) — backdrop and ✕ use this. */
+function closeL1MobilePopups() {
+  hideOrganHoverCard();
+  closeL1MobilePanels();
+  syncL1MobileBackdrop();
+}
+
+/** Open a bottom sheet without toggle-off behavior (used after answer feedback). */
+function openL1MobilePanel(panel) {
+  const screen = $('screen-patient');
+  if (!screen?.classList.contains('level-1-mobile') || !panel) return;
+  if (panel === 'clue') {
+    scrollL1MobileQuestionIntoView(GS.level1AwaitingNext);
+    return;
+  }
+  screen.classList.remove('l1-mobile-show-clue', 'l1-mobile-show-progress', 'l1-mobile-show-help');
+  screen.classList.add(`l1-mobile-show-${panel}`);
+  syncL1MobileNavActive(panel);
+  if (panel === 'help') {
+    const guidelines = $('level1-guidelines');
+    const toggle = $('level1-guidelines-toggle');
+    if (guidelines) {
+      guidelines.classList.remove('hidden');
+      guidelines.classList.add('is-open');
+    }
+    if (toggle) {
+      toggle.classList.add('is-open');
+      toggle.setAttribute('aria-expanded', 'true');
+    }
+  } else if (panel !== 'clue') {
+    collapseLevel1Guidelines();
+  }
+  syncL1MobileSheetHeaders();
+  syncL1MobileBackdrop();
+}
+
+function setL1MobilePanel(panel) {
+  const screen = $('screen-patient');
+  if (!screen?.classList.contains('level-1-mobile')) return;
+  if (panel === 'clue') {
+    closeL1MobilePanels();
+    scrollL1MobileQuestionIntoView(GS.level1AwaitingNext);
+    syncL1MobileNavActive(null);
+    syncL1MobileBackdrop();
+    return;
+  }
+  const wasOpen = panel && screen.classList.contains(`l1-mobile-show-${panel}`);
+  screen.classList.remove('l1-mobile-show-clue', 'l1-mobile-show-progress', 'l1-mobile-show-help');
+  if (panel && !wasOpen) screen.classList.add(`l1-mobile-show-${panel}`);
+  syncL1MobileNavActive(panel && !wasOpen ? panel : null);
+  if (panel === 'help' && !wasOpen) {
+    const guidelines = $('level1-guidelines');
+    const toggle = $('level1-guidelines-toggle');
+    if (guidelines) {
+      guidelines.classList.remove('hidden');
+      guidelines.classList.add('is-open');
+    }
+    if (toggle) {
+      toggle.classList.add('is-open');
+      toggle.setAttribute('aria-expanded', 'true');
+    }
+  } else if (!wasOpen) {
+    collapseLevel1Guidelines();
+  }
+  syncL1MobileSheetHeaders();
+  syncL1MobileBackdrop();
+}
+
+function syncLevel1MobileUI(isL1) {
+  const screen = $('screen-patient');
+  const nav = $('l1-mobile-nav');
+  const chrome = $('l1-mobile-chrome');
+  const mobile = isL1 && isLevel1MobileLayout();
+  if (screen) screen.classList.toggle('level-1-mobile', mobile);
+  if (nav) nav.classList.toggle('hidden', !mobile);
+  if (chrome) chrome.classList.toggle('hidden', !mobile);
+  reparentL1MobileProgress(mobile);
+  reparentL1MobileQuestionAbove(mobile);
+  if (mobile) {
+    syncLevel1MobileClueStrip();
+    syncLevel1MobileStats();
+  } else {
+    screen?.classList.remove(
+      'l1-mobile-show-clue', 'l1-mobile-show-progress', 'l1-mobile-show-help', 'l1-organ-sheet-open'
+    );
+  }
 }
 /** Last `/api/levels/:userId` payload — used for Play Again / banked scores */
 let USER_LEVELS_CACHE = [];
@@ -727,10 +907,13 @@ function syncLevel1PatientUI(isL1) {
   }
   const l1Hint = document.querySelector('.level1-challenge-hint');
   if (l1Hint && isL1) {
-    l1Hint.textContent = isTouchLikeUI()
-      ? 'Tap ℹ to open the info card · tap ✓ to select that organ as your answer'
-      : 'Hover hotspots to learn · click the matching organ';
+    l1Hint.textContent = isLevel1MobileLayout()
+      ? 'Tap ℹ on an organ for facts · tap ✓ to answer'
+      : isTouchLikeUI()
+        ? 'Tap ℹ to open the info card · tap ✓ to select that organ as your answer'
+        : 'Hover hotspots to learn · click the matching organ';
   }
+  syncLevel1MobileUI(isL1);
 }
 
 function initLevel1() {
@@ -753,8 +936,13 @@ function initLevel1() {
         const hoverCard = $('organ-hover-card');
         if (hoverCard?.classList.contains('visible')) positionHoverCard(hoverCard, null);
         if (GS.screen === 'patient') {
-          renderBodyMap();
-          if (GS.currentLevel === 1) syncLevel1PatientUI(true);
+          if (GS.currentLevel === 1) {
+            syncLevel1PatientUI(true);
+            renderBodyMap();
+            renderOrganSidebar();
+          } else {
+            renderBodyMap();
+          }
         }
       }, 150);
     });
@@ -764,6 +952,16 @@ function initLevel1() {
       if (GS.screen === 'patient') scheduleBodyMapLayout();
     });
   }
+  if (!_l1MobileMqBound) {
+    _l1MobileMqBound = true;
+    window.matchMedia('(max-width: 768px)').addEventListener('change', () => {
+      if (GS.currentLevel === 1 && GS.screen === 'patient') {
+        syncLevel1PatientUI(true);
+        renderBodyMap();
+        renderOrganSidebar();
+      }
+    });
+  }
   const organTotal = GAME_DATA?.organs?.length || 10;
   if (GS.level1Identified.length >= organTotal) {
     completeLevel1();
@@ -771,6 +969,16 @@ function initLevel1() {
     const hasActiveTarget = GS.level1TargetOrgan
       && !GS.level1Identified.includes(GS.level1TargetOrgan);
     pickNextLevel1Target(!hasActiveTarget);
+  }
+}
+
+function syncLevel1MobileStats() {
+  if (!isLevel1MobileLayout()) return;
+  const streakEl = $('l1-mobile-streak-val');
+  if (streakEl) streakEl.textContent = GS.level1Streak;
+  const identifiedEl = $('l1-mobile-identified-val');
+  if (identifiedEl && GAME_DATA?.organs) {
+    identifiedEl.textContent = `${GS.level1Identified.length} / ${GAME_DATA.organs.length}`;
   }
 }
 
@@ -784,6 +992,7 @@ function syncLevel1StreakUI() {
   if (bar) bar.setAttribute('aria-label', `Current streak: ${streak}`);
   const bigBar = $('level1-big-streak');
   if (bigBar) bigBar.setAttribute('aria-label', `Current streak: ${streak}`);
+  syncLevel1MobileStats();
 }
 
 function getLevel1OrganRecord(organId) {
@@ -945,18 +1154,30 @@ function toggleLevel1Guidelines() {
 function syncLevel1QuestionsRemainingUI() {
   const remaining = getLevel1QuestionsRemaining();
   const el = $('level1-questions-remaining');
+  const badge = $('l1-mobile-questions-badge');
+  const text = `${remaining} left`;
   if (el) el.textContent = `${remaining} questions remaining`;
+  if (badge) badge.textContent = text;
+}
+
+function syncLevel1MobileClueStrip() {
+  const preview = $('l1-mobile-clue-preview');
+  const symptomEl = $('level1-symptom-text');
+  if (preview && symptomEl) preview.textContent = symptomEl.textContent || GS.level1LastSymptomText || '';
+  syncLevel1QuestionsRemainingUI();
 }
 
 function updateLevel1ChallengeUI(symptomText) {
   const el = $('level1-symptom-text');
   if (el) el.textContent = symptomText;
   syncLevel1QuestionsRemainingUI();
+  syncLevel1MobileClueStrip();
 }
 
 function hideLevel1AnswerUI() {
   const fb = $('level1-answer-feedback');
   const btn = $('level1-next-btn');
+  const screen = $('screen-patient');
   if (fb) {
     fb.className = 'level1-answer-feedback';
     fb.innerHTML = '';
@@ -965,6 +1186,11 @@ function hideLevel1AnswerUI() {
   if (btn) {
     btn.style.display = 'none';
     btn.classList.remove('level1-panel-collapsed');
+  }
+  if (screen?.classList.contains('level-1-mobile')) {
+    screen.classList.remove('l1-mobile-awaiting-next');
+    closeL1MobilePanels();
+    syncL1MobileBackdrop();
   }
 }
 
@@ -989,9 +1215,16 @@ function showLevel1AnswerFeedback(correct, pickedOrganId) {
     btn.textContent = 'Next Question →';
     btn.classList.remove('level1-panel-collapsed');
   }
+  if (isLevel1MobileLayout()) {
+    const screen = $('screen-patient');
+    if (screen) screen.classList.add('l1-mobile-awaiting-next');
+    scrollL1MobileQuestionIntoView(true);
+  }
   syncLevel1QuestionsRemainingUI();
+  syncLevel1StreakUI();
   renderBodyMap();
   renderOrganSidebar();
+  scheduleBodyMapLayout();
 }
 
 function onLevel1NextQuestion() {
@@ -1031,12 +1264,17 @@ function getRawOrganHotspot(organId) {
     const bendX = compact
       ? (pos.mobileBendX != null ? pos.mobileBendX : sideCfg.mobileBendX)
       : (pos.bendX != null ? pos.bendX : sideCfg.bendX);
+    const side = pos.side || 'right';
+    let iconLeft = compact ? sideCfg.mobileIconLeft : sideCfg.iconLeft;
+    if (isLevel1MobileLayout()) {
+      iconLeft = side === 'left' ? Math.min(iconLeft + 4, 24) : Math.max(iconLeft - 4, 76);
+    }
     return {
-      side: pos.side || 'right',
+      side,
       iconTop: compact && ORGAN_HOTSPOT_MOBILE_TOP[organId] != null
         ? ORGAN_HOTSPOT_MOBILE_TOP[organId]
         : pos.iconTop,
-      iconLeft: compact ? sideCfg.mobileIconLeft : sideCfg.iconLeft,
+      iconLeft,
       anchorTop: pos.anchorTop,
       anchorLeft: pos.anchorLeft,
       bendX
@@ -1077,6 +1315,12 @@ function measureHotspotNodeSize(map) {
   const touch = isTouchLikeUI();
   let circle = compact ? 56 : 68;
   if (l1 && !compact) circle = 76;
+  if (l1 && isLevel1MobileLayout()) {
+    const headRow = 44;
+    const actionRow = 48;
+    const stackGap = 6;
+    return { height: headRow + stackGap + actionRow, width: 112 };
+  }
   if (l1 && compact) circle = touch ? 56 : 62;
   const actionRow = touch && l1 ? 26 : 0;
   const stackGap = touch && l1 ? 3 : 0;
@@ -1128,6 +1372,60 @@ function distributeVerticalCenters(desiredYs, minDist, minY, maxY, nodeH) {
   return result;
 }
 
+/** Fixed safe margin between yellow clue card and organ groups (px). */
+const L1_MOBILE_CLUE_GAP = 16;
+
+/** Pixels from #body-map top where organ wrap tops may begin (below clue card + gap). */
+function getL1MobileClueGuardTopPx(map) {
+  const challenge = $('level1-challenge');
+  if (!challenge || !map) return L1_MOBILE_CLUE_GAP;
+  const mapTop = map.getBoundingClientRect().top;
+  return challenge.getBoundingClientRect().bottom + L1_MOBILE_CLUE_GAP - mapTop;
+}
+
+/** How far the organ wrap extends above its anchor center (transform + half height). */
+function getL1MobileWrapRisePx(scaledNodeH, fitScale) {
+  const shiftPx = parseFloat(getComputedStyle($('body-map') || document.body)
+    .getPropertyValue('--l1-mobile-wrap-shift')) || 27;
+  return scaledNodeH / 2 + shiftPx * fitScale;
+}
+
+/** Min organ-center Y (px from map top) keeping full wrap below clue guard line. */
+function getL1MobileClueGuardCenterY(map, scaledNodeH, fitScale) {
+  if (!map) return scaledNodeH / 2 + 4;
+  const guardTop = getL1MobileClueGuardTopPx(map);
+  const rise = getL1MobileWrapRisePx(scaledNodeH, fitScale);
+  return Math.max(scaledNodeH / 2 + 4, guardTop + rise);
+}
+
+/** After layout, push all organ groups down if any still overlap the clue card. */
+function enforceL1MobileClueGuard(map) {
+  if (!isLevel1MobileLayout() || GS.currentLevel !== 1 || !map) return false;
+  const challenge = $('level1-challenge');
+  if (!challenge) return false;
+  const clueLine = challenge.getBoundingClientRect().bottom + L1_MOBILE_CLUE_GAP;
+  const wraps = map.querySelectorAll('.body-hotspot-wrap--mobile');
+  let pushPx = 0;
+  wraps.forEach(wrap => {
+    const overlap = clueLine - wrap.getBoundingClientRect().top;
+    if (overlap > pushPx) pushPx = overlap;
+  });
+  if (pushPx <= 0.5) return false;
+  const mapH = map.clientHeight;
+  if (mapH < 48) return false;
+  const pushPct = (pushPx / mapH) * 100;
+  GAME_DATA.organs.forEach(o => {
+    const raw = getRawOrganHotspot(o.id);
+    const prev = _hotspotLayoutOverrides?.[o.id]?.iconTop ?? raw.iconTop;
+    if (!_hotspotLayoutOverrides) _hotspotLayoutOverrides = {};
+    _hotspotLayoutOverrides[o.id] = {
+      ...(_hotspotLayoutOverrides[o.id] || {}),
+      iconTop: prev + pushPct
+    };
+  });
+  return true;
+}
+
 function computeHotspotLayoutOverrides() {
   const map = $('body-map');
   if (!map || !GAME_DATA?.organs?.length) return null;
@@ -1137,9 +1435,15 @@ function computeHotspotLayoutOverrides() {
   if (mapH < 48 || mapW < 48) return null;
 
   const { height: rawNodeH } = measureHotspotNodeSize(map);
-  const safeGap = Math.max(4, Math.min(8, mapH * 0.012));
+  const mobileL1 = isLevel1MobileLayout() && GS.currentLevel === 1;
+  const safeGap = mobileL1
+    ? Math.max(8, Math.min(12, mapH * 0.018))
+    : Math.max(4, Math.min(8, mapH * 0.012));
   const rawPadY = rawNodeH / 2 + 4;
-  const rawMinY = rawPadY;
+  let rawMinY = rawPadY;
+  if (mobileL1) {
+    rawMinY = Math.max(rawPadY, getL1MobileClueGuardCenterY(map, rawNodeH, 1));
+  }
   const rawMaxY = mapH - rawPadY;
   const rawAvailSpan = rawMaxY - rawMinY;
   const rawMinDist = rawNodeH + safeGap;
@@ -1158,7 +1462,10 @@ function computeHotspotLayoutOverrides() {
   const nodeH = rawNodeH * fitScale;
   const minDist = nodeH + safeGap;
   const padY = nodeH / 2 + 4;
-  const minY = padY;
+  let minY = padY;
+  if (mobileL1) {
+    minY = Math.max(padY, getL1MobileClueGuardCenterY(map, nodeH, fitScale));
+  }
   const maxY = mapH - padY;
 
   const overrides = {};
@@ -1184,7 +1491,8 @@ function computeHotspotLayoutOverrides() {
 }
 
 function getHotspotPositionElement(map, organId) {
-  const inner = map.querySelector(`.body-hotspot[data-organ-id="${organId}"]`);
+  const inner = map.querySelector(`.hotspot-organ-head[data-organ-id="${organId}"]`)
+    || map.querySelector(`.body-hotspot[data-organ-id="${organId}"]`);
   if (inner?.closest('.body-hotspot-wrap')) return inner.closest('.body-hotspot-wrap');
   return map.querySelector(`button.body-hotspot[data-organ-id="${organId}"]`);
 }
@@ -1208,10 +1516,17 @@ function applyHotspotLayoutToDOM() {
 function scheduleBodyMapLayout() {
   clearTimeout(_bodyMapLayoutTimer);
   _bodyMapLayoutTimer = setTimeout(() => {
-    if (!$('body-map') || !$('screen-patient')?.classList.contains('active')) return;
+    const map = $('body-map');
+    if (!map || !$('screen-patient')?.classList.contains('active')) return;
     const overrides = computeHotspotLayoutOverrides();
     _hotspotLayoutOverrides = overrides || {};
     applyHotspotLayoutToDOM();
+    if (isLevel1MobileLayout() && GS.currentLevel === 1) {
+      for (let i = 0; i < 5; i++) {
+        if (!enforceL1MobileClueGuard(map)) break;
+        applyHotspotLayoutToDOM();
+      }
+    }
   }, 40);
 }
 
@@ -1221,17 +1536,59 @@ function initBodyMapLayoutObserver() {
   if (!wrap || typeof ResizeObserver === 'undefined') return;
   _bodyMapLayoutObserver = new ResizeObserver(() => scheduleBodyMapLayout());
   _bodyMapLayoutObserver.observe(wrap);
+  const questionStack = $('l1-mobile-question-above');
+  const challenge = $('level1-challenge');
+  if (questionStack) _bodyMapLayoutObserver.observe(questionStack);
+  if (challenge) _bodyMapLayoutObserver.observe(challenge);
 }
 
+/** Shorten connector polylines without moving hotspots or anchors (viewBox 0–100). */
 function buildOrganConnectorPoints(pos) {
-  const { iconLeft, iconTop, anchorLeft, anchorTop, bendX } = pos;
-  return `${iconLeft},${iconTop} ${bendX},${iconTop} ${bendX},${anchorTop} ${anchorLeft},${anchorTop}`;
+  const { iconLeft, iconTop, anchorLeft, anchorTop, bendX, side } = pos;
+  const inset = 3.6;
+  const bendPull = 0.5;
+  const startX = side === 'left' ? iconLeft + inset : iconLeft - inset;
+  const pulledBendX = bendX + (anchorLeft - bendX) * bendPull;
+  const elbowX = side === 'left'
+    ? Math.max(startX + 1.5, Math.min(pulledBendX, anchorLeft - 1))
+    : Math.min(startX - 1.5, Math.max(pulledBendX, anchorLeft + 1));
+  return `${startX},${iconTop} ${elbowX},${iconTop} ${elbowX},${anchorTop} ${anchorLeft},${anchorTop}`;
 }
 
 function buildBodyHotspotButton(o, pos, identified, isTarget, displayLabel, touchUI) {
   const borderColor = identified ? 'var(--green)' : o.color;
-  const classes = `body-hotspot ${identified ? 'identified' : ''} ${isTarget ? 'l1-target' : ''}${touchUI ? ' body-hotspot--readonly' : ''}`;
+  const mobileL1 = GS.currentLevel === 1 && isLevel1MobileLayout();
+  const classes = `body-hotspot ${identified ? 'identified' : ''} ${isTarget ? 'l1-target' : ''}${touchUI && !mobileL1 ? ' body-hotspot--readonly' : ''}`;
   const labelHtml = `<span class="hotspot-label">${displayLabel}</span>`;
+
+  if (mobileL1) {
+    const alreadyDone = GS.level1Identified.includes(o.id) && o.id !== GS.level1TargetOrgan;
+    const awaitingNext = GS.level1AwaitingNext;
+    const selectDisabled = alreadyDone || awaitingNext;
+    const infoBtn = `<button type="button" class="hotspot-side-btn hotspot-side-btn--info hotspot-side-btn--mobile"
+      aria-label="Info about ${o.name}"
+      onclick="onHotspotInfoClick('${o.id}', event)">
+      <span class="hotspot-btn-glyph" aria-hidden="true">ℹ</span>
+      <span class="hotspot-btn-label">Info</span></button>`;
+    const selectBtn = `<button type="button" class="hotspot-side-btn hotspot-side-btn--select hotspot-side-btn--mobile"
+      aria-label="Select ${o.name} as your answer"
+      onclick="submitLevel1OrganAnswer('${o.id}')"
+      ${selectDisabled ? 'disabled' : ''}>
+      <span class="hotspot-btn-glyph" aria-hidden="true">✓</span>
+      <span class="hotspot-btn-label">Select</span></button>`;
+    const organHead = `<div class="${classes} body-hotspot--readonly hotspot-organ-head"
+      data-organ-id="${o.id}" data-side="${pos.side}"
+      style="border-color:${borderColor};--organ-color:${o.color}">
+      <span class="hotspot-organ-icon" aria-hidden="true">${identified ? '✓' : (o.icon || '●')}</span>
+      <span class="hotspot-name-mobile">${o.name}</span>
+    </div>`;
+    return `<div class="body-hotspot-wrap body-hotspot-wrap--stack body-hotspot-wrap--mobile" data-side="${pos.side}"
+      style="top:${pos.iconTop}%;left:${pos.iconLeft}%">
+      ${organHead}
+      <div class="hotspot-action-row hotspot-action-row--mobile">${infoBtn}${selectBtn}</div>
+    </div>`;
+  }
+
   const organBadge = `<div class="${classes}"
       data-organ-id="${o.id}" data-side="${pos.side}"
       style="border-color:${borderColor};--organ-color:${o.color}">${labelHtml}</div>`;
@@ -1287,7 +1644,8 @@ function renderBodyMap() {
       fill="${fill}" data-organ-id="${o.id}"/>`;
   }).join('');
 
-  const touchUI = isTouchLikeUI();
+  const mobileL1 = GS.currentLevel === 1 && isLevel1MobileLayout();
+  const touchUI = isTouchLikeUI() && !mobileL1;
 
   const buttons = organs.map(o => {
     const pos = resolveOrganHotspot(o.id);
@@ -1331,13 +1689,15 @@ function showOrganHoverCard(organId, evt) {
   _hoverCardOrganId = organId;
   const h = organ.hoverInfo || {};
   const funcs = (h.functions || []).map(f => `<li>${f}</li>`).join('');
-  const showL1Select = GS.currentLevel === 1 && isTouchLikeUI();
+  const showL1Select = GS.currentLevel === 1 && (isTouchLikeUI() || isLevel1MobileLayout());
   const alreadyDone = GS.level1Identified.includes(organId) && organId !== GS.level1TargetOrgan;
   const awaitingNext = GS.level1AwaitingNext;
   card.style.setProperty('--ohc-color', organ.color);
   card.innerHTML = `
-    <button type="button" class="ohc-close" onclick="hideOrganHoverCard()" aria-label="Close">✕</button>
-    <h3 class="ohc-name">${organ.icon} ${organ.name}</h3>
+    <div class="ohc-header">
+      <h3 class="ohc-name">${organ.icon} ${organ.name}</h3>
+      <button type="button" class="ohc-close" onclick="closeL1MobilePopups()" aria-label="Close popup">✕</button>
+    </div>
     <img class="ohc-img" src="${organImageSrc(organ)}" alt="${organ.name}"/>
     <div class="ohc-section"><strong>What is it?</strong><p>${h.definition || organ.description || ''}</p></div>
     <div class="ohc-section"><strong>Location in body</strong><p>${h.location || ''}</p></div>
@@ -1347,13 +1707,17 @@ function showOrganHoverCard(organId, evt) {
     <span class="ohc-badge">${h.ncertChapter || ''}</span>
     ${showL1Select ? `
     <div class="ohc-actions">
-      <button type="button" class="ohc-select-btn" onclick="submitLevel1OrganAnswer('${organId}')"
-        ${alreadyDone || awaitingNext ? 'disabled' : ''}>✓ Select as my answer</button>
-      <p class="ohc-actions-hint">Read the facts above, then confirm your choice.</p>
+      <button type="button" class="ohc-select-btn${isLevel1MobileLayout() ? ' ohc-select-btn--mobile' : ''}" onclick="submitLevel1OrganAnswer('${organId}')"
+        ${alreadyDone || awaitingNext ? 'disabled' : ''}>${isLevel1MobileLayout() ? 'Select This Organ' : '✓ Select as my answer'}</button>
+      <p class="ohc-actions-hint">${isLevel1MobileLayout() ? 'Tap above to read NCERT facts, then confirm your answer.' : 'Read the facts above, then confirm your choice.'}</p>
     </div>` : ''}`;
   card.classList.remove('hidden');
   card.classList.add('visible');
   card.setAttribute('aria-hidden', 'false');
+  if (isLevel1MobileLayout() && GS.currentLevel === 1) {
+    $('screen-patient')?.classList.add('l1-organ-sheet-open');
+  }
+  syncL1MobileBackdrop();
   card.onmouseenter = clearHoverHideTimer;
   card.onmouseleave = scheduleHideHoverCard;
   requestAnimationFrame(() => {
@@ -1381,6 +1745,13 @@ function positionHoverCard(card, evt) {
   card.style.maxHeight = `${maxH}px`;
   card.style.right = '';
   card.style.bottom = '';
+
+  if (isLevel1MobileLayout() && GS.currentLevel === 1) {
+    card.style.left = '';
+    card.style.top = '';
+    card.style.maxWidth = '';
+    return;
+  }
 
   if (isTouchLikeUI()) {
     card.style.left = `${vp.offsetLeft + pad}px`;
@@ -1433,12 +1804,22 @@ function hideOrganHoverCard() {
   card.classList.add('hidden');
   card.setAttribute('aria-hidden', 'true');
   _hoverCardOrganId = null;
+  $('screen-patient')?.classList.remove('l1-organ-sheet-open');
+  syncL1MobileBackdrop();
 }
 
 document.addEventListener('click', e => {
   const card = $('organ-hover-card');
-  if (card && !card.classList.contains('hidden') && !card.contains(e.target)
-    && !e.target.closest('.body-hotspot') && !e.target.closest('.hotspot-side-btn')) {
+  if (!card || card.classList.contains('hidden')) return;
+  if (card.contains(e.target) || e.target.closest('.hotspot-side-btn')) return;
+  if (e.target.closest('.l1-mobile-sheet-close') || e.target.id === 'l1-mobile-backdrop') return;
+  if (isLevel1MobileLayout() && GS.currentLevel === 1) {
+    if (!e.target.closest('.body-hotspot') && !e.target.closest('.body-hotspot-wrap')) {
+      closeL1MobilePopups();
+    }
+    return;
+  }
+  if (!e.target.closest('.body-hotspot') && !e.target.closest('.hotspot-side-btn')) {
     hideOrganHoverCard();
   }
 });
@@ -1482,7 +1863,7 @@ function onBodyHotspotClick(organId, evt) {
     showToast('Tap Next Question to continue', 'info');
     return;
   }
-  if (isTouchLikeUI()) {
+  if (isTouchLikeUI() || isLevel1MobileLayout()) {
     onHotspotInfoClick(organId, evt);
     return;
   }
@@ -2230,14 +2611,22 @@ function renderOrganSidebar() {
       ? (identified ? '✓ Found' : '')
       : (healed ? '✓ Healed' : '');
     if (isL1) {
+      if (isLevel1MobileLayout()) {
+        const stateClass = identified ? 'l1-progress-organ--found' : 'l1-progress-organ--pending';
+        return `
+    <div class="l1-progress-organ ${stateClass}"${identified ? ` title="${o.name}"` : ''}>
+      <span class="l1-progress-organ-icon">${identified ? '✓' : o.icon}</span>
+      ${identified ? `<span class="l1-progress-organ-name">${o.name}</span>` : ''}
+    </div>`;
+      }
       return `
-    <div class="ps-organ-card ps-organ-card--l1 ${done ? 'healed' : ''}"
-         style="border-color:${done ? 'var(--green)' : o.color};cursor:default">
-      <div class="ps-organ-icon" style="background:${done ? 'rgba(46,213,115,.15)' : o.color+'18'};border-color:${done ? 'var(--green)' : o.color}">${done ? '✓' : o.icon}</div>
+    <div class="ps-organ-card ps-organ-card--l1 ${done ? 'healed' : 'l1-progress-pending'}"
+         style="border-color:${done ? 'var(--green)' : 'rgba(255,255,255,0.14)'};cursor:default">
+      <div class="ps-organ-icon" style="background:${done ? 'rgba(46,213,115,.15)' : 'rgba(255,255,255,0.06)'};border-color:${done ? 'var(--green)' : 'rgba(255,255,255,0.18)'}">${done ? '✓' : o.icon}</div>
       <div class="ps-organ-info">
-        <div class="ps-organ-name">${o.name.toUpperCase()}</div>
+        ${done ? `<div class="ps-organ-name">${o.name.toUpperCase()}</div>` : ''}
       </div>
-      <div class="ps-organ-arrow" style="color:${done ? 'var(--green)' : o.color}">${done ? '✓' : ''}</div>
+      <div class="ps-organ-arrow" style="color:${done ? 'var(--green)' : 'transparent'}">${done ? '✓' : ''}</div>
     </div>`;
     }
     return `
@@ -2261,6 +2650,9 @@ function renderOrganSidebar() {
   if (cc) {
     const n = isL1 ? GS.level1Identified.length : GS.organsHealed.length;
     cc.textContent = `${n} / ${GAME_DATA.organs.length}`;
+  }
+  if (isL1 && isLevel1MobileLayout()) {
+    syncLevel1MobileStats();
   }
 }
 
