@@ -868,6 +868,19 @@ function pickRandomLevel1Question() {
   return available[Math.floor(Math.random() * available.length)];
 }
 
+function restoreLevel1LeftPanel() {
+  const left = document.querySelector('#screen-patient .ps-left');
+  const panel = $('level1-guidelines');
+  const wrap = $('level1-guidelines-wrap');
+  if (left) {
+    left.scrollTop = 0;
+    left.style.minHeight = '';
+    left.style.height = '';
+  }
+  if (panel) panel.scrollTop = 0;
+  if (wrap) wrap.style.minHeight = '';
+}
+
 function collapseLevel1Guidelines() {
   const panel = $('level1-guidelines');
   const btn = $('level1-guidelines-toggle');
@@ -875,12 +888,14 @@ function collapseLevel1Guidelines() {
   if (panel) {
     panel.classList.add('hidden');
     panel.classList.remove('is-open');
+    panel.scrollTop = 0;
   }
   if (btn) {
     btn.setAttribute('aria-expanded', 'false');
     btn.classList.remove('is-open');
   }
   if (wrap) wrap.classList.remove('is-open');
+  restoreLevel1LeftPanel();
 }
 
 function toggleLevel1Guidelines() {
@@ -888,17 +903,13 @@ function toggleLevel1Guidelines() {
   const btn = $('level1-guidelines-toggle');
   const wrap = $('level1-guidelines-wrap');
   if (!panel || !btn) return;
-  const open = panel.classList.contains('hidden');
-  panel.classList.toggle('hidden', !open);
-  panel.classList.toggle('is-open', open);
-  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  btn.classList.toggle('is-open', open);
-  if (wrap) wrap.classList.toggle('is-open', open);
-  if (open) {
-    requestAnimationFrame(() => {
-      wrap?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    });
-  }
+  const willOpen = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !willOpen);
+  panel.classList.toggle('is-open', willOpen);
+  btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  btn.classList.toggle('is-open', willOpen);
+  if (wrap) wrap.classList.toggle('is-open', willOpen);
+  restoreLevel1LeftPanel();
 }
 
 function syncLevel1QuestionsRemainingUI() {
@@ -938,6 +949,7 @@ function hideLevel1AnswerUI() {
     btn.textContent = 'Next Question →';
     btn.onclick = () => onLevel1NextQuestion();
   }
+  restoreLevel1LeftPanel();
 }
 
 function showLevel1AnswerFeedback(correct, pickedOrganId) {
@@ -1286,6 +1298,7 @@ document.addEventListener('click', e => {
 
 function pickNextLevel1Target() {
   hideLevel1AnswerUI();
+  collapseLevel1Guidelines();
   GS.level1AwaitingNext = false;
   GS.level1LastAnswerCorrect = false;
 
