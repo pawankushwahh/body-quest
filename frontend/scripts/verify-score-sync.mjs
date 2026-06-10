@@ -4,7 +4,7 @@
  */
 
 const LEVEL_END_SCREENS = new Set([
-  'level1-complete', 'level2-complete', 'level3-complete', 'complete'
+  'level1-complete', 'level1-gameover', 'level2-complete', 'level3-complete', 'complete'
 ]);
 
 function getCommittedLevelsScore(gs) {
