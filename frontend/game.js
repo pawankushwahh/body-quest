@@ -711,18 +711,129 @@ function startLevelAfterComplete(levelId) {
 }
 
 const LEVEL_CARD_UI = {
-  1: { icon: '🟢', cardClass: 'level-card--1', hint: 'Match symptoms to organs on the body map' },
-  2: { icon: '🟡', cardClass: 'level-card--2', hint: '5-step diagnosis · 10 organs in sequence' },
-  3: { icon: '🔴', cardClass: 'level-card--3', hint: 'Mixed scenarios · harder NCERT questions' }
+  1: {
+    icon: '🟢',
+    cardClass: 'level-card--1',
+    hint: 'Match symptoms to organs on the body map',
+    visual: 'images/level-cards/level-1-card.png',
+    visualFile: 'level-1-card.png',
+    visualAlt: 'Level 1 — organ identification artwork',
+    tag: 'Body Map'
+  },
+  2: {
+    icon: '🟡',
+    cardClass: 'level-card--2',
+    hint: '5-step diagnosis · 10 organs in sequence',
+    visual: 'images/level-cards/level-2-card.png',
+    visualFile: 'level-2-card.png',
+    visualAlt: 'Level 2 — step-by-step diagnosis artwork',
+    tag: 'Diagnosis'
+  },
+  3: {
+    icon: '🔴',
+    cardClass: 'level-card--3',
+    hint: 'Mixed scenarios · harder NCERT questions',
+    visual: 'images/level-cards/level-3-card.png',
+    visualFile: 'level-3-card.png',
+    visualAlt: 'Level 3 — critical care scenarios artwork',
+    tag: 'Critical Care'
+  }
 };
 
-function formatLevelScoreLabel(lv) {
-  if (lv.quiz_score == null || lv.quiz_score === '') return '';
+function formatLevelReward(lv) {
+  if (lv.quiz_score == null || lv.quiz_score === '') return null;
   const n = Number(lv.quiz_score);
-  if (!Number.isFinite(n)) return '';
-  if (lv.id === 1) return ` · Streak ${n}`;
-  if (n <= 100) return ` · ${n}% accuracy`;
-  return ` · ${n.toLocaleString()} pts`;
+  if (!Number.isFinite(n)) return null;
+  if (lv.id === 1) return { label: 'Best Streak', value: String(n), icon: '🔥' };
+  if (n <= 100) return { label: 'Accuracy', value: `${n}%`, icon: '🎯' };
+  return { label: 'High Score', value: n.toLocaleString(), icon: '⭐' };
+}
+
+function renderLevelInfoBadges(lv, { completed }) {
+  if (!completed) return '';
+  const reward = formatLevelReward(lv);
+  let scoreChip = '';
+  if (reward) {
+    const display = lv.id === 1
+      ? `Streak ${reward.value}`
+      : Number(lv.quiz_score) <= 100
+        ? `${reward.value} accuracy`
+        : `${reward.value} pts`;
+    scoreChip = `<span class="level-card-chip level-card-chip--score">⭐ ${display}</span>`;
+  }
+  return `
+    <div class="level-card-badges">
+      <span class="level-card-chip level-card-chip--done">✅ Completed</span>
+      ${scoreChip}
+    </div>`;
+}
+
+function renderLevelPanelBadge(locked, completed, inProgress) {
+  if (locked) {
+    return '<span class="level-card-panel-badge level-card-panel-badge--locked">🔒 Locked</span>';
+  }
+  if (inProgress) {
+    return '<span class="level-card-panel-badge level-card-panel-badge--progress">⚡ In progress</span>';
+  }
+  if (completed) {
+    return '<span class="level-card-panel-badge level-card-panel-badge--done">✅ Completed</span>';
+  }
+  return '<span class="level-card-panel-badge level-card-panel-badge--ready">▶ Ready</span>';
+}
+
+function renderLevelPanelBody(locked, completed, inProgress) {
+  if (locked) {
+    return `
+      <div class="level-card-panel-lock" aria-hidden="true">🔒</div>
+      <div class="level-card-panel-meta">
+        <span class="level-card-panel-label">Progress</span>
+        <span class="level-card-panel-text">Complete previous level</span>
+      </div>`;
+  }
+  if (inProgress) {
+    return `
+      <div class="level-card-panel-meta">
+        <span class="level-card-panel-label">💾 Session</span>
+        <span class="level-card-panel-text">Resume to continue</span>
+      </div>`;
+  }
+  if (completed) {
+    return `
+      <div class="level-card-panel-meta">
+        <span class="level-card-panel-label">🏆 Score saved</span>
+        <span class="level-card-panel-text">Replay anytime</span>
+      </div>`;
+  }
+  return `
+    <div class="level-card-panel-meta">
+      <span class="level-card-panel-label">▶ Mission</span>
+      <span class="level-card-panel-text">Ready to start</span>
+    </div>`;
+}
+
+function renderLevelPanelActions(lv, { locked, completed, inProgress, resumeSessionId }) {
+  if (locked) return '';
+  if (inProgress) {
+    return `
+      <div class="level-card-panel-actions">
+        <button type="button" class="btn-level-play btn-level-play--success btn-level-play--panel"
+          onclick="resumeGame('${resumeSessionId}')">▶ Resume</button>
+        <button type="button" class="btn-level-play btn-level-play--outline btn-level-play--panel"
+          onclick="confirmRestart(${lv.id})">🔄 Restart</button>
+      </div>`;
+  }
+  if (completed) {
+    return `
+      <div class="level-card-panel-actions">
+        <button type="button" class="btn-level-play btn-level-play--success btn-level-play--panel"
+          onclick="selectLevel(${lv.id})">🔁 Play Again</button>
+      </div>`;
+  }
+  return `
+    <div class="level-card-panel-actions">
+      <button type="button" class="btn-level-play btn-level-play--primary btn-level-play--panel"
+        onclick="selectLevel(${lv.id})">▶ Play Level ${lv.sort_order}</button>
+    </div>`;
 }
 
 function renderLevelCard(lv, { hasResume, resumeSessionId }) {
@@ -735,55 +846,38 @@ function renderLevelCard(lv, { hasResume, resumeSessionId }) {
     : inProgress ? 'level-card--progress'
     : 'level-card--ready';
 
-  let statusHtml = '';
-  if (locked) {
-    statusHtml = '<span class="level-card-status level-card-status--locked">🔒 Complete previous level</span>';
-  } else if (completed) {
-    statusHtml = `<span class="level-card-status level-card-status--done">✅ Completed${formatLevelScoreLabel(lv)}</span>`;
-  } else if (inProgress) {
-    statusHtml = '<span class="level-card-status level-card-status--progress">⚡ In progress</span>';
-  } else {
-    statusHtml = '<span class="level-card-status level-card-status--ready">▶ Ready to play</span>';
-  }
-
-  let actions = '';
-  if (!locked) {
-    if (inProgress) {
-      actions = `
-        <div class="level-card-actions">
-          <button type="button" class="btn-level-play btn-level-play--success"
-            onclick="resumeGame('${resumeSessionId}')">▶ Resume</button>
-          <button type="button" class="btn-level-play btn-level-play--ghost"
-            onclick="confirmRestart(${lv.id})">🔄 Restart</button>
-        </div>`;
-    } else if (!completed) {
-      actions = `
-        <div class="level-card-actions">
-          <button type="button" class="btn-level-play btn-level-play--primary"
-            onclick="selectLevel(${lv.id})">▶ Play Level ${lv.sort_order}</button>
-        </div>`;
-    } else {
-      actions = `
-        <div class="level-card-actions">
-          <button type="button" class="btn-level-play btn-level-play--success"
-            onclick="selectLevel(${lv.id})">🔁 Play Again</button>
-        </div>`;
-    }
-  }
-
   const desc = lv.description || ui.hint;
   return `
     <article class="level-card ${ui.cardClass} ${stateClass}" data-level-id="${lv.id}">
-      <div class="level-card-top">
-        <div class="level-card-icon" aria-hidden="true">${locked ? '🔒' : completed ? '✓' : ui.icon}</div>
-        <div class="level-card-head">
-          <div class="level-card-level">Level ${lv.sort_order}</div>
+      <span class="level-card-corner level-card-corner--tl" aria-hidden="true"></span>
+      <span class="level-card-corner level-card-corner--tr" aria-hidden="true"></span>
+      <span class="level-card-corner level-card-corner--bl" aria-hidden="true"></span>
+      <span class="level-card-corner level-card-corner--br" aria-hidden="true"></span>
+      <div class="level-card-glow" aria-hidden="true"></div>
+      <div class="level-card-inner">
+        <div class="level-card-visual" aria-hidden="true">
+          <div class="level-card-visual-bg"></div>
+          <div class="level-card-visual-grid"></div>
+          <img class="level-card-visual-img" src="${ui.visual}" alt="${ui.visualAlt}"
+            data-replace-with="${ui.visualFile || ''}" loading="lazy">
+          <div class="level-card-visual-scan"></div>
+        </div>
+        <div class="level-card-info">
+          <span class="level-card-level">Level ${lv.sort_order}</span>
           <h2 class="level-card-title">${lv.title}</h2>
           <p class="level-card-desc">${desc}</p>
-          ${statusHtml}
+          ${renderLevelInfoBadges(lv, { completed })}
+        </div>
+        <div class="level-card-panel">
+          <div class="level-card-panel-top">
+            ${renderLevelPanelBadge(locked, completed, inProgress)}
+          </div>
+          <div class="level-card-panel-body">
+            ${renderLevelPanelBody(locked, completed, inProgress)}
+          </div>
+          ${renderLevelPanelActions(lv, { locked, completed, inProgress, resumeSessionId })}
         </div>
       </div>
-      ${actions}
     </article>`;
 }
 
@@ -791,7 +885,16 @@ async function goToLevelSelect() {
   GS.levelReplay = false;
   showScreen('level-select');
   const userEl = $('level-select-username');
-  if (userEl) userEl.textContent = GS.username ? `👤 ${GS.username}` : '';
+  if (userEl) {
+    userEl.innerHTML = GS.username
+      ? `<span class="level-select-user-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/>
+          </svg>
+        </span>
+        <span class="level-select-user-name">${GS.username}</span>`
+      : '';
+  }
 
   const container = $('level-cards');
   if (container) container.innerHTML = '<div class="level-cards-loading">Loading levels…</div>';
@@ -3563,6 +3666,12 @@ const HEALTH_BAR_PCT_IDS = [
   'health-percent-m-p', 'health-percent-m-g'
 ];
 
+function getHealthGlowColor(health) {
+  if (health < 30) return '#00FF88';
+  if (health < 70) return '#32F5FF';
+  return '#00BFFF';
+}
+
 function syncAllHealthBars() {
   const minH = getHealthBarMin();
   const defaultH = getInitialPatientHealth();
@@ -3575,6 +3684,11 @@ function syncAllHealthBars() {
   HEALTH_BAR_PCT_IDS.forEach(id => {
     const el = $(id); if (el) el.textContent = pct;
   });
+  const topbarHealth = $('game-topbar-health');
+  if (topbarHealth) {
+    topbarHealth.classList.toggle('health-low', health < 30);
+    topbarHealth.style.setProperty('--health-glow', getHealthGlowColor(health));
+  }
 }
 
 function popup(txt, isDeduct = false) {
