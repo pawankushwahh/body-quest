@@ -1,6 +1,6 @@
 # Body Quest 🫀
 
-**Journey Inside the Human Body** — an NCERT Class 9–10 biology learning game for the [UTMT Learning Games Portal](https://utmt.org).
+**Journey Inside the Human Body** — an NCERT Class 9–10 biology learning game .
 
 Students help patient **Rohan** across three levels: identify organs on a body map, investigate nutrient-related diseases, and complete advanced clinical diagnosis challenges.
 
@@ -128,4 +128,3 @@ Details: [docs/DEVELOPER.md#deployment](docs/DEVELOPER.md#deployment).
 
 ---
 
-Built for **UTMT — Under The Mango Tree** | Learn to Build AI Products
