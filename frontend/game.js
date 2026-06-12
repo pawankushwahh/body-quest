@@ -2872,8 +2872,6 @@ function renderGameScreen() {
   if (!organ) return;
   syncLevelBadge();
   applyGameLayoutMode();
-  const ho = $('header-organ-name');
-  if (ho) ho.textContent = `${organ.icon} ${organ.name.toUpperCase()} — ${organ.disease}`;
   syncAllHealthBars(); syncAllScores();
   if (!usesSplitInvestigateLayout()) {
     renderPatientPanel();
