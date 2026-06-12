@@ -591,18 +591,10 @@ function commitLevelScore(level, passed = true) {
 }
 
 function syncLevelRunStatsUI() {
-  const split = usesSplitInvestigateLayout();
-  const runBadges = $('game-run-badges');
-  if (runBadges) runBadges.style.display = split ? 'flex' : 'none';
+  if (!usesSplitInvestigateLayout()) return;
 
   const streak = getLevelRunStreak();
   const score = getLevelRunScore().toLocaleString();
-  const topStreak = $('game-topbar-streak');
-  const topScore = $('game-topbar-level-score');
-  if (topStreak) topStreak.textContent = streak;
-  if (topScore) topScore.textContent = score;
-
-  if (!split) return;
   const streakEl = $('level-run-streak');
   const scoreEl = $('level-run-score');
   const accEl = $('level-run-acc');
