@@ -48,7 +48,8 @@
         <div class="level-pass-banner level-pass-banner--pass" id="l1-pass-requirement">✅ All 10 organs identified</div>
       </div>
       <div class="complete-stats complete-stats-level">
-        <div class="stat-card"><div class="stat-val" id="l1-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
+        <div class="stat-card stat-card-score"><div class="stat-val" id="l1-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
+        <div class="stat-card stat-card-streak"><div class="stat-val" id="l1-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
         <div class="stat-card"><div class="stat-val" id="l1-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
         <div class="stat-card"><div class="stat-val" id="l1-correct-display">0</div><div class="stat-label">✅ Correct IDs</div></div>
         <div class="stat-card"><div class="stat-val" id="l1-organs-found-display">10</div><div class="stat-label">🫀 Organs Found</div></div>
@@ -76,11 +77,12 @@
         <div class="level-pass-banner pass-miss" id="l1go-status">❌ 4 organs still unidentified</div>
       </div>
       <div class="complete-stats complete-stats-level">
-        <div class="stat-card"><div class="stat-val" id="l1go-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
+        <div class="stat-card stat-card-score"><div class="stat-val" id="l1go-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
+        <div class="stat-card stat-card-streak"><div class="stat-val" id="l1go-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
         <div class="stat-card"><div class="stat-val" id="l1go-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
         <div class="stat-card stat-card-correct"><div class="stat-val" id="l1go-correct-display">0</div><div class="stat-label">✅ Correct IDs</div></div>
         <div class="stat-card"><div class="stat-val" id="l1go-organs-display">0 / 10</div><div class="stat-label">🫀 Organs Found</div></div>
-        <div class="stat-card"><div class="stat-val" id="l1go-questions-display">50</div><div class="stat-label">📝 Questions Used</div></div>
+        <div class="stat-card"><div class="stat-val" id="l1go-questions-display">0</div><div class="stat-label">📝 Attempts Used</div></div>
         <div class="stat-card stat-card-wrong"><div class="stat-val" id="l1go-missed-display">0</div><div class="stat-label">❌ Organs Missed</div></div>
       </div>
       <div class="level-complete-summary">
@@ -287,9 +289,11 @@
             <li>Read the <strong>symptom clue</strong> above — it points to <strong>one organ only</strong>.</li>
             <li><strong>Hover</strong> the dots on the body map to open NCERT facts (name, location, nutrients).</li>
             <li><strong>Click</strong> the organ you think matches the clue.</li>
-            <li>Each correct pick adds to your <strong>🔥 streak</strong>; a wrong pick lowers it (never below 0).</li>
-            <li>After each answer, tap <strong>Next Question</strong> — you’ll get a new random question from the remaining unidentified organs.</li>
-            <li>Identify <strong>all 10 organs</strong> to complete the level and unlock Level 2.</li>
+            <li>Each correct pick adds <strong>+4</strong> to your score and increases your <strong>🔥 streak</strong> by 1.</li>
+            <li>A wrong pick costs <strong>−1</strong> point, resets your streak to 0, and all identified organs become unidentified again.</li>
+            <li>Wrong questions return to the pool until you answer them correctly.</li>
+            <li>After each answer, tap <strong>Next Question</strong> for another random clue.</li>
+            <li>Identify <strong>all 10 organs</strong> with a <strong>10-streak</strong> within <strong>30 attempts</strong> to complete Level 1 and unlock Level 2.</li>
           </ol>
         </div>
       </div>
@@ -318,11 +322,20 @@
         <span class="l1-progress-label" id="l1-progress-label">PROGRESS:</span>
         <div id="organ-sidebar"></div>
       </div>
-      <div class="level1-big-streak" id="level1-big-streak" style="display:none" aria-label="Current streak">
-        <span class="level1-big-streak-icon" aria-hidden="true">🔥</span>
-        <div class="level1-big-streak-body">
-          <span class="level1-big-streak-label">Streak</span>
-          <span class="level1-big-streak-val" id="level1-big-streak-count">0</span>
+      <div class="level1-run-stats-row" id="level1-run-stats-row" style="display:none" aria-label="Level 1 score and streak">
+        <div class="level1-big-streak" id="level1-big-streak" aria-label="Current streak">
+          <span class="level1-big-streak-icon" aria-hidden="true">🔥</span>
+          <div class="level1-big-streak-body">
+            <span class="level1-big-streak-label">Streak</span>
+            <span class="level1-big-streak-val" id="level1-big-streak-count">0</span>
+          </div>
+        </div>
+        <div class="level1-big-score" id="level1-big-score" aria-label="Total score">
+          <span class="level1-big-score-icon" aria-hidden="true">🌟</span>
+          <div class="level1-big-score-body">
+            <span class="level1-big-score-label">Score</span>
+            <span class="level1-big-score-val" id="level1-big-score-count">0</span>
+          </div>
         </div>
       </div>
       <div class="ps-health-wrap patient-health-bar" id="ps-health-wrap">
@@ -359,6 +372,11 @@
         <span class="l1-mobile-stat-icon" aria-hidden="true">🔥</span>
         <span class="l1-mobile-stat-val" id="l1-mobile-streak-val">0</span>
         <span class="l1-mobile-stat-label">Streak</span>
+      </div>
+      <div class="l1-mobile-stat l1-mobile-stat--score">
+        <span class="l1-mobile-stat-icon" aria-hidden="true">🌟</span>
+        <span class="l1-mobile-stat-val" id="l1-mobile-score-val">0</span>
+        <span class="l1-mobile-stat-label">Score</span>
       </div>
       <div class="l1-mobile-stat l1-mobile-stat--identified">
         <span class="l1-mobile-stat-label">Identified</span>
@@ -631,7 +649,7 @@
     <div class="htp-content">
       <div class="htp-title">📖 How to Play</div>
       <div class="htp-step"><div class="htp-num">1</div><div class="htp-text"><strong>Three Progressive Levels</strong><span>Complete Level 1 to unlock Level 2, then Level 3. You cannot skip ahead — finish each level before the next one opens. Progress saves automatically; use Resume on the level screen to continue.</span></div></div>
-      <div class="htp-step"><div class="htp-num">2</div><div class="htp-text"><strong>Level 1 — Organ Identification</strong><span>Read one symptom at a time and click the matching organ on the body map. Hover hotspots to learn NCERT facts. Correct picks build your streak; wrong picks lower it (never below 0). Identify all 10 organs to finish: Blood, Eyes, Bones, Lungs, Stomach, Brain, Skin, Heart, Small Intestine, and Large Intestine.</span></div></div>
+      <div class="htp-step"><div class="htp-num">2</div><div class="htp-text"><strong>Level 1 — Organ Identification</strong><span>Read one symptom at a time and click the matching organ on the body map. Hover hotspots to learn NCERT facts. Correct picks add +4 points and build your streak; wrong picks cost −1 point, reset your streak to 0, and make all organs unidentified again. Reach a 10-streak and identify all 10 organs within 30 attempts to unlock Level 2.</span></div></div>
       <div class="htp-step"><div class="htp-num">3</div><div class="htp-text"><strong>Level 2 — Organ Investigation</strong><span>Split screen: organ visual (left) and questions (right). Organs auto-play in order. Five steps per organ: Identify disease → Food → Why? → Prevent → Concept. Patient health starts at 0% and +10% per organ healed (up to 100%). Need 70% answer accuracy to pass. Scoring: +100 correct, +50 first try, −30 wrong, +200 per organ healed.</span></div></div>
       <div class="htp-step"><div class="htp-num">4</div><div class="htp-text"><strong>Level 3 — Advanced Diagnosis</strong><span>Same split layout and organ order. Each organ shows a 2–3 sentence mixed-concept scenario with a hint (that organ only). Harder NCERT Grade 9–10 questions. Same health (+10% per organ) and scoring as Level 2. Need 80% accuracy to finish the game.</span></div></div>
       <div class="htp-step"><div class="htp-num">5</div><div class="htp-text"><strong>Finish &amp; Leaderboard</strong><span>After Level 3 you earn a final +500 bonus and see your grade from accuracy. The leaderboard shows your total score plus separate Level 1 (streak), Level 2, and Level 3 scores.</span></div></div>
@@ -642,7 +660,7 @@
         <div class="scoring-row"><span>Wrong answer</span><span class="pts">−30 pts (min 0)</span></div>
         <div class="scoring-row"><span>Organ fully healed</span><span class="pts">+200 pts</span></div>
         <div class="scoring-row"><span>All levels complete</span><span class="pts">+500 pts</span></div>
-        <div class="scoring-row"><span>Level 1</span><span class="pts">Streak score</span></div>
+        <div class="scoring-row"><span>Level 1</span><span class="pts">+4 correct · −1 wrong</span></div>
         <div class="scoring-row"><span>Level 2 &amp; 3 health</span><span class="pts">0% → +10%/organ (max 100%)</span></div>
       </div>
       <button class="btn-primary" onclick="backToMenu()" style="margin-top:20px;">Let's Go! 🚀</button>

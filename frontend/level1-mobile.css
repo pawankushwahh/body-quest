@@ -311,8 +311,14 @@
     font-family: 'Exo 2', sans-serif;
   }
 
-  .l1-mobile-stat--streak {
+  .l1-mobile-stat--streak,
+  .l1-mobile-stat--score {
     flex-shrink: 0;
+  }
+
+  .l1-mobile-stat--score .l1-mobile-stat-val {
+    color: #ffd700;
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.35);
   }
 
   .l1-mobile-stat--identified {
@@ -661,6 +667,10 @@
   }
 
   #screen-patient.level-1-play.level-1-mobile .ps-right .l1-organ-progress-wrap {
+    display: none !important;
+  }
+
+  #screen-patient.level-1-play.level-1-mobile .level1-run-stats-row {
     display: none !important;
   }
 
