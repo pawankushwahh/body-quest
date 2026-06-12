@@ -40,25 +40,24 @@
 <div class="screen level-complete-screen" data-screen="level1-complete" id="screen-level1-complete">
   <div class="level-complete-bg level-complete-bg--1" aria-hidden="true"></div>
   <div class="level-complete-scroll">
-    <div class="level-complete-panel level-complete-panel--1">
-      <div class="level-complete-hero">
+    <div class="level-complete-panel level-complete-panel--1 level-complete-panel--l1-result">
+      <div class="level-complete-hero level-complete-hero--compact">
         <div class="level-complete-badge level-complete-badge--1" aria-hidden="true">🟢</div>
         <h1 class="healed-title level-complete-title">🎉 Level 1 Complete!</h1>
         <p class="healed-message level-complete-sub" id="l1-complete-msg">You identified all organs correctly!</p>
-        <div class="level-pass-banner level-pass-banner--pass" id="l1-pass-requirement">✅ All 10 organs identified</div>
       </div>
-      <div class="complete-stats complete-stats-level">
-        <div class="stat-card stat-card-score"><div class="stat-val" id="l1-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
-        <div class="stat-card stat-card-streak"><div class="stat-val" id="l1-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
-        <div class="stat-card"><div class="stat-val" id="l1-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
-        <div class="stat-card"><div class="stat-val" id="l1-correct-display">0</div><div class="stat-label">✅ Correct IDs</div></div>
-        <div class="stat-card"><div class="stat-val" id="l1-organs-found-display">10</div><div class="stat-label">🫀 Organs Found</div></div>
+      <div class="l1-result-dashboard" aria-label="Level 1 results">
+        <div class="l1-result-row l1-result-row--top">
+          <div class="stat-card stat-card-score"><div class="stat-val" id="l1-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
+          <div class="stat-card stat-card-streak"><div class="stat-val" id="l1-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
+          <div class="stat-card stat-card-max-streak"><div class="stat-val" id="l1-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
+        </div>
+        <div class="l1-result-row l1-result-row--bottom">
+          <div class="stat-card stat-card-organs"><div class="stat-val" id="l1-organs-display">0 / 10</div><div class="stat-label">🫀 Organs Found</div></div>
+          <div class="stat-card stat-card-attempts"><div class="stat-val" id="l1-attempts-display">0</div><div class="stat-label">📝 Attempts Used</div></div>
+        </div>
       </div>
-      <div class="level-complete-summary">
-        <div class="level-complete-summary-title">Organs you identified</div>
-        <div class="organs-summary level-organs-summary" id="l1-organs-summary"></div>
-      </div>
-      <div class="level-complete-actions">
+      <div class="level-complete-actions level-complete-actions--compact">
         <button class="btn-continue" onclick="startLevelAfterComplete(2)">Start Level 2 →</button>
         <button class="btn-menu" onclick="backToMenu()">Menu</button>
       </div>
@@ -69,27 +68,24 @@
 <div class="screen level-complete-screen" data-screen="level1-gameover" id="screen-level1-gameover">
   <div class="level-complete-bg level-complete-bg--3" aria-hidden="true"></div>
   <div class="level-complete-scroll">
-    <div class="level-complete-panel level-complete-panel--3">
-      <div class="level-complete-hero">
+    <div class="level-complete-panel level-complete-panel--3 level-complete-panel--l1-result">
+      <div class="level-complete-hero level-complete-hero--compact">
         <div class="level-complete-badge level-complete-badge--3" aria-hidden="true">💔</div>
         <h1 class="level-complete-title level-complete-title--fail">Game Over</h1>
-        <p class="healed-message level-complete-sub" id="l1go-msg">You ran out of questions before identifying all organs.</p>
-        <div class="level-pass-banner pass-miss" id="l1go-status">❌ 4 organs still unidentified</div>
+        <p class="healed-message level-complete-sub" id="l1go-msg">You ran out of attempts before reaching the required streak.</p>
       </div>
-      <div class="complete-stats complete-stats-level">
-        <div class="stat-card stat-card-score"><div class="stat-val" id="l1go-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
-        <div class="stat-card stat-card-streak"><div class="stat-val" id="l1go-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
-        <div class="stat-card"><div class="stat-val" id="l1go-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
-        <div class="stat-card stat-card-correct"><div class="stat-val" id="l1go-correct-display">0</div><div class="stat-label">✅ Correct IDs</div></div>
-        <div class="stat-card"><div class="stat-val" id="l1go-organs-display">0 / 10</div><div class="stat-label">🫀 Organs Found</div></div>
-        <div class="stat-card"><div class="stat-val" id="l1go-questions-display">0</div><div class="stat-label">📝 Attempts Used</div></div>
-        <div class="stat-card stat-card-wrong"><div class="stat-val" id="l1go-missed-display">0</div><div class="stat-label">❌ Organs Missed</div></div>
+      <div class="l1-result-dashboard" aria-label="Level 1 results">
+        <div class="l1-result-row l1-result-row--top">
+          <div class="stat-card stat-card-score"><div class="stat-val" id="l1go-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
+          <div class="stat-card stat-card-streak"><div class="stat-val" id="l1go-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
+          <div class="stat-card stat-card-max-streak"><div class="stat-val" id="l1go-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
+        </div>
+        <div class="l1-result-row l1-result-row--bottom">
+          <div class="stat-card stat-card-organs"><div class="stat-val" id="l1go-organs-display">0 / 10</div><div class="stat-label">🫀 Organs Found</div></div>
+          <div class="stat-card stat-card-attempts"><div class="stat-val" id="l1go-attempts-display">0</div><div class="stat-label">📝 Attempts Used</div></div>
+        </div>
       </div>
-      <div class="level-complete-summary">
-        <div class="level-complete-summary-title">Organ identification progress</div>
-        <div class="organs-summary level-organs-summary" id="l1go-organs-summary"></div>
-      </div>
-      <div class="level-complete-actions">
+      <div class="level-complete-actions level-complete-actions--compact">
         <button class="btn-continue" onclick="retryCurrentLevel()">🔄 Retry Level 1</button>
         <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
       </div>

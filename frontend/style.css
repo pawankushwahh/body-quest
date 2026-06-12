@@ -663,7 +663,75 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 .complete-stats-level .stat-label{font-size:.72rem}
 .complete-stats-level .stat-card-correct .stat-val{color:var(--green)}
 .complete-stats-level .stat-card-wrong .stat-val{color:var(--red)}
-/* Level 1 — prominent Score & Streak cards */
+/* Level 1 result — compact 3+2 dashboard */
+#screen-level1-complete.level-complete-screen,
+#screen-level1-gameover.level-complete-screen{
+  justify-content:center;min-height:100dvh;min-height:100vh}
+#screen-level1-complete .level-complete-scroll,
+#screen-level1-gameover .level-complete-scroll{
+  flex:0 1 auto;align-items:center;padding:16px 14px;overflow:visible}
+.level-complete-panel--l1-result{
+  max-width:620px;padding:22px 22px 16px;margin:0 auto}
+.level-complete-hero--compact{margin-bottom:14px}
+.level-complete-panel--l1-result .level-complete-badge{
+  width:64px;height:64px;margin-bottom:10px;font-size:1.75rem}
+.level-complete-panel--l1-result .level-complete-title{
+  margin-bottom:8px;font-size:clamp(1.45rem,4vw,1.95rem)}
+.level-complete-panel--l1-result .level-complete-sub{
+  margin-bottom:0;font-size:.92rem;line-height:1.45;max-width:480px}
+.l1-result-dashboard{
+  display:flex;flex-direction:column;gap:12px;width:100%;margin:16px auto 12px}
+.l1-result-row{display:grid;gap:12px;width:100%}
+.l1-result-row--top{grid-template-columns:repeat(3,minmax(0,1fr))}
+.l1-result-row--bottom{grid-template-columns:repeat(2,minmax(0,1fr))}
+.l1-result-dashboard .stat-card{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:88px;padding:14px 10px;border-radius:var(--radius);
+  border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.l1-result-dashboard .stat-val{
+  font-family:'Orbitron',sans-serif;font-size:clamp(1.35rem,3.2vw,1.95rem);
+  font-weight:800;line-height:1.1;margin-bottom:6px}
+.l1-result-dashboard .stat-label{
+  font-size:.74rem;font-weight:600;letter-spacing:.04em;line-height:1.2}
+.l1-result-dashboard .stat-card-score{
+  border-color:rgba(255,213,0,.45)!important;
+  background:rgba(255,213,0,.08)!important;
+  box-shadow:0 0 20px rgba(255,213,0,.12),inset 0 1px 0 rgba(255,240,170,.1)}
+.l1-result-dashboard .stat-card-score .stat-val{
+  color:#ffd700;text-shadow:0 0 16px rgba(255,215,0,.55)}
+.l1-result-dashboard .stat-card-score .stat-label{color:#ffe680}
+.l1-result-dashboard .stat-card-streak{
+  border-color:rgba(255,120,0,.45)!important;
+  background:rgba(255,120,0,.08)!important;
+  box-shadow:0 0 20px rgba(255,140,0,.12),inset 0 1px 0 rgba(255,200,140,.1)}
+.l1-result-dashboard .stat-card-streak .stat-val{
+  color:#ff8c00;text-shadow:0 0 16px rgba(255,140,0,.55)}
+.l1-result-dashboard .stat-card-streak .stat-label{color:#ffbf80}
+.l1-result-dashboard .stat-card-max-streak{
+  border-color:rgba(120,180,255,.4)!important;
+  background:rgba(80,140,255,.08)!important;
+  box-shadow:0 0 20px rgba(100,160,255,.1),inset 0 1px 0 rgba(180,210,255,.08)}
+.l1-result-dashboard .stat-card-max-streak .stat-val{
+  color:#8ec8ff;text-shadow:0 0 14px rgba(120,180,255,.45)}
+.l1-result-dashboard .stat-card-max-streak .stat-label{color:#b8d4f8}
+.l1-result-dashboard .stat-card-organs{
+  border-color:rgba(77,255,181,.35)!important;
+  background:rgba(77,255,181,.06)!important}
+.l1-result-dashboard .stat-card-organs .stat-val{color:#4dffb5;text-shadow:0 0 14px rgba(77,255,181,.35)}
+.l1-result-dashboard .stat-card-organs .stat-label{color:#9ee8c8}
+.l1-result-dashboard .stat-card-attempts{
+  border-color:rgba(0,184,255,.35)!important;
+  background:rgba(0,184,255,.06)!important}
+.l1-result-dashboard .stat-card-attempts .stat-val{color:#8ec8ff;text-shadow:0 0 14px rgba(0,184,255,.35)}
+.l1-result-dashboard .stat-card-attempts .stat-label{color:#a8d4f0}
+.level-complete-actions--compact{margin-top:0;gap:10px}
+.level-complete-actions--compact .btn-continue{padding:14px 20px;font-size:1rem}
+.level-complete-actions--compact .btn-menu{padding:12px 18px}
+.level-complete-panel--1:not(.level-complete-panel--l1-result) .stat-val{color:#ffdc4a;text-shadow:0 0 16px rgba(255,220,80,.35)}
+.level-complete-panel--1:not(.level-complete-panel--l1-result) .stat-label{color:#b8d8f0}
+.level-complete-panel--1 .level-complete-sub{color:#c8dff5}
+/* Level 1 end screens — prominent Score & Streak (L2/L3 grid cards) */
 .complete-stats-level .stat-card-score{
   border-color:rgba(255,213,0,.45)!important;
   background:rgba(255,213,0,.08)!important;
@@ -684,9 +752,6 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   text-shadow:0 0 18px rgba(255,140,0,.55);
 }
 .complete-stats-level .stat-card-streak .stat-label{color:#ffbf80}
-.level-complete-panel--1 .stat-val{color:#ffdc4a;text-shadow:0 0 16px rgba(255,220,80,.35)}
-.level-complete-panel--1 .stat-label{color:#b8d8f0}
-.level-complete-panel--1 .level-complete-sub{color:#c8dff5}
 .level-complete-summary{
   text-align:left;margin-bottom:18px;padding:14px 16px;
   background:rgba(0,184,255,.04);border:1px solid rgba(0,184,255,.15);border-radius:var(--radius)}
@@ -711,6 +776,15 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   text-transform:uppercase;letter-spacing:.06em}
 @media(max-width:600px){
   .complete-stats-level{grid-template-columns:repeat(2,1fr)!important}
+  #screen-level1-complete .level-complete-scroll,
+  #screen-level1-gameover .level-complete-scroll{padding:12px 10px}
+  .level-complete-panel--l1-result{padding:18px 14px 14px}
+  .l1-result-row--top{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .l1-result-row--bottom{gap:10px}
+  .l1-result-dashboard{gap:10px;margin:14px auto 10px}
+  .l1-result-dashboard .stat-card{min-height:78px;padding:12px 8px}
+  .l1-result-dashboard .stat-val{font-size:clamp(1.1rem,4.5vw,1.5rem)}
+  .l1-result-dashboard .stat-label{font-size:.68rem}
   .level-complete-scroll{padding:20px 12px 28px}
   .level-complete-panel{padding:20px 14px 18px}
 }
