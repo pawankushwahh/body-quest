@@ -46,10 +46,10 @@ const GS = {
   levelReplay:        false
 };
 
-const LEVEL1_POINTS_CORRECT = 4;
-const LEVEL1_POINTS_WRONG = -1;
-const LEVEL1_MAX_ATTEMPTS = 30;
-const LEVEL1_REQUIRED_STREAK = 10;
+const LEVEL1_POINTS_CORRECT = GAME_CONFIG.scoring.level1.pointsCorrect;
+const LEVEL1_POINTS_WRONG = GAME_CONFIG.scoring.level1.pointsWrong;
+const LEVEL1_MAX_ATTEMPTS = GAME_CONFIG.limits.level1MaxAttempts;
+const LEVEL1_REQUIRED_STREAK = GAME_CONFIG.limits.level1RequiredStreak;
 
 let GAME_DATA = null;
 let _hoverCardOrganId = null;
@@ -424,7 +424,7 @@ function usesOrganProgressHealth(level = GS.currentLevel) {
   return level === 2 || level === 3;
 }
 
-const HEALTH_GAIN_PER_ORGAN = 10;
+const HEALTH_GAIN_PER_ORGAN = GAME_CONFIG.limits.healthGainPerOrgan;
 
 function getHealthGainPerOrgan(level = GS.currentLevel) {
   return usesOrganProgressHealth(level) ? HEALTH_GAIN_PER_ORGAN : 0;
@@ -440,7 +440,7 @@ function getHealthBarMin(level = GS.currentLevel) {
 
 function recalcPatientHealth(level = GS.currentLevel) {
   if (!usesOrganProgressHealth(level)) return;
-  GS.patientHealth = Math.min(100, GS.organsHealed.length * HEALTH_GAIN_PER_ORGAN);
+  GS.patientHealth = Math.min(GAME_CONFIG.limits.maxPatientHealth, GS.organsHealed.length * HEALTH_GAIN_PER_ORGAN);
 }
 
 function usesSplitInvestigateLayout() {
@@ -2174,7 +2174,7 @@ function renderLevel1OrganSummary(passed = true, containerId = 'l1-organs-summar
 // ═══════════════════════════════════════════════════════════════
 //  LEVEL 2/3 — PASS RULES (completion + accuracy)
 // ═══════════════════════════════════════════════════════════════
-const LEVEL_PASS_MIN = { 2: 70, 3: 80 };
+const LEVEL_PASS_MIN = GAME_CONFIG.thresholds.levelPassAccuracy;
 
 function calcAnswerAccuracy() {
   const total = GS.totalCorrect + GS.totalWrong;
@@ -2182,12 +2182,12 @@ function calcAnswerAccuracy() {
 }
 
 function levelAccuracyPassed(level) {
-  const min = LEVEL_PASS_MIN[level] ?? 70;
+  const min = LEVEL_PASS_MIN[level] ?? GAME_CONFIG.thresholds.defaultPassAccuracy;
   return calcAnswerAccuracy() >= min;
 }
 
 function allOrgansHealedForLevel() {
-  const organTotal = GAME_DATA?.organs?.length || 10;
+  const organTotal = GAME_DATA?.organs?.length || GAME_CONFIG.limits.defaultOrganTotal;
   return GS.organsHealed.length >= organTotal;
 }
 
@@ -2333,7 +2333,7 @@ async function showLevel2Complete() {
 
 async function finishLevel3() {
   const passed = levelRunPassed(3);
-  if (passed && !isLevelReplay()) GS.score += 500;
+  if (passed && !isLevelReplay()) GS.score += GAME_CONFIG.scoring.investigation.levelCompleteBonus;
   if (!isLevelReplay()) {
     GS.level3Complete = passed;
     commitLevelScore(3, passed);
@@ -2441,7 +2441,7 @@ async function submitLevelQuiz() {
 
   const total     = GAME_DATA.quiz.length;
   const scorePct  = Math.round((correct / total) * 100);
-  const minScore  = GAME_DATA.level?.min_pass_score || 70;
+  const minScore  = GAME_DATA.level?.min_pass_score || GAME_CONFIG.thresholds.defaultPassAccuracy;
   const passed    = scorePct >= minScore;
 
   // Call backend to unlock next level
@@ -2463,7 +2463,7 @@ async function submitLevelQuiz() {
   // Show result after short delay so user sees highlighted answers
   setTimeout(() => {
     showLevelQuizResult(passed, scorePct, minScore, unlockRes?.next_level_id);
-  }, 1500);
+  }, GAME_CONFIG.timing.quizResultDelayMs);
 }
 
 function showLevelQuizResult(passed, scorePct, minScore, nextLevelId) {
@@ -3206,7 +3206,7 @@ function clickFood(el, idx) {
 }
 
 // ─── Points & Answers ─────────────────────────────────────────
-const DEDUCT = 30;
+const DEDUCT = GAME_CONFIG.scoring.investigation.wrongPenalty;
 
 function recordAnswer(correct) {
   const organ = GS.currentOrgan;
@@ -3257,8 +3257,8 @@ function submitOpt() {
   showFeedback(ok, step.explanation, false);
   if (ok) {
     recordAnswer(true);
-    let pts = 100;
-    if (GS.stepFirstAttempt) pts += 50;
+    let pts = GAME_CONFIG.scoring.investigation.pointsCorrect;
+    if (GS.stepFirstAttempt) pts += GAME_CONFIG.scoring.investigation.firstTryBonus;
     addScore(pts); showNextButton();
   } else {
     recordAnswer(false); GS.stepFirstAttempt = false;
@@ -3267,7 +3267,7 @@ function submitOpt() {
       selOpt = -1;
       if (btn) btn.disabled = true;
       clearFeedback();
-    }, 2200);
+    }, GAME_CONFIG.timing.answerFeedbackResetMs);
   }
 }
 
@@ -3286,7 +3286,8 @@ function submitFood() {
   showFeedback(ok, step.explanation, true);
   if (ok) {
     recordAnswer(true);
-    let pts = 100; if (GS.stepFirstAttempt) pts += 50;
+    let pts = GAME_CONFIG.scoring.investigation.pointsCorrect;
+    if (GS.stepFirstAttempt) pts += GAME_CONFIG.scoring.investigation.firstTryBonus;
     addScore(pts); showNextButton();
   } else {
     recordAnswer(false); GS.stepFirstAttempt = false;
@@ -3295,7 +3296,7 @@ function submitFood() {
       selFoods = [];
       if (btn) btn.disabled = true;
       clearFeedback();
-    }, 2200);
+    }, GAME_CONFIG.timing.answerFeedbackResetMs);
   }
 }
 
@@ -3356,7 +3357,7 @@ function healOrgan() {
   const gain = getHealthGainPerOrgan();
   GS.organsHealed.push(organ.id);
   recalcPatientHealth();
-  addScore(200);
+  addScore(GAME_CONFIG.scoring.investigation.organHealBonus);
   syncLevelRunStatsUI();
   apiPost('/score/save', {
     session_id: GS.sessionId,
@@ -3378,7 +3379,7 @@ function showHealedScreen(organ) {
   if (title)  title.textContent  = `${organ.icon} ${organ.name} Healed!`;
   if (msg)    msg.textContent    = `Great job! You fixed the ${organ.name} problem!`;
   if (icon)   icon.textContent   = organ.icon;
-  if (score)  score.textContent  = '+200 points';
+  if (score)  score.textContent  = `+${GAME_CONFIG.scoring.investigation.organHealBonus} points`;
   if (fact)   fact.textContent   = getOrganFunFact(organ);
   const gain = getHealthGainPerOrgan();
   if (health) health.textContent = `Patient health: ${GS.patientHealth}% (+${gain}%)`;
@@ -3707,7 +3708,7 @@ function syncAllHealthBars() {
   const minH = getHealthBarMin();
   const defaultH = getInitialPatientHealth();
   const raw = Number(GS.patientHealth);
-  const health = Math.min(100, Math.max(minH, Number.isFinite(raw) ? raw : defaultH));
+  const health = Math.min(GAME_CONFIG.limits.maxPatientHealth, Math.max(minH, Number.isFinite(raw) ? raw : defaultH));
   const pct = health + '%';
   HEALTH_BAR_FILL_IDS.forEach(id => {
     const el = $(id); if (el) el.style.width = pct;
@@ -3727,7 +3728,7 @@ function popup(txt, isDeduct = false) {
   el.className  = 'score-popup' + (isDeduct ? ' score-popup-deduct' : '');
   el.textContent = txt;
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 1300);
+  setTimeout(() => el.remove(), GAME_CONFIG.timing.pointsPopupMs);
 }
 
 // ─── Navigation ───────────────────────────────────────────────
@@ -3779,7 +3780,7 @@ function showToast(msg, type = 'info') {
   el.className  = `toast toast-${type}`; el.textContent = msg;
   document.body.appendChild(el);
   setTimeout(() => el.classList.add('show'), 10);
-  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 3000);
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, GAME_CONFIG.timing.toastDurationMs);
 }
 
 // ─── Confetti ─────────────────────────────────────────────────
