@@ -13,7 +13,7 @@ const GAME_CONFIG = {
   scoring: {
     // Level 1 — organ identification (streak-based run score)
     level1: {
-      pointsCorrect: 400,   // points added per correct organ pick
+      pointsCorrect: 4,   // points added per correct organ pick
       pointsWrong: -1     // points added per wrong organ pick (can be negative)
     },
     // Levels 2 & 3 — investigation / advanced diagnosis

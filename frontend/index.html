@@ -254,13 +254,8 @@
         Multiple systems affected — select an organ to investigate
       </div>
       <div class="level1-challenge-box" id="level1-challenge" style="display:none">
-        <div class="level1-challenge-title">
-          🔍 <span class="level1-challenge-title-main">Identify the organ</span>
-          <span id="level1-questions-remaining" class="level1-questions-remaining" aria-live="polite"></span>
-        </div>
         <p class="level1-symptom-label">Symptom clue (one organ only):</p>
         <p id="level1-symptom-text" class="level1-symptom-text"></p>
-        <p class="level1-challenge-hint">Hover hotspots to learn · click the matching organ</p>
         <div id="level1-answer-feedback" class="level1-answer-feedback" role="status" aria-live="polite"></div>
         <button type="button" class="level1-next-btn" id="level1-next-btn" style="display:none" onclick="onLevel1NextQuestion()">Next Question →</button>
       </div>
@@ -274,6 +269,7 @@
         <div class="level1-guidelines level1-guidelines-panel hidden" id="level1-guidelines" aria-label="Level 1 instructions">
           <div class="level1-guidelines-title">📋 What to do in Level 1</div>
           <ol class="level1-guidelines-list">
+            <li>Hover hotspots to learn · click the matching organ.</li>
             <li>Read the <strong>symptom clue</strong> above — it points to <strong>one organ only</strong>.</li>
             <li><strong>Hover</strong> the dots on the body map to open NCERT facts (name, location, nutrients).</li>
             <li><strong>Click</strong> the organ you think matches the clue.</li>
@@ -310,20 +306,26 @@
         <span class="l1-progress-label" id="l1-progress-label">PROGRESS:</span>
         <div id="organ-sidebar"></div>
       </div>
-      <div class="level1-run-stats-row" id="level1-run-stats-row" style="display:none" aria-label="Level 1 score and streak">
-        <div class="level1-big-streak" id="level1-big-streak" aria-label="Current streak">
-          <span class="level1-big-streak-icon" aria-hidden="true">🔥</span>
-          <div class="level1-big-streak-body">
-            <span class="level1-big-streak-label">Streak</span>
-            <span class="level1-big-streak-val" id="level1-big-streak-count">0</span>
+      <div class="level1-stats-wrap" id="level1-stats-wrap" style="display:none" aria-label="Level 1 run stats">
+        <div class="level1-run-stats-row" id="level1-run-stats-row" aria-label="Level 1 score and streak">
+          <div class="level1-big-streak" id="level1-big-streak" aria-label="Current streak">
+            <span class="level1-big-streak-icon" aria-hidden="true">🔥</span>
+            <div class="level1-big-streak-body">
+              <span class="level1-big-streak-label">Streak</span>
+              <span class="level1-big-streak-val" id="level1-big-streak-count">0</span>
+            </div>
+          </div>
+          <div class="level1-big-score" id="level1-big-score" aria-label="Total score">
+            <span class="level1-big-score-icon" aria-hidden="true">🌟</span>
+            <div class="level1-big-score-body">
+              <span class="level1-big-score-label">Score</span>
+              <span class="level1-big-score-val" id="level1-big-score-count">0</span>
+            </div>
           </div>
         </div>
-        <div class="level1-big-score" id="level1-big-score" aria-label="Total score">
-          <span class="level1-big-score-icon" aria-hidden="true">🌟</span>
-          <div class="level1-big-score-body">
-            <span class="level1-big-score-label">Score</span>
-            <span class="level1-big-score-val" id="level1-big-score-count">0</span>
-          </div>
+        <div class="level1-attempts-row" id="level1-attempts-row" aria-label="Attempts used">
+          <span class="level1-attempts-label">Attempts:</span>
+          <span class="level1-attempts-val" id="level1-attempts-hud" aria-live="polite">0/30</span>
         </div>
       </div>
       <div class="ps-health-wrap patient-health-bar" id="ps-health-wrap">
@@ -370,6 +372,10 @@
         <span class="l1-mobile-stat-label">Identified</span>
         <span class="l1-mobile-stat-val" id="l1-mobile-identified-val">0 / 10</span>
       </div>
+    </div>
+    <div class="l1-mobile-attempts-row" id="l1-mobile-attempts-row" aria-label="Attempts used">
+      <span class="l1-mobile-attempts-label">Attempts:</span>
+      <span class="l1-mobile-attempts-val" id="l1-mobile-attempts-hud" aria-live="polite">0/30</span>
     </div>
   </div>
 

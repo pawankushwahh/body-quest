@@ -982,7 +982,7 @@ function syncLevel1PatientUI(isL1) {
   const challenge = $('level1-challenge');
   const guidelinesWrap = $('level1-guidelines-wrap');
   const streakBar = $('level1-streak-bar');
-  const statsRow = $('level1-run-stats-row');
+  const statsWrap = $('level1-stats-wrap');
   const bodyHint = $('ps-body-hint');
   const showHealth = !isL1;
 
@@ -1002,21 +1002,13 @@ function syncLevel1PatientUI(isL1) {
   if (guidelinesWrap) guidelinesWrap.style.display = isL1 ? '' : 'none';
   if (!isL1) collapseLevel1Guidelines();
   if (streakBar) streakBar.style.display = 'none';
-  if (statsRow) statsRow.style.display = isL1 ? 'flex' : 'none';
+  if (statsWrap) statsWrap.style.display = isL1 ? 'flex' : 'none';
   if (bodyHint) {
     bodyHint.textContent = isL1
       ? (isTouchLikeUI()
         ? 'Tap ℹ on an organ to read facts · tap ✓ to submit your answer'
         : 'Hover an organ to learn · click it to submit your answer')
       : 'Click a highlighted organ to begin';
-  }
-  const l1Hint = document.querySelector('.level1-challenge-hint');
-  if (l1Hint && isL1) {
-    l1Hint.textContent = isLevel1MobileLayout()
-      ? 'Tap ℹ on an organ for facts · tap ✓ to answer'
-      : isTouchLikeUI()
-        ? 'Tap ℹ to open the info card · tap ✓ to select that organ as your answer'
-        : 'Hover hotspots to learn · click the matching organ';
   }
   syncLevel1MobileUI(isL1);
 }
@@ -1273,13 +1265,13 @@ function toggleLevel1Guidelines() {
 function syncLevel1QuestionsRemainingUI() {
   const attempts = GS.level1AttemptCount || 0;
   const remaining = getLevel1AttemptsRemaining();
-  const el = $('level1-questions-remaining');
+  const attemptsEl = $('level1-attempts-hud');
+  const mobileAttempts = $('l1-mobile-attempts-hud');
   const badge = $('l1-mobile-questions-badge');
-  const text = `${remaining} left`;
-  if (el) {
-    el.textContent = `${attempts}/${LEVEL1_MAX_ATTEMPTS} attempts · need ${LEVEL1_REQUIRED_STREAK} streak`;
-  }
-  if (badge) badge.textContent = text;
+  const attemptsText = `${attempts}/${LEVEL1_MAX_ATTEMPTS}`;
+  if (attemptsEl) attemptsEl.textContent = attemptsText;
+  if (mobileAttempts) mobileAttempts.textContent = attemptsText;
+  if (badge) badge.textContent = `${remaining} left`;
 }
 
 function syncLevel1MobileClueStrip() {
