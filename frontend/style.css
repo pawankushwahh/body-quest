@@ -684,14 +684,15 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 .l1-result-row{display:grid;gap:12px;width:100%}
 .l1-result-row--top{grid-template-columns:repeat(3,minmax(0,1fr))}
 .l1-result-row--bottom{grid-template-columns:repeat(2,minmax(0,1fr))}
+.l1-result-row--three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .l1-result-dashboard .stat-card{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  min-height:88px;padding:14px 10px;border-radius:var(--radius);
+  min-height:110px;padding:20px 14px;border-radius:var(--radius-lg);
   border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
 .l1-result-dashboard .stat-val{
-  font-family:'Orbitron',sans-serif;font-size:clamp(1.35rem,3.2vw,1.95rem);
-  font-weight:800;line-height:1.1;margin-bottom:6px}
+  font-family:'Orbitron',sans-serif;font-size:clamp(1.6rem,3.8vw,2.4rem);
+  font-weight:900;line-height:1.1;margin-bottom:8px}
 .l1-result-dashboard .stat-label{
   font-size:.74rem;font-weight:600;letter-spacing:.04em;line-height:1.2}
 .l1-result-dashboard .stat-card-score{
