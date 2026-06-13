@@ -3203,12 +3203,7 @@ function submitOpt() {
     addScore(pts); showNextButton();
   } else {
     recordAnswer(false); GS.stepFirstAttempt = false;
-    setTimeout(() => {
-      $$('.option-item').forEach(e => { e.classList.remove('correct', 'wrong'); e.style.pointerEvents = ''; });
-      selOpt = -1;
-      if (btn) btn.disabled = true;
-      clearFeedback();
-    }, GAME_CONFIG.timing.answerFeedbackResetMs);
+    showTryAgainButton('opt');
   }
 }
 
@@ -3232,13 +3227,32 @@ function submitFood() {
     addScore(pts); showNextButton();
   } else {
     recordAnswer(false); GS.stepFirstAttempt = false;
-    setTimeout(() => {
+    showTryAgainButton('food');
+  }
+}
+
+function showTryAgainButton(type) {
+  const slot = $('next-btn-slot');
+  if (!slot) return;
+  slot.querySelector('#try-again-btn')?.remove();
+  const btn = document.createElement('button');
+  btn.id = 'try-again-btn';
+  btn.className = 'try-again-btn';
+  btn.textContent = '🔄 Try Again';
+  btn.onclick = () => {
+    btn.remove();
+    clearFeedback();
+    if (type === 'food') {
       $$('.food-card').forEach(e => { e.classList.remove('correct-food', 'wrong-food', 'selected'); e.style.pointerEvents = ''; });
       selFoods = [];
-      if (btn) btn.disabled = true;
-      clearFeedback();
-    }, GAME_CONFIG.timing.answerFeedbackResetMs);
-  }
+      const sb = $('submit-btn'); if (sb) sb.disabled = true;
+    } else {
+      $$('.option-item').forEach(e => { e.classList.remove('correct', 'wrong', 'selected'); e.style.pointerEvents = ''; });
+      selOpt = -1;
+      const sb = $('submit-btn'); if (sb) sb.disabled = true;
+    }
+  };
+  slot.appendChild(btn);
 }
 
 function showNextButton() {
