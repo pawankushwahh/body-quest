@@ -783,24 +783,32 @@ STATIC_LEVELS = [
         "id": 1,
         "sort_order": 1,
         "title": "Organ Identification",
-        "description": "Match symptoms to organs on the body map. All 10 organs.",
+        "description": "Match organ functions to the body map. All 10 organs.",
         "min_pass_score": 60,
         "organ_ids": ["blood", "eyes", "bones", "lungs", "stomach", "brain", "skin", "heart", "small_intestine", "large_intestine"]
     },
     {
         "id": 2,
         "sort_order": 2,
-        "title": "Organ Investigation",
-        "description": "Heal all 10 organs through 5-step diagnosis in sequence.",
+        "title": "Disease Matching",
+        "description": "Match diseases to organs on the body map.",
         "min_pass_score": 70,
         "organ_ids": ["blood", "eyes", "bones", "lungs", "stomach", "brain", "skin", "heart", "small_intestine", "large_intestine"]
     },
     {
         "id": 3,
         "sort_order": 3,
-        "title": "Advanced Diagnosis",
-        "description": "Mixed-concept scenarios. Harder questions. All 10 organs.",
-        "min_pass_score": 80,
+        "title": "Food Matching",
+        "description": "Match healing foods to organs on the body map.",
+        "min_pass_score": 60,
+        "organ_ids": ["blood", "eyes", "bones", "lungs", "stomach", "brain", "skin", "heart", "small_intestine", "large_intestine"]
+    },
+    {
+        "id": 4,
+        "sort_order": 4,
+        "title": "Symptom Diagnosis",
+        "description": "Match symptoms to organs on the body map.",
+        "min_pass_score": 60,
         "organ_ids": ["blood", "eyes", "bones", "lungs", "stomach", "brain", "skin", "heart", "small_intestine", "large_intestine"]
     }
 ]

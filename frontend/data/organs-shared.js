@@ -132,8 +132,9 @@ const LEVELS_CONFIG = {
   "1": {
     "id": 1,
     "title": "Organ Identification",
-    "description": "Match symptoms to organs on the body map.",
+    "description": "Match organ functions to the body map.",
     "mode": "identify",
+    "promptType": "function",
     "organIds": [
       "blood",
       "eyes",
@@ -149,9 +150,10 @@ const LEVELS_CONFIG = {
   },
   "2": {
     "id": 2,
-    "title": "Organ Investigation",
-    "description": "Heal all 10 organs through 5-step diagnosis.",
-    "mode": "investigate",
+    "title": "Disease Matching",
+    "description": "Match diseases to organs on the body map.",
+    "mode": "identify",
+    "promptType": "disease",
     "organIds": [
       "blood",
       "eyes",
@@ -167,9 +169,29 @@ const LEVELS_CONFIG = {
   },
   "3": {
     "id": 3,
-    "title": "Advanced Diagnosis",
-    "description": "Harder mixed-concept scenarios for all organs.",
-    "mode": "advanced",
+    "title": "Food Matching",
+    "description": "Match healing foods to organs on the body map.",
+    "mode": "identify",
+    "promptType": "food",
+    "organIds": [
+      "blood",
+      "eyes",
+      "bones",
+      "lungs",
+      "stomach",
+      "brain",
+      "skin",
+      "heart",
+      "small_intestine",
+      "large_intestine"
+    ]
+  },
+  "4": {
+    "id": 4,
+    "title": "Symptom Diagnosis",
+    "description": "Match symptoms to organs on the body map.",
+    "mode": "identify",
+    "promptType": "symptom",
     "organIds": [
       "blood",
       "eyes",

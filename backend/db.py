@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS scores (
     level1_score    INTEGER DEFAULT 0,
     level2_score    INTEGER DEFAULT 0,
     level3_score    INTEGER DEFAULT 0,
+    level4_score    INTEGER DEFAULT 0,
     created_at      TIMESTAMPTZ DEFAULT NOW(),
     updated_at      TIMESTAMPTZ DEFAULT NOW(),
     UNIQUE (session_id, organ)
@@ -131,6 +132,7 @@ MIGRATE_TABLES_SQL = """
 ALTER TABLE scores ADD COLUMN IF NOT EXISTS level1_score INTEGER DEFAULT 0;
 ALTER TABLE scores ADD COLUMN IF NOT EXISTS level2_score INTEGER DEFAULT 0;
 ALTER TABLE scores ADD COLUMN IF NOT EXISTS level3_score INTEGER DEFAULT 0;
+ALTER TABLE scores ADD COLUMN IF NOT EXISTS level4_score INTEGER DEFAULT 0;
 """
 
 

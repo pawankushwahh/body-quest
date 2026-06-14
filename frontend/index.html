@@ -152,11 +152,38 @@
         <button class="btn-ghost level-revision-btn" id="l3-check-revision-btn" onclick="checkRevision('l3')">Check My Answers ✓</button>
       </div>
       <div class="level-complete-actions" id="l3-pass-actions">
-        <button class="btn-continue" onclick="goToFinalComplete()">View Final Results →</button>
+        <button class="btn-continue" onclick="startLevelAfterComplete(4)">Start Level 4 →</button>
         <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
       </div>
       <div class="level-complete-actions hidden" id="l3-fail-actions">
         <button class="btn-continue" onclick="retryCurrentLevel()">🔄 Retry Level 3</button>
+        <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="screen level-complete-screen" data-screen="level4-complete" id="screen-level4-complete">
+  <div class="level-complete-bg level-complete-bg--3" aria-hidden="true"></div>
+  <div class="level-complete-scroll">
+    <div class="level-complete-panel level-complete-panel--3">
+      <div class="level-complete-hero">
+        <div class="level-complete-badge level-complete-badge--4" aria-hidden="true">🟣</div>
+        <h1 class="healed-title level-complete-title" id="l4-complete-title">🎉 Level 4 Complete!</h1>
+        <p class="healed-message level-complete-sub" id="l4-complete-msg">You matched all symptoms to organs!</p>
+        <div class="level-pass-banner" id="l4-pass-requirement">✅ Passed</div>
+      </div>
+      <div class="complete-stats complete-stats-level">
+        <div class="stat-card"><div class="stat-val" id="l4-end-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
+        <div class="stat-card"><div class="stat-val" id="l4-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
+        <div class="stat-card"><div class="stat-val" id="l4-end-organs-display">10</div><div class="stat-label">🫀 Organs Identified</div></div>
+      </div>
+      <div class="level-complete-actions" id="l4-pass-actions">
+        <button class="btn-continue" onclick="goToFinalComplete()">View Final Results →</button>
+        <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
+      </div>
+      <div class="level-complete-actions hidden" id="l4-fail-actions">
+        <button class="btn-continue" onclick="retryCurrentLevel()">🔄 Retry Level 4</button>
         <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
       </div>
     </div>
@@ -543,7 +570,7 @@
   <div class="complete-content">
     <span class="trophy-icon">🏆</span>
     <h1 class="complete-title" id="complete-main-title">🏆 All Levels Complete!</h1>
-    <p class="complete-sub">Outstanding work, <strong id="complete-username"></strong>! You mastered all three levels!</p>
+    <p class="complete-sub">Outstanding work, <strong id="complete-username"></strong>! You completed all four levels!</p>
     <div class="complete-stats complete-stats-6">
       <div class="stat-card">
         <div class="stat-val" id="final-score-display">0</div>
@@ -551,7 +578,7 @@
       </div>
       <div class="stat-card">
         <div class="stat-val" id="l1-final-display">0</div>
-        <div class="stat-label">🔥 Level 1 Streak</div>
+        <div class="stat-label">🟢 Level 1 Score</div>
       </div>
       <div class="stat-card">
         <div class="stat-val" id="l2-final-display">0</div>
@@ -562,8 +589,8 @@
         <div class="stat-label">🔴 Level 3 Score</div>
       </div>
       <div class="stat-card">
-        <div class="stat-val" id="final-acc-display">0%</div>
-        <div class="stat-label">📊 Accuracy</div>
+        <div class="stat-val" id="l4-final-display">0</div>
+        <div class="stat-label">🟣 Level 4 Score</div>
       </div>
       <div class="stat-card">
         <div class="stat-val" id="grade-display">A+</div>
@@ -573,11 +600,11 @@
     <div class="complete-stats complete-stats-2" style="margin-top:8px">
       <div class="stat-card stat-card-correct">
         <div class="stat-val" id="total-correct-display" style="color:var(--green)">0</div>
-        <div class="stat-label">✅ Correct (L3)</div>
+        <div class="stat-label">✅ Total Correct</div>
       </div>
       <div class="stat-card stat-card-wrong">
         <div class="stat-val" id="total-wrong-display" style="color:var(--red)">0</div>
-        <div class="stat-label">❌ Wrong (L3)</div>
+        <div class="stat-label">❌ Total Wrong</div>
       </div>
     </div>
     <!-- Organs summary -->
@@ -631,20 +658,18 @@
   <div class="centered-content">
     <div class="htp-content">
       <div class="htp-title">📖 How to Play</div>
-      <div class="htp-step"><div class="htp-num">1</div><div class="htp-text"><strong>Three Progressive Levels</strong><span>Complete Level 1 to unlock Level 2, then Level 3. You cannot skip ahead — finish each level before the next one opens. Progress saves automatically; use Resume on the level screen to continue.</span></div></div>
-      <div class="htp-step"><div class="htp-num">2</div><div class="htp-text"><strong>Level 1 — Organ Identification</strong><span>Read one symptom at a time and click the matching organ on the body map. Hover hotspots to learn NCERT facts. Correct picks add +4 points and build your streak; wrong picks cost −1 point, reset your streak to 0, and make all organs unidentified again. Reach a 10-streak and identify all 10 organs within 30 attempts to unlock Level 2.</span></div></div>
-      <div class="htp-step"><div class="htp-num">3</div><div class="htp-text"><strong>Level 2 — Organ Investigation</strong><span>Split screen: organ visual (left) and questions (right). Organs auto-play in order. Five steps per organ: Identify disease → Food → Why? → Prevent → Concept. Patient health starts at 0% and +10% per organ healed (up to 100%). Need 70% answer accuracy to pass. Scoring: +100 correct, +50 first try, −30 wrong, +200 per organ healed.</span></div></div>
-      <div class="htp-step"><div class="htp-num">4</div><div class="htp-text"><strong>Level 3 — Advanced Diagnosis</strong><span>Same split layout and organ order. Each organ shows a 2–3 sentence mixed-concept scenario with a hint (that organ only). Harder NCERT Grade 9–10 questions. Same health (+10% per organ) and scoring as Level 2. Need 80% accuracy to finish the game.</span></div></div>
-      <div class="htp-step"><div class="htp-num">5</div><div class="htp-text"><strong>Finish &amp; Leaderboard</strong><span>After Level 3 you earn a final +500 bonus and see your grade from accuracy. The leaderboard shows your total score plus separate Level 1 (streak), Level 2, and Level 3 scores.</span></div></div>
+      <div class="htp-step"><div class="htp-num">1</div><div class="htp-text"><strong>Four Progressive Levels</strong><span>Complete Level 1 to unlock Level 2, then Levels 3 and 4. You cannot skip ahead — finish each level before the next one opens. Progress saves automatically; use Resume on the level screen to continue.</span></div></div>
+      <div class="htp-step"><div class="htp-num">2</div><div class="htp-text"><strong>Level 1 — Organ Functions</strong><span>Read one organ function at a time and click the matching organ on the body map. Hover hotspots to learn NCERT facts. Correct picks add +4 points and build your streak; wrong picks cost −1 point, reset your streak to 0, and make all organs unidentified again. Reach a 10-streak and identify all 10 organs within 30 attempts to unlock Level 2.</span></div></div>
+      <div class="htp-step"><div class="htp-num">3</div><div class="htp-text"><strong>Level 2 — Disease Matching</strong><span>Same body-map format: read a disease name and click the organ it affects. Same streak rules as Level 1 (+4 correct, −1 wrong, 10-streak pass, 30 attempts).</span></div></div>
+      <div class="htp-step"><div class="htp-num">4</div><div class="htp-text"><strong>Level 3 — Food Matching</strong><span>Same body-map format: read a healing food and click the organ it helps. Same streak rules as Level 1.</span></div></div>
+      <div class="htp-step"><div class="htp-num">5</div><div class="htp-text"><strong>Level 4 — Symptom Matching</strong><span>Same body-map format: read a patient symptom and click the affected organ. Same streak rules as Level 1. Finish all four levels to complete the game.</span></div></div>
+      <div class="htp-step"><div class="htp-num">6</div><div class="htp-text"><strong>Finish &amp; Leaderboard</strong><span>After Level 4 you see your results and total score. The leaderboard shows your overall score plus separate Level 1–4 scores.</span></div></div>
       <div class="scoring-table">
-        <div class="scoring-title">🏆 Scoring (Levels 2 &amp; 3)</div>
-        <div class="scoring-row"><span>Correct answer</span><span class="pts">+100 pts</span></div>
-        <div class="scoring-row"><span>First attempt bonus</span><span class="pts">+50 pts</span></div>
-        <div class="scoring-row"><span>Wrong answer</span><span class="pts">−30 pts (min 0)</span></div>
-        <div class="scoring-row"><span>Organ fully healed</span><span class="pts">+200 pts</span></div>
-        <div class="scoring-row"><span>All levels complete</span><span class="pts">+500 pts</span></div>
-        <div class="scoring-row"><span>Level 1</span><span class="pts">+4 correct · −1 wrong</span></div>
-        <div class="scoring-row"><span>Level 2 &amp; 3 health</span><span class="pts">0% → +10%/organ (max 100%)</span></div>
+        <div class="scoring-title">🏆 Scoring (All Levels)</div>
+        <div class="scoring-row"><span>Correct organ pick</span><span class="pts">+4 pts</span></div>
+        <div class="scoring-row"><span>Wrong organ pick</span><span class="pts">−1 pt</span></div>
+        <div class="scoring-row"><span>Pass requirement</span><span class="pts">10-streak + all 10 organs</span></div>
+        <div class="scoring-row"><span>Max attempts per level</span><span class="pts">30</span></div>
       </div>
       <button class="btn-primary" onclick="backToMenu()" style="margin-top:20px;">Let's Go! 🚀</button>
     </div>
@@ -656,8 +681,21 @@
 <script src="data/organs-shared.js"></script>
 <script src="data/level1-organs.js"></script>
 <script src="data/level2-organs.js"></script>
+<script src="data/map-click-challenges.js"></script>
 <script src="data/level3-organs.js"></script>
 <script src="organs.js"></script>
-<script src="game.js"></script>
+<script src="js/state.js"></script>
+<script src="js/helpers.js"></script>
+<script src="js/api.js"></script>
+<script src="js/gamedata.js"></script>
+<script src="js/persistence.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/screens/level-select.js"></script>
+<script src="js/body-map.js"></script>
+<script src="js/levels/map-click.js"></script>
+<script src="js/levels/mcq-investigation.js"></script>
+<script src="js/ui/toast.js"></script>
+<script src="js/ui/confetti.js"></script>
+<script src="js/init.js"></script>
 </body>
 </html>

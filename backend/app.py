@@ -93,6 +93,8 @@ def overall_score_from_game_state(gs: dict) -> int:
         total += max(0, int(gs.get('level2Score') or 0))
     if gs.get('level3Complete'):
         total += max(0, int(gs.get('level3Score') or 0))
+    if gs.get('level4Complete'):
+        total += max(0, int(gs.get('level4Score') or 0))
 
     try:
         lvl = int(gs.get('currentLevel') or 1)
@@ -100,14 +102,18 @@ def overall_score_from_game_state(gs: dict) -> int:
         lvl = 1
 
     screen = str(gs.get('screen') or '')
-    end_screens = ('level1-complete', 'level2-complete', 'level3-complete', 'complete')
+    end_screens = ('level1-complete', 'level2-complete', 'level3-complete', 'level4-complete', 'complete')
     if screen in end_screens or gs.get('levelReplay'):
         return max(0, total)
 
     run = max(0, int(gs.get('levelRunScore') or gs.get('score') or 0))
-    if lvl == 2 and not gs.get('level2Complete'):
+    if lvl == 1 and not gs.get('level1Complete'):
+        total += run
+    elif lvl == 2 and not gs.get('level2Complete'):
         total += run
     elif lvl == 3 and not gs.get('level3Complete'):
+        total += run
+    elif lvl == 4 and not gs.get('level4Complete'):
         total += run
 
     return max(0, total)
@@ -175,8 +181,8 @@ def start_session():
                 (session_id, user_id, organ, total_score,
                  organs_healed, correct_answers, wrong_answers,
                  total_questions, revision_topics,
-                 level1_score, level2_score, level3_score)
-            VALUES (%s, %s, 'LIVE', 0, 0, 0, 0, 0, '[]', 0, 0, 0)
+                 level1_score, level2_score, level3_score, level4_score)
+            VALUES (%s, %s, 'LIVE', 0, 0, 0, 0, 0, '[]', 0, 0, 0, 0)
             ON CONFLICT (session_id, organ) DO NOTHING
         """, (str(session_id), user_id))
 
@@ -226,6 +232,7 @@ def update_score():
     level1_score  = max(0, int(data.get('level1Score', 0)))
     level2_score  = max(0, int(data.get('level2Score', 0)))
     level3_score  = max(0, int(data.get('level3Score', 0)))
+    level4_score  = max(0, int(data.get('level4Score', 0)))
 
     if not session_id:
         return jsonify({'error': 'session_id required'}), 400
@@ -245,8 +252,8 @@ def update_score():
                 (session_id, user_id, organ, total_score,
                  organs_healed, correct_answers, wrong_answers,
                  total_questions, updated_at,
-                 level1_score, level2_score, level3_score)
-            VALUES (%s, %s, 'LIVE', %s, %s, %s, %s, %s, NOW(), %s, %s, %s)
+                 level1_score, level2_score, level3_score, level4_score)
+            VALUES (%s, %s, 'LIVE', %s, %s, %s, %s, %s, NOW(), %s, %s, %s, %s)
             ON CONFLICT (session_id, organ)
             DO UPDATE SET
                 total_score     = EXCLUDED.total_score,
@@ -257,10 +264,11 @@ def update_score():
                 level1_score    = EXCLUDED.level1_score,
                 level2_score    = EXCLUDED.level2_score,
                 level3_score    = EXCLUDED.level3_score,
+                level4_score    = EXCLUDED.level4_score,
                 updated_at      = NOW()
         """, (session_id, user_id, total_score, organs_healed,
               correct, wrong, correct + wrong,
-              level1_score, level2_score, level3_score))
+              level1_score, level2_score, level3_score, level4_score))
 
         conn.commit()
         return jsonify({'success': True})
@@ -332,6 +340,7 @@ def save_progress():
     level1_score    = max(0, int(game_state.get('level1Score', 0)))
     level2_score    = max(0, int(game_state.get('level2Score', 0)))
     level3_score    = max(0, int(game_state.get('level3Score', 0)))
+    level4_score    = max(0, int(game_state.get('level4Score', 0)))
 
     seen, revision_list = set(), []
     for t in game_state.get('wrongTopics', []):
@@ -359,8 +368,8 @@ def save_progress():
                 (session_id, user_id, organ, total_score, organs_healed,
                  correct_answers, wrong_answers, total_questions,
                  revision_topics, updated_at,
-                 level1_score, level2_score, level3_score)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), %s, %s, %s)
+                 level1_score, level2_score, level3_score, level4_score)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), %s, %s, %s, %s)
             ON CONFLICT (session_id, organ)
             DO UPDATE SET
                 total_score     = EXCLUDED.total_score,
@@ -372,12 +381,13 @@ def save_progress():
                 level1_score    = EXCLUDED.level1_score,
                 level2_score    = EXCLUDED.level2_score,
                 level3_score    = EXCLUDED.level3_score,
+                level4_score    = EXCLUDED.level4_score,
                 updated_at      = NOW()
         """
         args = (session_id, user_id, None, total_score, organs_healed,
                 correct_answers, wrong_answers,
                 correct_answers + wrong_answers, revision_json,
-                level1_score, level2_score, level3_score)
+                level1_score, level2_score, level3_score, level4_score)
 
         cur.execute(score_upsert, args[:2] + ('FINAL',) + args[3:])
         cur.execute(score_upsert, args[:2] + ('LIVE',)  + args[3:])
@@ -442,7 +452,7 @@ def get_leaderboard():
                     sc.session_id, sc.user_id,
                     sc.total_score, sc.organs_healed,
                     sc.correct_answers, sc.wrong_answers, sc.total_questions,
-                    sc.level1_score, sc.level2_score, sc.level3_score
+                    sc.level1_score, sc.level2_score, sc.level3_score, sc.level4_score
                 FROM scores sc
                 WHERE sc.organ = 'LIVE'
                 ORDER BY sc.user_id, sc.total_score DESC
@@ -451,7 +461,7 @@ def get_leaderboard():
                 u.username,
                 b.total_score, b.organs_healed,
                 b.correct_answers, b.wrong_answers, b.total_questions,
-                b.level1_score, b.level2_score, b.level3_score,
+                b.level1_score, b.level2_score, b.level3_score, b.level4_score,
                 COALESCE(se.completed, FALSE) AS completed,
                 CASE WHEN COALESCE(se.completed, FALSE)
                      THEN COALESCE(f.revision_topics, '[]')
@@ -480,6 +490,7 @@ def get_leaderboard():
                 'level1_score':    row['level1_score'],
                 'level2_score':    row['level2_score'],
                 'level3_score':    row['level3_score'],
+                'level4_score':    row['level4_score'],
                 'completed':       row['completed'],
                 'status':          'COMPLETE' if row['completed'] else 'LIVE',
                 'revision_topics': topics,
@@ -520,6 +531,7 @@ def get_user_level_statuses(user_id):
         completed_levels = set()
         level1_complete = False
         level2_complete = False
+        level3_complete = False
         for row in rows:
             try:
                 gs = json.loads(row['game_state_json'] or '{}')
@@ -529,8 +541,11 @@ def get_user_level_statuses(user_id):
                 if gs.get('level2Complete'):
                     level2_complete = True
                     completed_levels.add(2)
-                if gs.get('level3Complete') or (row['completed'] and gs.get('currentLevel') == 3):
+                if gs.get('level3Complete'):
+                    level3_complete = True
                     completed_levels.add(3)
+                if gs.get('level4Complete') or (row['completed'] and gs.get('currentLevel') == 4):
+                    completed_levels.add(4)
                 lv = gs.get('currentLevel')
                 if row['completed'] and lv:
                     completed_levels.add(int(lv))
@@ -546,6 +561,8 @@ def get_user_level_statuses(user_id):
             elif lid == 2 and level1_complete:
                 statuses[lid] = 'available'
             elif lid == 3 and level2_complete:
+                statuses[lid] = 'available'
+            elif lid == 4 and level3_complete:
                 statuses[lid] = 'available'
             elif i > 0 and STATIC_LEVELS[i - 1]['id'] in completed_levels:
                 statuses[lid] = 'available'
@@ -569,13 +586,13 @@ def get_levels(user_id):
     Single DB query for quiz scores — no extra round trip.
     """
     statuses    = get_user_level_statuses(user_id)
-    quiz_scores = {1: None, 2: None, 3: None}
+    quiz_scores = {1: None, 2: None, 3: None, 4: None}
     conn = None
     try:
         conn = get_conn()
         cur  = get_cursor(conn)
         cur.execute("""
-            SELECT level1_score, level2_score, level3_score
+            SELECT level1_score, level2_score, level3_score, level4_score
             FROM scores
             WHERE user_id = %s AND organ = 'LIVE'
             ORDER BY total_score DESC
@@ -587,6 +604,7 @@ def get_levels(user_id):
                 1: row['level1_score'] or None,
                 2: row['level2_score'] or None,
                 3: row['level3_score'] or None,
+                4: row['level4_score'] or None,
             }
     except Exception:
         pass
@@ -642,16 +660,13 @@ def level_unlock():
         return jsonify({'error': 'Level not found'}), 404
 
     min_pass = current_level.get('min_pass_score', 60)
-    # Level 1 stores identification streak (not a %); L2/L3 send accuracy %
-    if level_id == 1:
-        passed = quiz_score > 0
-    else:
-        passed = quiz_score >= min_pass
+    # All levels use map-click run score (not accuracy %)
+    passed = quiz_score > 0
     current_idx   = next((i for i, lv in enumerate(STATIC_LEVELS) if lv['id'] == level_id), 0)
     next_level    = STATIC_LEVELS[current_idx + 1] if current_idx + 1 < len(STATIC_LEVELS) else None
     next_level_id = next_level['id'] if (next_level and passed) else None
 
-    score_col_map = {1: 'level1_score', 2: 'level2_score', 3: 'level3_score'}
+    score_col_map = {1: 'level1_score', 2: 'level2_score', 3: 'level3_score', 4: 'level4_score'}
     score_col     = score_col_map.get(level_id)
 
     if score_col and passed:
