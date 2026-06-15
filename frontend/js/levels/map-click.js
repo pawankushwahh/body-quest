@@ -736,19 +736,7 @@ function submitLevel1OrganAnswer(organId) {
 }
 
 function syncLevel1ResultMetrics(prefix) {
-  const organTotal = GAME_DATA?.organs?.length || 10;
-  recordLevelMaxStreak(GS.currentLevel);
-  syncLevelEndMaxStreak(prefix);
-
-  const scoreEl = $(`${prefix}-score-display`);
-  const streakEl = $(`${prefix}-streak-display`);
-  const organsEl = $(`${prefix}-organs-display`);
-  const attemptsEl = $(`${prefix}-attempts-display`);
-
-  if (scoreEl) scoreEl.textContent = GS.level1RunScore || 0;
-  if (streakEl) streakEl.textContent = GS.level1Streak;
-  if (organsEl) organsEl.textContent = `${GS.level1Identified.length} / ${organTotal}`;
-  if (attemptsEl) attemptsEl.textContent = GS.level1AttemptCount || 0;
+  syncLevelResultMetrics(prefix);
 }
 
 function renderLevel1CompleteScreen() {
@@ -757,26 +745,6 @@ function renderLevel1CompleteScreen() {
 
 function renderLevel1GameOverScreen() {
   renderMapClickLevelGameOverScreen(GS.currentLevel || 1);
-}
-
-function hideMcqCompleteExtras() {
-  document.querySelectorAll('.level-revision-block').forEach(el => el.classList.add('hidden'));
-}
-
-function syncMapClickResultMetrics(prefix) {
-  const organTotal = GAME_DATA?.organs?.length || 10;
-  recordLevelMaxStreak(GS.currentLevel);
-  syncLevelEndMaxStreak(prefix);
-
-  const scoreEl = $(`${prefix}-score-display`) || $(`${prefix}-end-score-display`);
-  const streakEl = $(`${prefix}-streak-display`) || $(`${prefix}-max-streak-display`);
-  const organsEl = $(`${prefix}-organs-display`) || $(`${prefix}-end-organs-display`);
-  const attemptsEl = $(`${prefix}-attempts-display`);
-
-  if (scoreEl) scoreEl.textContent = GS.level1RunScore || 0;
-  if (streakEl) streakEl.textContent = GS.level1Streak;
-  if (organsEl) organsEl.textContent = `${GS.level1Identified.length} / ${organTotal}`;
-  if (attemptsEl) attemptsEl.textContent = GS.level1AttemptCount || 0;
 }
 
 function renderMapClickLevelCompleteScreen(level) {
@@ -791,21 +759,15 @@ function renderMapClickLevelCompleteScreen(level) {
     return;
   }
 
-  hideMcqCompleteExtras();
   const prefix = level === 2 ? 'l2' : level === 3 ? 'l3' : 'l4';
   const title = $(`${prefix}-complete-title`);
   const msg = $(`${prefix}-complete-msg`);
-  const req = $(`${prefix}-pass-requirement`);
   const passActions = $(`${prefix}-pass-actions`);
   const failActions = $(`${prefix}-fail-actions`);
 
   if (title) title.textContent = `🎉 Level ${level} Complete!`;
   if (msg) {
     msg.textContent = `Great work! You matched all ${organTotal} organs by ${meta.label.toLowerCase()} with a streak of ${GS.level1Streak} and scored ${GS.level1RunScore || 0} points!`;
-  }
-  if (req) {
-    req.textContent = '✅ Passed';
-    req.className = 'level-pass-banner pass-met';
   }
   if (passActions) passActions.classList.remove('hidden');
   if (failActions) failActions.classList.add('hidden');
@@ -817,7 +779,7 @@ function renderMapClickLevelCompleteScreen(level) {
     continueBtn.textContent = 'View Final Results →';
     continueBtn.setAttribute('onclick', 'goToFinalComplete()');
   }
-  syncMapClickResultMetrics(prefix);
+  syncLevelResultMetrics(prefix);
 }
 
 function renderMapClickLevelGameOverScreen(level) {

@@ -88,35 +88,24 @@
 <div class="screen level-complete-screen" data-screen="level2-complete" id="screen-level2-complete">
   <div class="level-complete-bg level-complete-bg--2" aria-hidden="true"></div>
   <div class="level-complete-scroll">
-    <div class="level-complete-panel level-complete-panel--2">
-      <div class="level-complete-hero">
+    <div class="level-complete-panel level-complete-panel--2 level-complete-panel--l1-result">
+      <div class="level-complete-hero level-complete-hero--compact">
         <div class="level-complete-badge level-complete-badge--2" aria-hidden="true">🟡</div>
         <h1 class="healed-title level-complete-title" id="l2-complete-title">🎉 Level 2 Complete!</h1>
         <p class="healed-message level-complete-sub" id="l2-complete-msg">All organs investigated and healed!</p>
-        <div class="level-pass-banner" id="l2-pass-requirement">Need 70% accuracy to unlock Level 3</div>
       </div>
-      <div class="complete-stats complete-stats-level">
-        <div class="stat-card"><div class="stat-val" id="l2-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
-        <div class="stat-card"><div class="stat-val" id="l2-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
-        <div class="stat-card"><div class="stat-val" id="l2-organs-display">10</div><div class="stat-label">🫀 Organs Healed</div></div>
-        <div class="stat-card"><div class="stat-val" id="l2-acc-display">0%</div><div class="stat-label">📊 Accuracy</div></div>
-        <div class="stat-card stat-card-correct"><div class="stat-val" id="l2-correct-display">0</div><div class="stat-label">✅ Correct</div></div>
-        <div class="stat-card stat-card-wrong"><div class="stat-val" id="l2-wrong-display">0</div><div class="stat-label">❌ Wrong</div></div>
+      <div class="l1-result-dashboard" aria-label="Level 2 results">
+        <div class="l1-result-row l1-result-row--three">
+          <div class="stat-card stat-card-score"><div class="stat-val" id="l2-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
+          <div class="stat-card stat-card-streak"><div class="stat-val" id="l2-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
+          <div class="stat-card stat-card-attempts"><div class="stat-val" id="l2-attempts-display">0</div><div class="stat-label">📝 Attempts Used</div></div>
+        </div>
       </div>
-      <div class="revision-topics-section level-revision-block">
-        <div class="rev-topics-title">📌 Topics to Revise</div>
-        <div id="l2-revision-topics-box"></div>
-      </div>
-      <div class="revision-section level-revision-block">
-        <div class="revision-title">📚 REVISION QUIZ — Check What You Learned</div>
-        <div id="l2-revision-quiz"></div>
-        <button class="btn-ghost level-revision-btn" id="l2-check-revision-btn" onclick="checkRevision('l2')">Check My Answers ✓</button>
-      </div>
-      <div class="level-complete-actions" id="l2-pass-actions">
+      <div class="level-complete-actions level-complete-actions--compact" id="l2-pass-actions">
         <button class="btn-continue" onclick="startLevelAfterComplete(3)">Start Level 3 →</button>
         <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
       </div>
-      <div class="level-complete-actions hidden" id="l2-fail-actions">
+      <div class="level-complete-actions level-complete-actions--compact hidden" id="l2-fail-actions">
         <button class="btn-continue" onclick="retryCurrentLevel()">🔄 Retry Level 2</button>
         <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
       </div>
@@ -127,35 +116,24 @@
 <div class="screen level-complete-screen" data-screen="level3-complete" id="screen-level3-complete">
   <div class="level-complete-bg level-complete-bg--3" aria-hidden="true"></div>
   <div class="level-complete-scroll">
-    <div class="level-complete-panel level-complete-panel--3">
-      <div class="level-complete-hero">
+    <div class="level-complete-panel level-complete-panel--3 level-complete-panel--l1-result">
+      <div class="level-complete-hero level-complete-hero--compact">
         <div class="level-complete-badge level-complete-badge--3" aria-hidden="true">🔴</div>
         <h1 class="healed-title level-complete-title" id="l3-complete-title">🎉 Level 3 Complete!</h1>
         <p class="healed-message level-complete-sub" id="l3-complete-msg">You mastered advanced diagnosis!</p>
-        <div class="level-pass-banner" id="l3-pass-requirement">Need 80% accuracy to finish the game</div>
       </div>
-      <div class="complete-stats complete-stats-level">
-        <div class="stat-card"><div class="stat-val" id="l3-end-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
-        <div class="stat-card"><div class="stat-val" id="l3-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
-        <div class="stat-card"><div class="stat-val" id="l3-end-organs-display">10</div><div class="stat-label">🫀 Organs Healed</div></div>
-        <div class="stat-card"><div class="stat-val" id="l3-end-acc-display">0%</div><div class="stat-label">📊 Accuracy</div></div>
-        <div class="stat-card stat-card-correct"><div class="stat-val" id="l3-correct-display">0</div><div class="stat-label">✅ Correct</div></div>
-        <div class="stat-card stat-card-wrong"><div class="stat-val" id="l3-wrong-display">0</div><div class="stat-label">❌ Wrong</div></div>
+      <div class="l1-result-dashboard" aria-label="Level 3 results">
+        <div class="l1-result-row l1-result-row--three">
+          <div class="stat-card stat-card-score"><div class="stat-val" id="l3-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
+          <div class="stat-card stat-card-streak"><div class="stat-val" id="l3-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
+          <div class="stat-card stat-card-attempts"><div class="stat-val" id="l3-attempts-display">0</div><div class="stat-label">📝 Attempts Used</div></div>
+        </div>
       </div>
-      <div class="revision-topics-section level-revision-block">
-        <div class="rev-topics-title">📌 Topics to Revise</div>
-        <div id="l3-revision-topics-box"></div>
-      </div>
-      <div class="revision-section level-revision-block">
-        <div class="revision-title">📚 REVISION QUIZ — Check What You Learned</div>
-        <div id="l3-revision-quiz"></div>
-        <button class="btn-ghost level-revision-btn" id="l3-check-revision-btn" onclick="checkRevision('l3')">Check My Answers ✓</button>
-      </div>
-      <div class="level-complete-actions" id="l3-pass-actions">
+      <div class="level-complete-actions level-complete-actions--compact" id="l3-pass-actions">
         <button class="btn-continue" onclick="startLevelAfterComplete(4)">Start Level 4 →</button>
         <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
       </div>
-      <div class="level-complete-actions hidden" id="l3-fail-actions">
+      <div class="level-complete-actions level-complete-actions--compact hidden" id="l3-fail-actions">
         <button class="btn-continue" onclick="retryCurrentLevel()">🔄 Retry Level 3</button>
         <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
       </div>
@@ -166,23 +144,24 @@
 <div class="screen level-complete-screen" data-screen="level4-complete" id="screen-level4-complete">
   <div class="level-complete-bg level-complete-bg--3" aria-hidden="true"></div>
   <div class="level-complete-scroll">
-    <div class="level-complete-panel level-complete-panel--3">
-      <div class="level-complete-hero">
+    <div class="level-complete-panel level-complete-panel--3 level-complete-panel--l1-result">
+      <div class="level-complete-hero level-complete-hero--compact">
         <div class="level-complete-badge level-complete-badge--4" aria-hidden="true">🟣</div>
         <h1 class="healed-title level-complete-title" id="l4-complete-title">🎉 Level 4 Complete!</h1>
         <p class="healed-message level-complete-sub" id="l4-complete-msg">You matched all symptoms to organs!</p>
-        <div class="level-pass-banner" id="l4-pass-requirement">✅ Passed</div>
       </div>
-      <div class="complete-stats complete-stats-level">
-        <div class="stat-card"><div class="stat-val" id="l4-end-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
-        <div class="stat-card"><div class="stat-val" id="l4-max-streak-display">0</div><div class="stat-label">🏆 Max Streak</div></div>
-        <div class="stat-card"><div class="stat-val" id="l4-end-organs-display">10</div><div class="stat-label">🫀 Organs Identified</div></div>
+      <div class="l1-result-dashboard" aria-label="Level 4 results">
+        <div class="l1-result-row l1-result-row--three">
+          <div class="stat-card stat-card-score"><div class="stat-val" id="l4-score-display">0</div><div class="stat-label">🌟 Total Score</div></div>
+          <div class="stat-card stat-card-streak"><div class="stat-val" id="l4-streak-display">0</div><div class="stat-label">🔥 Final Streak</div></div>
+          <div class="stat-card stat-card-attempts"><div class="stat-val" id="l4-attempts-display">0</div><div class="stat-label">📝 Attempts Used</div></div>
+        </div>
       </div>
-      <div class="level-complete-actions" id="l4-pass-actions">
+      <div class="level-complete-actions level-complete-actions--compact" id="l4-pass-actions">
         <button class="btn-continue" onclick="goToFinalComplete()">View Final Results →</button>
         <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
       </div>
-      <div class="level-complete-actions hidden" id="l4-fail-actions">
+      <div class="level-complete-actions level-complete-actions--compact hidden" id="l4-fail-actions">
         <button class="btn-continue" onclick="retryCurrentLevel()">🔄 Retry Level 4</button>
         <button class="btn-menu" onclick="goToLevelSelect()">Level Select</button>
       </div>
@@ -560,66 +539,27 @@
 </div>
 
 <!-- SCREEN: COMPLETE -->
-<div class="screen" data-screen="complete" id="screen-complete">
-  <div class="complete-scroll">
-  <div class="complete-content">
-    <span class="trophy-icon">🏆</span>
-    <h1 class="complete-title" id="complete-main-title">🏆 All Levels Complete!</h1>
-    <p class="complete-sub">Outstanding work! You completed all four levels!</p>
-    <div class="complete-stats complete-stats-6">
-      <div class="stat-card">
-        <div class="stat-val" id="final-score-display">0</div>
-        <div class="stat-label">🌟 Combined Score</div>
+<div class="screen level-complete-screen" data-screen="complete" id="screen-complete">
+  <div class="level-complete-bg level-complete-bg--2" aria-hidden="true"></div>
+  <div class="level-complete-scroll">
+    <div class="level-complete-panel level-complete-panel--1 level-complete-panel--l1-result">
+      <div class="level-complete-hero level-complete-hero--compact">
+        <div class="level-complete-badge level-complete-badge--1" aria-hidden="true">🏆</div>
+        <h1 class="healed-title level-complete-title" id="complete-main-title">🏆 All Levels Complete!</h1>
+        <p class="healed-message level-complete-sub" id="complete-main-sub">Outstanding work! You completed all four levels!</p>
       </div>
-      <div class="stat-card">
-        <div class="stat-val" id="l1-final-display">0</div>
-        <div class="stat-label">🟢 Level 1 Score</div>
+      <div class="l1-result-dashboard" aria-label="Final results">
+        <div class="l1-result-row l1-result-row--three">
+          <div class="stat-card stat-card-score"><div class="stat-val" id="final-score-display">0</div><div class="stat-label">🌟 Combined Score</div></div>
+          <div class="stat-card stat-card-streak"><div class="stat-val" id="final-grade-display">A+</div><div class="stat-label">🎓 Overall Grade</div></div>
+          <div class="stat-card stat-card-attempts"><div class="stat-val" id="final-streak-display">0</div><div class="stat-label">🔥 Best Streak</div></div>
+        </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-val" id="l2-final-display">0</div>
-        <div class="stat-label">🟡 Level 2 Score</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-val" id="l3-final-display">0</div>
-        <div class="stat-label">🔴 Level 3 Score</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-val" id="l4-final-display">0</div>
-        <div class="stat-label">🟣 Level 4 Score</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-val" id="grade-display">A+</div>
-        <div class="stat-label">🎓 Overall Grade</div>
+      <div class="level-complete-actions level-complete-actions--compact">
+        <button class="btn-continue" onclick="restartGame()">🔄 Play Again</button>
+        <button class="btn-menu" onclick="showLeaderboard()">📊 My Progress</button>
       </div>
     </div>
-    <div class="complete-stats complete-stats-2" style="margin-top:8px">
-      <div class="stat-card stat-card-correct">
-        <div class="stat-val" id="total-correct-display" style="color:var(--green)">0</div>
-        <div class="stat-label">✅ Total Correct</div>
-      </div>
-      <div class="stat-card stat-card-wrong">
-        <div class="stat-val" id="total-wrong-display" style="color:var(--red)">0</div>
-        <div class="stat-label">❌ Total Wrong</div>
-      </div>
-    </div>
-    <!-- Organs summary -->
-    <div class="organs-summary" id="organs-summary"></div>
-    <!-- Topics to Revise -->
-    <div class="revision-topics-section">
-      <div class="rev-topics-title">📌 Topics to Revise</div>
-      <div id="revision-topics-box"></div>
-    </div>
-    <!-- Revision Quiz -->
-    <div class="revision-section">
-      <div class="revision-title">📚 REVISION QUIZ — Test What You Learned</div>
-      <div id="revision-quiz"></div>
-      <button class="btn-ghost" style="margin-top:12px;width:100%;" id="check-revision-btn" onclick="checkRevision()">Check My Answers ✓</button>
-    </div>
-    <div class="complete-actions">
-      <button class="btn-primary" onclick="restartGame()">🔄 Play Again</button>
-      <button class="btn-ghost" onclick="showLeaderboard()">📊 My Progress</button>
-    </div>
-  </div>
   </div>
 </div>
 

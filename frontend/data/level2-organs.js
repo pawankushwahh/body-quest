@@ -426,7 +426,7 @@ const ORGANS_LEVEL2 = {
     "steps": [
       {
         "type": "identify",
-        "question": "Rohan cannot focus in school and forgets things easily. Which condition is affecting his Brain?",
+        "question": "Rohan cannot focus in school and forgets things easily. Which organ is most likely being affected??",
         "options": [
           "Lack of Concentration",
           "Night Blindness",

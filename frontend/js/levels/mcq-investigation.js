@@ -14,84 +14,50 @@ function levelRunPassed(level) {
 }
 
 function syncLevelEndStats(prefix) {
-  const acc = calcAnswerAccuracy();
-  const scoreEl = $(`${prefix}-score-display`) || $(`${prefix}-end-score-display`);
-  const organsEl = $(`${prefix}-organs-display`) || $(`${prefix}-end-organs-display`);
-  const accEl = $(`${prefix}-acc-display`) || $(`${prefix}-end-acc-display`);
-  const cwEl = $(`${prefix}-cw-display`) || $(`${prefix}-end-cw-display`);
-  if (scoreEl) {
-    const levelPts = isLevelReplay()
-      ? getLevelRunScore()
-      : prefix === 'l2'
-        ? (GS.level2Score || getLevelRunScore())
-        : prefix === 'l3'
-          ? (GS.level3Score || getLevelRunScore())
-          : getLevelRunScore();
-    scoreEl.textContent = levelPts;
-  }
-  if (organsEl) organsEl.textContent = GS.organsHealed.length;
-  if (accEl) accEl.textContent = acc + '%';
-  const correctEl = $(`${prefix}-correct-display`);
-  const wrongEl   = $(`${prefix}-wrong-display`);
-  if (correctEl) correctEl.textContent = GS.totalCorrect;
-  if (wrongEl) wrongEl.textContent = GS.totalWrong;
-  if (cwEl) cwEl.textContent = `${GS.totalCorrect} / ${GS.totalWrong}`;
-  syncLevelEndMaxStreak(prefix);
-  return acc;
+  syncLevelResultMetrics(prefix);
+  return calcAnswerAccuracy();
 }
 
 function renderLevel2EndScreen(passed, acc) {
   const min = LEVEL_PASS_MIN[2];
   const title = $('l2-complete-title');
   const msg = $('l2-complete-msg');
-  const req = $('l2-pass-requirement');
   const passActions = $('l2-pass-actions');
   const failActions = $('l2-fail-actions');
+  const score = GS.level2Score || getLevelRunScore();
 
   if (title) {
+    title.classList.toggle('level-complete-title--fail', !passed);
     title.textContent = passed ? '🎉 Level 2 Complete!' : '📚 Level 2 — Try Again';
   }
   if (msg) {
     msg.textContent = passed
-      ? `Great work! You healed all organs with ${acc}% accuracy (need ${min}% to pass).`
+      ? `Great work! You healed all organs with ${acc}% accuracy and scored ${score} points!`
       : `You healed all 10 organs, but your accuracy was ${acc}%. You need at least ${min}% to unlock Level 3.`;
-  }
-  if (req) {
-    req.textContent = passed
-      ? `✅ Passed — ${min}% accuracy required`
-      : `Need ${min}% accuracy — you scored ${acc}%`;
-    req.className = passed ? 'level-pass-banner pass-met' : 'level-pass-banner pass-miss';
   }
   if (passActions) passActions.classList.toggle('hidden', !passed);
   if (failActions) failActions.classList.toggle('hidden', passed);
-  renderLevelRevision('l2');
 }
 
 function renderLevel3EndScreen(passed, acc) {
   const min = LEVEL_PASS_MIN[3];
   const title = $('l3-complete-title');
   const msg = $('l3-complete-msg');
-  const req = $('l3-pass-requirement');
   const passActions = $('l3-pass-actions');
   const failActions = $('l3-fail-actions');
+  const score = GS.level3Score || getLevelRunScore();
 
   if (title) {
+    title.classList.toggle('level-complete-title--fail', !passed);
     title.textContent = passed ? '🎉 Level 3 Complete!' : '📚 Level 3 — Try Again';
   }
   if (msg) {
     msg.textContent = passed
-      ? `Outstanding! ${acc}% accuracy — you passed the final level (need ${min}%).`
+      ? `Outstanding! You finished with ${acc}% accuracy and scored ${score} points!`
       : `You finished all organs, but accuracy was ${acc}%. Score at least ${min}% to complete the game.`;
-  }
-  if (req) {
-    req.textContent = passed
-      ? `✅ Passed — ${min}% accuracy required`
-      : `Need ${min}% accuracy — you scored ${acc}%`;
-    req.className = passed ? 'level-pass-banner pass-met' : 'level-pass-banner pass-miss';
   }
   if (passActions) passActions.classList.toggle('hidden', !passed);
   if (failActions) failActions.classList.toggle('hidden', passed);
-  renderLevelRevision('l3');
 }
 
 function retryCurrentLevel() {
@@ -784,33 +750,19 @@ function gameComplete(accuracyPct) {
 
 function renderCompleteScreen(accuracyPct) {
   const combined = getOverallScore();
-  const fs = $('final-score-display'); if (fs) fs.textContent = combined;
-  const l1 = $('l1-final-display'); if (l1) l1.textContent = GS.level1Score || 0;
-  const l2 = $('l2-final-display'); if (l2) l2.textContent = GS.level2Score || 0;
-  const l3 = $('l3-final-display'); if (l3) l3.textContent = GS.level3Score || 0;
-  const l4 = $('l4-final-display'); if (l4) l4.textContent = GS.level4Score || 0;
-  const oh = $('organs-healed-count'); if (oh) oh.textContent = GS.organsHealed.length;
-  const tc = $('total-correct-display'); if (tc) tc.textContent = GS.totalCorrect;
-  const tw = $('total-wrong-display');   if (tw) tw.textContent = GS.totalWrong;
   const total = GS.totalCorrect + GS.totalWrong;
   const acc   = accuracyPct != null ? accuracyPct : (total > 0 ? Math.round((GS.totalCorrect/total)*100) : 100);
-  const accEl = $('final-acc-display'); if (accEl) accEl.textContent = acc + '%';
-  const gr    = $('grade-display');
-  if (gr) gr.textContent = gradeFromAccuracy(acc);
+  const grade = gradeFromAccuracy(acc);
+
+  const fs = $('final-score-display'); if (fs) fs.textContent = combined;
+  const gr = $('final-grade-display'); if (gr) gr.textContent = grade;
+  const st = $('final-streak-display'); if (st) st.textContent = getBestOverallStreak();
   const title = $('complete-main-title');
   if (title) title.textContent = '🏆 All Levels Complete!';
-  const sub = document.querySelector('.complete-sub');
+  const sub = $('complete-main-sub');
   if (sub) {
-    sub.innerHTML = `Outstanding work! You completed all four levels with a combined score of <strong>${combined}</strong>. Grade: <strong>${gradeFromAccuracy(acc)}</strong>.`;
+    sub.textContent = `Outstanding work! You completed all four levels with a combined score of ${combined}. Grade: ${grade}.`;
   }
-  const os = $('organs-summary');
-  if (os && typeof ORGANS_BY_ID !== 'undefined') {
-    os.innerHTML = ALL_ORGAN_IDS.map(id => {
-      const o = ORGANS_BY_ID[id];
-      return `<div class="organ-summary-chip">${o.icon} ${o.name} — ${o.disease} ✓</div>`;
-    }).join('');
-  }
-  renderLevelRevision('final');
 }
 
 function revisionKey(prefix) {

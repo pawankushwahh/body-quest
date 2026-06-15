@@ -389,12 +389,68 @@ function getLevelMaxStreak(level) {
 }
 
 function syncLevelEndMaxStreak(prefix) {
-  const el = $(`${prefix}-max-streak-display`);
+  const el = $(`${prefix}-streak-display`) || $(`${prefix}-max-streak-display`);
   if (!el) return;
-  const levelMap = { l1: 1, l2: 2, l3: 3, l4: 4 };
+  const levelMap = { l1: 1, l2: 2, l3: 3, l4: 4, l1go: 1 };
   const level = levelMap[prefix] || 1;
   recordLevelMaxStreak(level);
-  el.textContent = getLevelMaxStreak(level);
+  if (isMapClickLevel() || level === 1) {
+    el.textContent = GS.level1Streak ?? 0;
+    return;
+  }
+  if (level === 2) el.textContent = GS.level2Streak ?? 0;
+  else if (level === 3) el.textContent = GS.level3Streak ?? 0;
+  else el.textContent = getLevelMaxStreak(level);
+}
+
+function syncLevelResultMetrics(prefix) {
+  const levelMap = { l1: 1, l2: 2, l3: 3, l4: 4, l1go: 1 };
+  const level = levelMap[prefix] || GS.currentLevel || 1;
+  recordLevelMaxStreak(level);
+
+  const scoreEl = $(`${prefix}-score-display`);
+  const streakEl = $(`${prefix}-streak-display`);
+  const attemptsEl = $(`${prefix}-attempts-display`);
+
+  if (isMapClickLevel()) {
+    if (scoreEl) scoreEl.textContent = GS.level1RunScore || 0;
+    if (streakEl) streakEl.textContent = GS.level1Streak ?? 0;
+    if (attemptsEl) attemptsEl.textContent = GS.level1AttemptCount || 0;
+    return;
+  }
+
+  if (scoreEl) {
+    const levelPts = isLevelReplay()
+      ? getLevelRunScore()
+      : level === 2
+        ? (GS.level2Score || getLevelRunScore())
+        : level === 3
+          ? (GS.level3Score || getLevelRunScore())
+          : getLevelRunScore();
+    scoreEl.textContent = levelPts;
+  }
+  if (streakEl) {
+    streakEl.textContent = level === 2
+      ? (GS.level2Streak ?? 0)
+      : level === 3
+        ? (GS.level3Streak ?? 0)
+        : (GS.level1Streak ?? 0);
+  }
+  if (attemptsEl) {
+    attemptsEl.textContent = (GS.totalCorrect || 0) + (GS.totalWrong || 0);
+  }
+}
+
+function getBestOverallStreak() {
+  return Math.max(
+    GS.level1MaxStreak || 0,
+    GS.level2MaxStreak || 0,
+    GS.level3MaxStreak || 0,
+    GS.level4MaxStreak || 0,
+    GS.level1Streak || 0,
+    GS.level2Streak || 0,
+    GS.level3Streak || 0
+  );
 }
 
 function adjustLevelRunStreak(correct) {

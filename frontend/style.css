@@ -626,8 +626,8 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   margin:8px 0 0;font-size:.68rem;color:var(--text-dim);text-align:center;line-height:1.35}
 /* ── Level complete screens (L1 / L2 / L3) ── */
 .level-complete-screen{
-  flex-direction:column;align-items:stretch;justify-content:flex-start;
-  min-height:100vh;overflow:hidden;
+  flex-direction:column;align-items:stretch;justify-content:center;
+  min-height:100dvh;min-height:100vh;overflow:hidden;
   background:radial-gradient(ellipse 80% 70% at 50% 35%,#0a1a3a 0%,#04091a 60%,#020610 100%)}
 .level-complete-bg{
   position:absolute;inset:0;pointer-events:none;
@@ -639,8 +639,8 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 .level-complete-bg--3{
   background:radial-gradient(ellipse 55% 45% at 50% 18%,rgba(255,107,107,.1) 0,transparent 65%)}
 .level-complete-scroll{
-  position:relative;z-index:1;flex:1;overflow-y:auto;
-  padding:28px 16px 36px;display:flex;justify-content:center}
+  position:relative;z-index:1;flex:0 1 auto;overflow:visible;
+  padding:16px 14px;display:flex;justify-content:center;align-items:center}
 .level-complete-panel{
   width:100%;max-width:680px;text-align:center;
   background:linear-gradient(160deg,rgba(12,22,42,.97),rgba(8,15,32,.99));
@@ -672,19 +672,13 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
 .level-pass-banner.pass-met{color:var(--green);border-color:rgba(46,213,115,.35);background:rgba(46,213,115,.08)}
 .level-pass-banner.pass-miss{color:var(--gold);border-color:rgba(255,215,0,.35);background:rgba(255,215,0,.08)}
 .complete-stats-level{
-  grid-template-columns:repeat(3,1fr)!important;gap:10px;margin-bottom:18px}
+  grid-template-columns:repeat(2,1fr)!important;gap:10px;margin-bottom:18px;max-width:520px;margin-left:auto;margin-right:auto}
 .complete-stats-level .stat-card{padding:14px 10px}
 .complete-stats-level .stat-val{font-size:clamp(1.25rem,3.5vw,1.75rem)}
 .complete-stats-level .stat-label{font-size:.72rem}
-.complete-stats-level .stat-card-correct .stat-val{color:var(--green)}
-.complete-stats-level .stat-card-wrong .stat-val{color:var(--red)}
-/* Level 1 result — compact 3+2 dashboard */
-#screen-level1-complete.level-complete-screen,
-#screen-level1-gameover.level-complete-screen{
-  justify-content:center;min-height:100dvh;min-height:100vh}
-#screen-level1-complete .level-complete-scroll,
-#screen-level1-gameover .level-complete-scroll{
-  flex:0 1 auto;align-items:center;padding:16px 14px;overflow:visible}
+.complete-stats-level.complete-stats-3{grid-template-columns:repeat(3,1fr)!important;max-width:none}
+.complete-stats-level.complete-stats-4{grid-template-columns:repeat(2,1fr)!important}
+/* Level complete — compact result dashboard (all levels) */
 .level-complete-panel--l1-result{
   max-width:620px;padding:22px 22px 16px;margin:0 auto}
 .level-complete-hero--compact{margin-bottom:14px}
@@ -791,9 +785,7 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   background:none;background-clip:unset;
   text-transform:uppercase;letter-spacing:.06em}
 @media(max-width:600px){
-  .complete-stats-level{grid-template-columns:repeat(2,1fr)!important}
-  #screen-level1-complete .level-complete-scroll,
-  #screen-level1-gameover .level-complete-scroll{padding:12px 10px}
+  .level-complete-scroll{padding:12px 10px}
   .level-complete-panel--l1-result{padding:18px 14px 14px}
   .l1-result-row--top{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   .l1-result-row--bottom{gap:10px}
@@ -801,7 +793,6 @@ button.body-hotspot{margin:0;font-family:inherit;color:inherit;-webkit-appearanc
   .l1-result-dashboard .stat-card{min-height:78px;padding:12px 8px}
   .l1-result-dashboard .stat-val{font-size:clamp(1.1rem,4.5vw,1.5rem)}
   .l1-result-dashboard .stat-label{font-size:.68rem}
-  .level-complete-scroll{padding:20px 12px 28px}
   .level-complete-panel{padding:20px 14px 18px}
 }
 
