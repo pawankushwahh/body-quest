@@ -247,6 +247,7 @@ function syncLevel1PatientUI(isMapClick) {
 }
 
 function initLevel1() {
+  syncLevel1IdentifiedWithStreak();
   const title = $('ps-screen-title');
   if (title) title.textContent = getMapClickPromptMeta().title;
   GS.level1AwaitingNext = false;
@@ -298,7 +299,7 @@ function initLevel1() {
     failMapClickLevel();
   } else {
     const hasActiveTarget = GS.level1TargetOrgan
-      && !GS.level1Identified.includes(GS.level1TargetOrgan);
+      && isLevel1OrganEligibleForQuestions(GS.level1TargetOrgan);
     pickNextLevel1Target(!hasActiveTarget);
   }
 }
@@ -379,6 +380,33 @@ function markLevel1SymptomUsed(organId, symptomText) {
   }
 }
 
+/** Identified organs are only locked out of the pool while the streak is active. */
+function syncLevel1IdentifiedWithStreak() {
+  if ((GS.level1Streak || 0) <= 0) {
+    GS.level1Identified = [];
+  }
+}
+
+function isLevel1OrganEligibleForQuestions(organId) {
+  syncLevel1IdentifiedWithStreak();
+  if ((GS.level1Streak || 0) <= 0) return true;
+  return !GS.level1Identified.includes(organId);
+}
+
+function markLevel1OrganIdentified(organId) {
+  if (!organId) return;
+  syncLevel1IdentifiedWithStreak();
+  if (!GS.level1Identified.includes(organId)) {
+    GS.level1Identified.push(organId);
+  }
+}
+
+function resetLevel1StreakIdentifiedState() {
+  GS.level1Streak = 0;
+  GS.level1Identified = [];
+  GS.level1UsedSymptoms = {};
+}
+
 function getLevel1UnusedSymptoms(organId) {
   const organ = getLevel1OrganRecord(organId);
   if (!organ) return [];
@@ -400,10 +428,11 @@ function level1AttemptsExhausted() {
 }
 
 function buildLevel1AvailableQuestions() {
+  syncLevel1IdentifiedWithStreak();
   const available = [];
   const organs = GAME_DATA?.organs || [];
   for (const o of organs) {
-    if (GS.level1Identified.includes(o.id)) continue;
+    if (!isLevel1OrganEligibleForQuestions(o.id)) continue;
     for (const symptom of getLevel1QuestionPool(o)) {
       available.push({ organId: o.id, symptom });
     }
@@ -418,7 +447,8 @@ function level1AllOrgansIdentified() {
 
 function pickRandomLevel1Question() {
   if (level1AttemptsExhausted()) return null;
-  const available = buildLevel1AvailableQuestions();
+  const available = buildLevel1AvailableQuestions()
+    .filter(q => isLevel1OrganEligibleForQuestions(q.organId));
   if (!available.length) return null;
   return available[Math.floor(Math.random() * available.length)];
 }
@@ -606,7 +636,7 @@ function onLevel1NextQuestion() {
   pickNextLevel1Target(true);
 }
 
-function pickNextLevel1Target() {
+function pickNextLevel1Target(forceNew = true) {
   hideLevel1AnswerUI();
   collapseLevel1Guidelines();
   restoreLevel1LeftPanel();
@@ -621,6 +651,20 @@ function pickNextLevel1Target() {
   if (level1AttemptsExhausted()) {
     failMapClickLevel();
     return;
+  }
+
+  syncLevel1IdentifiedWithStreak();
+
+  if (!forceNew && GS.level1TargetOrgan && isLevel1OrganEligibleForQuestions(GS.level1TargetOrgan)) {
+    const symptom = GS.level1LastSymptomText
+      || getLevel1QuestionPool(getLevel1OrganRecord(GS.level1TargetOrgan))?.[0]
+      || '';
+    if (symptom) {
+      updateLevel1ChallengeUI(symptom);
+      renderBodyMap();
+      renderOrganSidebar();
+      return;
+    }
   }
 
   const pick = pickRandomLevel1Question();
@@ -661,7 +705,10 @@ function onBodyHotspotClick(organId, evt) {
 function submitLevel1OrganAnswer(organId) {
   if (!isMapClickLevel() || !GS.level1TargetOrgan) return;
   if (GS.level1AwaitingNext) return;
-  if (GS.level1Identified.includes(organId) && organId !== GS.level1TargetOrgan) {
+  syncLevel1IdentifiedWithStreak();
+  if ((GS.level1Streak || 0) > 0
+    && GS.level1Identified.includes(organId)
+    && organId !== GS.level1TargetOrgan) {
     const hint = getMapClickPromptMeta().matchHint;
     showToast(`That organ is already identified — find the one ${hint}`, 'info');
     return;
@@ -671,18 +718,17 @@ function submitLevel1OrganAnswer(organId) {
 
   if (organId === GS.level1TargetOrgan) {
     GS.level1Streak++;
+    markLevel1OrganIdentified(organId);
     recordLevelMaxStreak(GS.currentLevel);
     recordStreakEvent(GS.currentLevel, true);
     GS.level1RunScore = (GS.level1RunScore || 0) + LEVEL1_POINTS_CORRECT;
-    if (!GS.level1Identified.includes(organId)) GS.level1Identified.push(organId);
     syncLevel1StreakUI();
     saveGameState({ completed: false });
     showLevel1AnswerFeedback(true, organId);
   } else {
     GS.level1RunScore = (GS.level1RunScore || 0) + LEVEL1_POINTS_WRONG;
-    GS.level1Streak = 0;
+    resetLevel1StreakIdentifiedState();
     recordStreakEvent(GS.currentLevel, false);
-    GS.level1Identified = [];
     syncLevel1StreakUI();
     saveGameState({ completed: false });
     showLevel1AnswerFeedback(false, organId);
@@ -872,7 +918,7 @@ function renderOrganSidebar() {
   const isL1 = isLevel1Identify();
   el.innerHTML = GAME_DATA.organs.map(o => {
     const healed = GS.organsHealed.includes(o.id);
-    const identified = GS.level1Identified.includes(o.id);
+    const identified = (GS.level1Streak || 0) > 0 && GS.level1Identified.includes(o.id);
     const done = isL1 ? identified : healed;
     const click = isL1 ? '' : `onclick="selectOrgan('${o.id}')"`;
     const status = isL1

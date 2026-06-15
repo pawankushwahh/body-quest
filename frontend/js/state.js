@@ -129,7 +129,7 @@ const LEVEL_CARD_UI = {
 const MAP_CLICK_PROMPT_META = {
   function: { label: 'Function clue', title: 'MATCH FUNCTIONS', matchHint: 'matching the function' },
   disease:  { label: 'Disease clue', title: 'MATCH DISEASES', matchHint: 'matching the disease' },
-  food:     { label: 'Food clue', title: 'MATCH FOODS', matchHint: 'matching the food' },
+  food:     { label: 'Food + hint', title: 'MATCH FOODS', matchHint: 'matching the food and hint' },
   symptom:  { label: 'Symptom clue', title: 'MATCH SYMPTOMS', matchHint: 'matching the symptom' }
 };
 

@@ -1,6 +1,7 @@
 // BODY QUEST — Level 3 — Advanced Diagnosis (Mixed Concepts)
 // All questions are NEW — no overlap with Level 2.
 // Harder distractors, scenario-based reasoning, NCERT Grade 9–10 Step 5 concepts.
+// challengeFoodPrompts: Level 3 map-click clues (food + organ-related hint, no organ name).
 
 const ORGANS_LEVEL3 = {
   "blood": {
@@ -8,6 +9,13 @@ const ORGANS_LEVEL3 = {
       "text": "Rohan, 14, visits the school clinic after fainting during morning assembly. The nurse notes his conjunctiva (inner eyelid) is pale white instead of pink, his nails have a concave (spoon-shaped) curve, and his heart rate is faster than normal. His diet log shows he eats mostly white rice, bread, and tea — and his mother mentions he rarely eats dal, leafy greens, or citrus fruits.",
       "hint": "Spoon-shaped nails and pale conjunctiva are clinical markers — think about what the blood is missing and why tea might make it worse."
     },
+    "challengeFoodPrompts": [
+      { "food": "Spinach + lemon juice", "emoji": "🥬", "hint": "Plant iron paired with Vitamin C helps rebuild the oxygen-carrying protein in red blood cells." },
+      { "food": "Spinach + lemon juice", "emoji": "🥬", "hint": "This combo converts non-heme iron to an absorbable form — key when hemoglobin is low and conjunctiva looks pale." },
+      { "food": "Spinach + lemon juice", "emoji": "🥬", "hint": "Leafy greens with citrus restore the mineral shortage behind spoon-shaped nails and fainting." },
+      { "food": "Spinach + lemon juice", "emoji": "🥬", "hint": "Delivers iron plus an absorption booster — the pairing tea at mealtimes tends to block." },
+      { "food": "Spinach + lemon juice", "emoji": "🥬", "hint": "Fixes the Fe²⁺ absorption problem that leaves red cells unable to carry enough oxygen." }
+    ],
     "steps": [
       {
         "type": "identify",
@@ -97,6 +105,13 @@ const ORGANS_LEVEL3 = {
       "text": "During a school eye check-up, Rohan struggles to read a chart in the dimly lit room but reads it perfectly when the lights are turned up. The doctor examines his eye and notes that the surface of his eye (cornea) looks slightly dull and dry — a condition called xerophthalmia. Rohan's diet consists mainly of rice, roti, and tea; he never eats eggs, liver, or orange-yellow vegetables.",
       "hint": "Xerophthalmia is a progressive condition — the same deficiency that causes night blindness can eventually lead to corneal damage."
     },
+    "challengeFoodPrompts": [
+      { "food": "Egg yolk", "emoji": "🥚", "hint": "Preformed retinol — the most bioavailable Vitamin A for making rhodopsin in dim-light vision." },
+      { "food": "Egg yolk", "emoji": "🥚", "hint": "Animal-source Vitamin A the body uses directly, without converting beta-carotene from plants." },
+      { "food": "Egg yolk", "emoji": "🥚", "hint": "Restores the nutrient shortage behind dry cornea and trouble reading in low light." },
+      { "food": "Egg yolk", "emoji": "🥚", "hint": "Fat-soluble Vitamin A that rod cells depend on when rhodopsin must regenerate after light exposure." },
+      { "food": "Egg yolk", "emoji": "🥚", "hint": "Best source of ready-to-use retinol when a diet skips eggs, liver, and orange-yellow vegetables." }
+    ],
     "steps": [
       {
         "type": "identify",
@@ -186,6 +201,13 @@ const ORGANS_LEVEL3 = {
       "text": "A doctor examines Rohan and notices a slight bowing of his legs, a visible swelling at the wrists where growth plates are, and small bumps along his ribs (called 'rachitic rosary'). Blood tests show low serum calcium and high PTH (parathyroid hormone). Rohan lives in a high-rise apartment and goes to school before sunrise and returns after sunset, meaning he gets almost no sunlight exposure. He also avoids milk and fish.",
       "hint": "PTH rises when blood calcium falls — the body is trying to compensate by pulling calcium from somewhere else."
     },
+    "challengeFoodPrompts": [
+      { "food": "Fortified milk", "emoji": "🥛", "hint": "Delivers both the sunshine vitamin and the mineral that hardens growing bone matrix." },
+      { "food": "Fortified milk", "emoji": "🥛", "hint": "Calcium plus Vitamin D — the pair that prevents bowed legs and growth-plate swelling." },
+      { "food": "Fortified milk", "emoji": "🥛", "hint": "When PTH is high from low blood calcium, this food restores what the skeleton needs to mineralise." },
+      { "food": "Fortified milk", "emoji": "🥛", "hint": "Without sunlight, dietary Vitamin D from this source helps the gut absorb bone-building minerals." },
+      { "food": "Fortified milk", "emoji": "🥛", "hint": "Doubly effective against rachitic rosary — provides both structural calcium and the vitamin that unlocks its absorption." }
+    ],
     "steps": [
       {
         "type": "identify",
@@ -275,6 +297,13 @@ const ORGANS_LEVEL3 = {
       "text": "Rohan's PE teacher notices he is always the last to finish the 400m run and frequently stops to cough. At the clinic, the doctor measures his peak expiratory flow (how hard he can blow air out) and finds it reduced. Rohan lives near a busy road, smokes passive cigarette smoke at home, and has eaten almost no citrus fruits or amla for months. His airway lining shows early signs of inflammation.",
       "hint": "The airways are lined with cells vulnerable to oxidative damage — one vitamin protects these cells directly."
     },
+    "challengeFoodPrompts": [
+      { "food": "Amla (Indian gooseberry)", "emoji": "🫐", "hint": "Far more Vitamin C per gram than oranges — neutralises free radicals from smoke in airway cells." },
+      { "food": "Amla (Indian gooseberry)", "emoji": "🫐", "hint": "This antioxidant protects cilia and the lining that sweeps mucus out of inflamed airways." },
+      { "food": "Amla (Indian gooseberry)", "emoji": "🫐", "hint": "When peak expiratory flow is low and cough persists, this fruit restores the vitamin the respiratory tract lacks." },
+      { "food": "Amla (Indian gooseberry)", "emoji": "🫐", "hint": "Water-soluble antioxidant that donates electrons before smoke damages cell membranes in the breathing passages." },
+      { "food": "Amla (Indian gooseberry)", "emoji": "🫐", "hint": "The densest natural Vitamin C source in an Indian diet for oxidative stress in gas-exchange tissue." }
+    ],
     "steps": [
       {
         "type": "identify",
@@ -364,6 +393,13 @@ const ORGANS_LEVEL3 = {
       "text": "Rohan visits the doctor after weeks of a burning sensation in his upper stomach after meals, nausea, and occasional vomiting. The doctor notes he skips breakfast, eats large meals twice a day, drinks cola with every meal, and regularly uses pain-relief tablets (NSAIDs) for sports injuries. An endoscopy shows mild erosion of the stomach lining. His diet has almost no whole grains, fruits, or fibrous vegetables.",
       "hint": "The stomach lining has a protective mucus barrier — certain habits and substances break this barrier down."
     },
+    "challengeFoodPrompts": [
+      { "food": "Oats", "emoji": "🌾", "hint": "Beta-glucan soluble fiber forms a gel that coats and protects an eroded stomach lining." },
+      { "food": "Oats", "emoji": "🌾", "hint": "Slows gastric emptying so acid pulses stay manageable when the mucosal barrier is weakened." },
+      { "food": "Oats", "emoji": "🌾", "hint": "Viscous fiber that reduces direct acid contact after NSAIDs and cola damage the digestive lining." },
+      { "food": "Oats", "emoji": "🌾", "hint": "Feeds beneficial gut bacteria that produce short-chain fatty acids to repair the gut epithelium." },
+      { "food": "Oats", "emoji": "🌾", "hint": "Best choice when endoscopy shows stomach lining erosion from large infrequent meals and low fiber." }
+    ],
     "steps": [
       {
         "type": "identify",
@@ -453,6 +489,13 @@ const ORGANS_LEVEL3 = {
       "text": "Rohan's class teacher calls his parents after he scores poorly on three consecutive tests despite studying. His parents note he sleeps less than 6 hours, skips breakfast almost daily, and has recently switched to a diet of instant noodles, chips, and energy drinks. A paediatrician notes he has mild tingling in his fingertips (peripheral neuropathy) — a sign that something is affecting his nerve cells. His blood test shows low levels of B12 and folate.",
       "hint": "Nerve cell function and myelin maintenance depend on specific B vitamins — and energy drinks don't provide them."
     },
+    "challengeFoodPrompts": [
+      { "food": "Walnuts + dal", "emoji": "🥜", "hint": "Plant Omega-3 plus B vitamins — the pair needed for myelin and neurotransmitter synthesis." },
+      { "food": "Walnuts + dal", "emoji": "🥜", "hint": "ALA for neuronal membranes combined with folate for DNA in rapidly dividing nerve cells." },
+      { "food": "Walnuts + dal", "emoji": "🥜", "hint": "When tingling fingers signal peripheral neuropathy, this combo supplies what instant noodles lack." },
+      { "food": "Walnuts + dal", "emoji": "🥜", "hint": "Supports the fatty sheath around axons and the chemical messengers released at synapses." },
+      { "food": "Walnuts + dal", "emoji": "🥜", "hint": "Replaces energy drinks with nutrients for memory consolidation and nerve signal conduction speed." }
+    ],
     "steps": [
       {
         "type": "identify",
@@ -542,6 +585,13 @@ const ORGANS_LEVEL3 = {
       "text": "Rohan develops cracked corners of his mouth (angular cheilitis), a red scaly rash along his neck and on skin exposed to sunlight, and his tongue looks swollen and bright red. His diet consists mainly of maize (corn) without much variety. The doctor notes this classic combination of symptoms — dermatitis, diarrhoea, and dementia-like confusion — and diagnoses a deficiency disease common in populations that rely exclusively on maize.",
       "hint": "This is not just any vitamin deficiency — it's one that has a specific disease name, and maize has a biochemical reason it doesn't prevent it."
     },
+    "challengeFoodPrompts": [
+      { "food": "Almonds", "emoji": "🌰", "hint": "Rich in niacin and tryptophan — fixes the shortage behind sunlight-triggered rashes on neck and hands." },
+      { "food": "Almonds", "emoji": "🌰", "hint": "Supplies Vitamin B3 needed to make NAD for repairing UV-damaged DNA in surface cells." },
+      { "food": "Almonds", "emoji": "🌰", "hint": "Helps the photosensitive dermatitis, cracked mouth corners, and red tongue of maize-only diets." },
+      { "food": "Almonds", "emoji": "🌰", "hint": "Restores the B vitamin behind the 4 Ds — dermatitis, diarrhoea, dementia, and death." },
+      { "food": "Almonds", "emoji": "🌰", "hint": "Plant source of preformed niacin and the amino acid the body converts into more niacin." }
+    ],
     "steps": [
       {
         "type": "identify",
@@ -631,6 +681,13 @@ const ORGANS_LEVEL3 = {
       "text": "Rohan, now 15, is found to have a resting heart rate of 95 bpm (normal: 60–80) and blood pressure of 135/90 mmHg during a routine check-up. The school nurse notes he consumes packaged snacks daily (high in sodium and trans fats), drinks no water (only cola), and never exercises. His waist circumference is above average for his age. An ECG shows slightly irregular rhythm. His dietary analysis shows excess sodium and almost no potassium or magnesium.",
       "hint": "Two minerals regulate the electrical signals of the heart and the pressure in blood vessels — one is too high, the other too low."
     },
+    "challengeFoodPrompts": [
+      { "food": "Banana", "emoji": "🍌", "hint": "High potassium with virtually no sodium — counters the electrolyte imbalance behind elevated blood pressure." },
+      { "food": "Banana", "emoji": "🍌", "hint": "The mineral that helps blood vessels relax when excess sodium raises resting heart rate." },
+      { "food": "Banana", "emoji": "🍌", "hint": "When ECG shows irregular rhythm and packaged snacks dominate the diet, this fruit restores mineral balance." },
+      { "food": "Banana", "emoji": "🍌", "hint": "About 422 mg potassium per serving without the sodium that worsens hypertension in teens." },
+      { "food": "Banana", "emoji": "🍌", "hint": "Helps regulate electrical signals and vessel pressure when sodium is too high and potassium is too low." }
+    ],
     "steps": [
       {
         "type": "identify",
@@ -720,6 +777,13 @@ const ORGANS_LEVEL3 = {
       "text": "Rohan has been having 4–5 loose stools per day for over a month. Despite eating well, he has lost weight and looks pale. The doctor examines his fingernails and sees white spots (leukonychia), notes a slight skin rash, and measures his blood zinc as very low. A biopsy of his small intestine shows blunted villi — the tiny projections that absorb nutrients are flattened and reduced in height. His diet has almost no meat, seeds, or legumes.",
       "hint": "Blunted villi with chronic diarrhoea and zinc deficiency form a self-reinforcing cycle — zinc is needed to maintain the very cells that absorb zinc."
     },
+    "challengeFoodPrompts": [
+      { "food": "Pumpkin Seeds", "emoji": "🎃", "hint": "Zinc-dense snack that restarts enterocyte renewal when intestinal villi are blunted on biopsy." },
+      { "food": "Pumpkin Seeds", "emoji": "🎃", "hint": "Plant zinc source for the vicious cycle where low zinc causes villous atrophy and worse absorption." },
+      { "food": "Pumpkin Seeds", "emoji": "🎃", "hint": "When chronic diarrhoea persists despite eating well, this seed delivers the mineral villi need to regrow." },
+      { "food": "Pumpkin Seeds", "emoji": "🎃", "hint": "Daily snack that supplies zinc for microvilli density and brush-border enzyme activity." },
+      { "food": "Pumpkin Seeds", "emoji": "🎃", "hint": "First food to add when weight loss and white spots on nails signal malabsorption from zinc lack." }
+    ],
     "steps": [
       {
         "type": "identify",
@@ -809,6 +873,13 @@ const ORGANS_LEVEL3 = {
       "text": "Rohan reports that he has not had a bowel movement in 5 days. When he finally does, it is very painful with hard, pellet-like stools and slight bleeding. He has been drinking only 2 glasses of water daily (should be 8), eating packaged snacks and white rice exclusively, and sitting 10+ hours daily for studies. An X-ray shows stool compacted throughout the large intestine. His doctor diagnoses severe constipation with early signs of haemorrhoids from straining.",
       "hint": "The large intestine's job is to absorb water from waste — if the body is already dehydrated, it takes even more water from the stool."
     },
+    "challengeFoodPrompts": [
+      { "food": "Whole Wheat Bread", "emoji": "🍞", "hint": "Insoluble bran fiber adds bulk and speeds colonic transit when stool is hard and pellet-like." },
+      { "food": "Whole Wheat Bread", "emoji": "🍞", "hint": "Replaces white rice with roughage that mechanically stimulates peristalsis in a dehydrated colon." },
+      { "food": "Whole Wheat Bread", "emoji": "🍞", "hint": "The fiber upgrade that adds bulk when paired with enough water — essential for constipation relief." },
+      { "food": "Whole Wheat Bread", "emoji": "🍞", "hint": "Bran-layer fiber that increases stool volume and reduces straining that causes haemorrhoids." },
+      { "food": "Whole Wheat Bread", "emoji": "🍞", "hint": "When the colon absorbs too much water from waste, this whole-grain choice restores healthy transit." }
+    ],
     "steps": [
       {
         "type": "identify",

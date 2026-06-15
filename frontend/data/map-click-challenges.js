@@ -1,5 +1,5 @@
 // BODY QUEST — map-click challenge prompts (5 per organ per prompt type)
-// Built from level1/level2 organ data at load time.
+// Level 3 food prompts: food item + organ-related hint (see level3-organs.js challengeFoodPrompts).
 
 function uniquePrompts(list) {
   const seen = new Set();
@@ -78,18 +78,29 @@ function buildDiseaseChallengePool(l1, l2, core) {
   ]).slice(0, 5);
 }
 
-function buildFoodChallengePool(l2, core) {
-  const foodStep = l2?.steps?.find(s => s.type === 'food');
+function formatFoodChallengePrompt(entry) {
+  if (typeof entry === 'string') return entry.trim();
+  if (!entry || typeof entry !== 'object') return '';
+  const emoji = entry.emoji ? `${entry.emoji} ` : '';
+  const food = (entry.food || entry.name || '').trim();
+  const hint = (entry.hint || '').trim();
+  if (!food) return hint;
+  if (!hint) return `${emoji}${food}`.trim();
+  return `${emoji}${food} — Hint: ${hint}`;
+}
+
+function buildFoodChallengePool(l3, core) {
+  const curated = (l3?.challengeFoodPrompts || []).map(formatFoodChallengePrompt);
+  if (curated.length) return uniquePrompts(curated).slice(0, 5);
+
+  const foodStep = l3?.steps?.find(s => s.type === 'food')
+    || (typeof ORGANS_LEVEL2 !== 'undefined' ? ORGANS_LEVEL2[core?.id] : null)?.steps?.find(s => s.type === 'food');
   const food = foodStep?.options?.find(o => o.correct);
   const name = food?.name || core?.nutrient || 'Healthy food';
   const emoji = food?.emoji || '';
-  const organName = (core?.name || 'organ').toLowerCase();
+  const hint = l3?.level3Scenario?.hint || `Rich in ${core?.nutrient || 'key nutrients'} that this system needs.`;
   return uniquePrompts([
-    name,
-    emoji ? `${emoji} ${name}` : name,
-    foodStep?.question,
-    `Healing food: ${name}`,
-    `${name} — helps the ${organName}`
+    formatFoodChallengePrompt({ food: name, emoji, hint })
   ]).slice(0, 5);
 }
 
@@ -100,11 +111,12 @@ function buildSymptomChallengePool(l1) {
 function getMapClickChallengePool(organId, promptType) {
   const l1 = ORGANS_LEVEL1[organId] || {};
   const l2 = ORGANS_LEVEL2[organId] || {};
+  const l3 = ORGANS_LEVEL3[organId] || {};
   const core = ORGANS_CORE[organId] || {};
 
   if (promptType === 'function') return buildFunctionChallengePool(l1, core);
   if (promptType === 'disease') return buildDiseaseChallengePool(l1, l2, core);
-  if (promptType === 'food') return buildFoodChallengePool(l2, core);
+  if (promptType === 'food') return buildFoodChallengePool(l3, core);
   if (promptType === 'symptom') return buildSymptomChallengePool(l1);
   return [];
 }

@@ -299,7 +299,9 @@ function buildBodyHotspotButton(o, pos, identified, isTarget, displayLabel, touc
   const labelHtml = `<span class="hotspot-label">${displayLabel}</span>`;
 
   if (mobileL1) {
-    const alreadyDone = GS.level1Identified.includes(o.id) && o.id !== GS.level1TargetOrgan;
+    const alreadyDone = (GS.level1Streak || 0) > 0
+      && GS.level1Identified.includes(o.id)
+      && o.id !== GS.level1TargetOrgan;
     const awaitingNext = GS.level1AwaitingNext;
     const selectDisabled = alreadyDone || awaitingNext;
     const infoBtn = `<button type="button" class="hotspot-side-btn hotspot-side-btn--info hotspot-side-btn--mobile"
@@ -366,7 +368,7 @@ function renderBodyMap() {
 
   const lines = organs.map(o => {
     const pos = resolveOrganHotspot(o.id);
-    const identified = GS.level1Identified.includes(o.id);
+    const identified = (GS.level1Streak || 0) > 0 && GS.level1Identified.includes(o.id);
     const stroke = identified ? '#2ed573' : o.color;
     const points = buildOrganConnectorPoints(pos);
     return `<polyline class="body-map-line${identified ? ' identified' : ''}" points="${points}"
@@ -375,7 +377,7 @@ function renderBodyMap() {
 
   const dots = organs.map(o => {
     const pos = resolveOrganHotspot(o.id);
-    const identified = GS.level1Identified.includes(o.id);
+    const identified = (GS.level1Streak || 0) > 0 && GS.level1Identified.includes(o.id);
     const fill = identified ? '#2ed573' : o.color;
     return `<circle class="body-map-anchor${identified ? ' identified' : ''}" cx="${pos.anchorLeft}" cy="${pos.anchorTop}" r="0.85"
       fill="${fill}" data-organ-id="${o.id}"/>`;
@@ -386,7 +388,7 @@ function renderBodyMap() {
 
   const buttons = organs.map(o => {
     const pos = resolveOrganHotspot(o.id);
-    const identified = GS.level1Identified.includes(o.id);
+    const identified = (GS.level1Streak || 0) > 0 && GS.level1Identified.includes(o.id);
     const isTarget = GS.level1TargetOrgan === o.id;
     const arrowEmoji = isTarget ? ' ➜' : '';
     const displayLabel = identified
@@ -428,7 +430,9 @@ function showOrganHoverCard(organId, evt) {
   const funcs = (h.functions || []).map(f => `<li>${f}</li>`).join('');
   const mobileL1 = isLevel1MobileLayout() && isMapClickLevel();
   const showL1Select = isMapClickLevel() && (mobileL1 || isTouchLikeUI());
-  const alreadyDone = GS.level1Identified.includes(organId) && organId !== GS.level1TargetOrgan;
+  const alreadyDone = (GS.level1Streak || 0) > 0
+    && GS.level1Identified.includes(organId)
+    && organId !== GS.level1TargetOrgan;
   const awaitingNext = GS.level1AwaitingNext;
   card.style.setProperty('--ohc-color', organ.color);
   const closeBtn = mobileL1
