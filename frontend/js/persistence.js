@@ -10,14 +10,11 @@ function persistLocalSession() {
   if (!GS.sessionId) return;
   try {
     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
-      sessionId:      GS.sessionId,
-      userId:         GS.userId,
-      username:       GS.username,
-      screen:         GS.screen,
-      currentLevel:   GS.currentLevel,
-      priorSessionId: GS.priorSessionId,
-      savedAt:        Date.now(),
-      snapshot:       buildGameState()
+      sessionId:    GS.sessionId,
+      screen:       GS.screen,
+      currentLevel: GS.currentLevel,
+      savedAt:      Date.now(),
+      snapshot:     buildGameState()
     }));
   } catch { /* quota / private mode */ }
 }
@@ -27,6 +24,7 @@ function clearLocalSession() {
 }
 
 function buildGameState(extra = {}) {
+  ensureHistoryBuckets();
   return {
     screen: GS.screen,
     score: GS.score,
@@ -64,6 +62,8 @@ function buildGameState(extra = {}) {
     level1RunScore: GS.level1RunScore || 0,
     level1AttemptCount: GS.level1AttemptCount || 0,
     levelReplay: !!GS.levelReplay,
+    scoreHistory: GS.scoreHistory,
+    streakHistory: GS.streakHistory,
     ...extra
   };
 }
@@ -71,10 +71,6 @@ function buildGameState(extra = {}) {
 function saveGameState(extra = {}) {
   if (!GS.sessionId) return;
   persistLocalSession();
-  apiPost('/progress/save', {
-    session_id: GS.sessionId,
-    gameState: buildGameState(extra)
-  });
 }
 
 function applyProgressState(p, localSnapshot) {
@@ -111,6 +107,9 @@ function applyProgressState(p, localSnapshot) {
   GS.level1UsedSymptoms = merged.level1UsedSymptoms || {};
   GS.level1RunScore = merged.level1RunScore || 0;
   GS.level1AttemptCount = merged.level1AttemptCount || 0;
+  GS.scoreHistory = merged.scoreHistory || emptyLevelHistory();
+  GS.streakHistory = merged.streakHistory || emptyLevelHistory();
+  ensureHistoryBuckets();
   GS.currentStep      = merged.currentStep ?? 0;
   GS.stepFirstAttempt = merged.stepFirstAttempt !== false;
   GS.currentLevel     = merged.currentLevel || 1;
@@ -142,18 +141,16 @@ function resolveCurrentOrgan(organId) {
 }
 
 function syncSessionScores() {
-  if (!GS.sessionId || isLevelReplay()) return;
-  apiPost('/score/update', getLiveScorePayload());
+  persistLocalSession();
 }
 
-async function restoreInferredScreen(p) {
+async function restoreInferredScreen() {
   const savedLevel = GS.currentLevel;
   const allOrgansHealed = GAME_DATA?.organs &&
     GS.organsHealed.length >= GAME_DATA.organs.length;
   const mode = GAME_DATA?.level?.mode;
-  const organTotal = GAME_DATA?.organs?.length || 10;
 
-  if (p.completed && savedLevel === 4) {
+  if (GS.level4Complete && savedLevel === 4) {
     await goToLevelSelect();
     return;
   }
@@ -198,11 +195,9 @@ async function restoreInferredScreen(p) {
   await goToLevelSelect();
 }
 
-async function restoreToScreen(screen, p) {
+async function restoreToScreen(screen) {
   if (screen === 'menu') {
     initMenu();
-    const inp = $('player-name');
-    if (inp && GS.username) inp.value = GS.username;
     return;
   }
   if (screen === 'howtoplay') {
@@ -225,7 +220,6 @@ async function restoreToScreen(screen, p) {
   }
 
   const mode = GAME_DATA.level?.mode;
-  const organTotal = GAME_DATA.organs?.length || 10;
 
   switch (screen) {
     case 'patient':
@@ -241,12 +235,12 @@ async function restoreToScreen(screen, p) {
       if (GS.currentOrgan && !GS.organsHealed.includes(GS.currentOrgan.id)) {
         showGameScreen();
       } else {
-        await restoreInferredScreen(p);
+        await restoreInferredScreen();
       }
       break;
     case 'healed':
       if (GS.currentOrgan) showHealedScreen(GS.currentOrgan);
-      else await restoreInferredScreen(p);
+      else await restoreInferredScreen();
       break;
     case 'level1-complete':
       renderLevel1CompleteScreen();
@@ -283,50 +277,35 @@ async function restoreToScreen(screen, p) {
       showLevelQuiz();
       break;
     default:
-      await restoreInferredScreen(p);
+      await restoreInferredScreen();
   }
 }
 
-async function restoreFromSessionId(sessionId, preferredScreen, options = {}) {
+async function restoreLocalSession(preferredScreen, options = {}) {
   const { silent = false } = options;
   const local = getLocalSession();
-  const res = await apiGet(`/progress/${sessionId}`);
+  if (!local?.sessionId || !local?.snapshot) return false;
 
-  if (!res?.progress) {
-    if (GS.userId) {
-      if (!silent) showToast('Session found — opening level select', 'info');
-      await goToLevelSelect();
-      return true;
-    }
-    if (!silent) showToast('No saved progress found — starting fresh!', 'info');
-    return false;
-  }
-
-  const p = res.progress;
-  GS.sessionId = sessionId;
-  if (local?.sessionId === sessionId) {
-    if (local.userId) GS.userId = local.userId;
-    if (local.username) GS.username = local.username;
-  }
-  applyProgressState(p, local?.snapshot);
+  GS.sessionId = local.sessionId;
+  GS.currentLevel = local.currentLevel || local.snapshot?.currentLevel || 1;
+  applyProgressState(local.snapshot, local.snapshot);
   syncAllScores();
-  const savedLevel = GS.currentLevel || 1;
 
+  const savedLevel = GS.currentLevel || 1;
   const ok = await loadGameData(savedLevel);
   if (!ok) {
     await goToLevelSelect();
     return true;
   }
 
-  const organId = local?.snapshot?.currentOrganId || p.currentOrganId;
+  const organId = local.snapshot?.currentOrganId;
   GS.currentOrgan = resolveCurrentOrgan(organId);
-  syncSessionScores();
 
-  const screen = preferredScreen || p.screen || GS.screen;
+  const screen = preferredScreen || local.screen || GS.screen;
   if (screen && screen !== 'menu') {
-    await restoreToScreen(screen, p);
+    await restoreToScreen(screen);
   } else {
-    await restoreInferredScreen(p);
+    await goToLevelSelect();
   }
 
   persistLocalSession();
@@ -334,33 +313,20 @@ async function restoreFromSessionId(sessionId, preferredScreen, options = {}) {
   return true;
 }
 
-async function resumeGame(priorSessionId) {
+async function resumeLevel(levelId) {
   showToast('Loading your progress…', 'info');
-  GS.sessionId = priorSessionId;
-  GS.priorSessionId = null;
-  const ok = await restoreFromSessionId(priorSessionId, null);
-  if (!ok) await goToLevelSelect();
+  const ok = await restoreLocalSession(null, { silent: true });
+  if (!ok || GS.currentLevel !== levelId) {
+    await goToLevelSelect();
+    return;
+  }
+  persistLocalSession();
 }
 
 async function restoreSessionOnLoad() {
   $$('.screen').forEach(s => s.classList.remove('active'));
-  const local = getLocalSession();
-  if (!local?.sessionId) {
-    initMenu();
-    return;
-  }
-
-  GS.sessionId      = local.sessionId;
-  GS.userId         = local.userId || null;
-  GS.username       = local.username || '';
-  GS.priorSessionId = local.priorSessionId || null;
-  GS.currentLevel   = local.currentLevel || local.snapshot?.currentLevel || 1;
-
-  const ok = await restoreFromSessionId(local.sessionId, local.screen, { silent: true });
-  if (!ok) {
-    clearLocalSession();
-    initMenu();
-  }
+  const ok = await restoreLocalSession(null, { silent: true });
+  if (!ok) initMenu();
 }
 
 async function confirmRestart(levelId) {
@@ -368,15 +334,9 @@ async function confirmRestart(levelId) {
   if (!ok) return;
   if (GS.sessionId) {
     GS.levelReplay = false;
-    GS.priorSessionId = null;
     resetLevelPlayState(levelId);
     await loadGameData(levelId);
     saveGameState({ completed: false });
-    apiPost('/score/update', getLiveScorePayload({
-      organs_healed: 0,
-      correct_answers: 0,
-      wrong_answers: 0,
-    }));
   }
   const mode = GAME_DATA?.level?.mode;
   if (mode === 'identify') {
@@ -388,7 +348,6 @@ async function confirmRestart(levelId) {
 }
 
 function freshStart() {
-  // Kept for backwards compat — just goes to level select
   document.getElementById('resume-overlay')?.remove();
   goToLevelSelect();
 }

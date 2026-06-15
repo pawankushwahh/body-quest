@@ -2,6 +2,7 @@
 
 // Expose inline HTML handlers on window (no import/export — script load order provides globals).
 Object.assign(window, {
+  backFromLeaderboard,
   backToMenu,
   backToPatient,
   checkRevision,
@@ -20,7 +21,7 @@ Object.assign(window, {
   pickRevisionFood,
   pickRevisionOpt,
   restartGame,
-  resumeGame,
+  resumeLevel,
   retryCurrentLevel,
   selectLevel,
   selectOrgan,
@@ -43,17 +44,6 @@ document.addEventListener('DOMContentLoaded', () => { restoreSessionOnLoad(); })
 
 window.addEventListener('beforeunload', () => {
   persistLocalSession();
-  if (!GS.sessionId) return;
-  try {
-    const payload = JSON.stringify({
-      session_id: GS.sessionId,
-      gameState: buildGameState()
-    });
-    navigator.sendBeacon?.(
-      `${window.API_BASE}/api/progress/save`,
-      new Blob([payload], { type: 'application/json' })
-    );
-  } catch { /* ignore */ }
 });
 
 document.addEventListener('visibilitychange', () => {

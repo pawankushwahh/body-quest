@@ -1,54 +1,20 @@
 // BODY QUEST — screens/level-select.js
 async function startGame() {
-  const nameInput = $('player-name');
-  const name = (nameInput?.value || '').trim();
-
-  if (!name) { showNameError('Please enter a username to begin.'); nameInput?.focus(); return; }
-  if (name.length < 3) { showNameError('Username must be at least 3 characters.'); nameInput?.focus(); return; }
-  if (name.length > 30) { showNameError('Username must be 30 characters or fewer.'); nameInput?.focus(); return; }
-  if (/\s/.test(name)) { showNameError('No spaces allowed. Use _ or - instead.'); nameInput?.focus(); return; }
-  if (!/^[a-zA-Z0-9_\-]+$/.test(name)) { showNameError('Only letters, numbers, _ and - are allowed.'); nameInput?.focus(); return; }
-  if (name[0] === '_' || name[0] === '-') { showNameError('Username cannot start with _ or -.'); nameInput?.focus(); return; }
-  if (name[name.length-1] === '_' || name[name.length-1] === '-') { showNameError('Username cannot end with _ or -.'); nameInput?.focus(); return; }
-
   hideNameError();
 
+  const existing = getLocalSession();
+  if (existing?.sessionId && existing?.snapshot) {
+    GS.sessionId = existing.sessionId;
+    applyProgressState(existing.snapshot, existing.snapshot);
+    persistLocalSession();
+    await goToLevelSelect();
+    return;
+  }
+
   clearLocalSession();
-
-  // Reset state
-  GS.username = name; GS.score = 0; GS.patientHealth = 0;
-  GS.organsHealed = []; GS.currentOrgan = null; GS.currentStep = 0;
-  GS.stepFirstAttempt = true; GS.totalCorrect = 0; GS.totalWrong = 0;
-  GS.wrongTopics = []; GS.organStats = {};
-  GS.level1Score = 0; GS.level2Score = 0; GS.level3Score = 0; GS.level4Score = 0;
-  GS.level1Complete = false; GS.level2Complete = false; GS.level3Complete = false; GS.level4Complete = false;
-  GS.level1Streak = 0; GS.level2Streak = 0; GS.level3Streak = 0; GS.level4Streak = 0;
-  GS.level1MaxStreak = 0; GS.level2MaxStreak = 0; GS.level3MaxStreak = 0; GS.level4MaxStreak = 0;
-  GS.level1Identified = []; GS.level1TargetOrgan = null;
-  GS.level1AwaitingNext = false;
-  GS.level1LastAnswerCorrect = false;
-  GS.level1LastSymptomText = null;
-  GS.level1UsedSymptoms = {};
-  GS.level1RunScore = 0;
-  GS.level1AttemptCount = 0;
-
-  const btn = document.querySelector('.start-btn, button[onclick="startGame()"]');
-  if (btn) { btn.disabled = true; btn.textContent = 'Starting…'; }
-
-  const res = await apiPost('/session/start', { username: name });
-
-  if (btn) { btn.disabled = false; btn.textContent = 'Start Game'; }
-
-  if (!res) { showNameError('Could not connect to server. Is the backend running?'); return; }
-  if (res.error) { showNameError(res.error); nameInput?.focus(); return; }
-
-  GS.sessionId        = res.session_id;
-  GS.userId           = res.user_id;
-  GS.username         = res.username;
-  GS.priorSessionId   = res.prior_session_id || null;  // store for level select
+  resetGameSessionState();
+  GS.sessionId = createSessionId();
   persistLocalSession();
-
-  // Always go to level select — resume option shown on the level card
   await goToLevelSelect();
 }
 
@@ -114,13 +80,13 @@ function renderLevelPanelBody(locked, completed, inProgress) {
     </div>`;
 }
 
-function renderLevelPanelActions(lv, { locked, completed, inProgress, resumeSessionId }) {
+function renderLevelPanelActions(lv, { locked, completed, inProgress }) {
   if (locked) return '';
   if (inProgress) {
     return `
       <div class="level-card-panel-actions">
         <button type="button" class="btn-level-play btn-level-play--success btn-level-play--panel"
-          onclick="resumeGame('${resumeSessionId}')">▶ Resume</button>
+          onclick="resumeLevel(${lv.id})">▶ Resume</button>
         <button type="button" class="btn-level-play btn-level-play--outline btn-level-play--panel"
           onclick="confirmRestart(${lv.id})">🔄 Restart</button>
       </div>`;
@@ -139,7 +105,7 @@ function renderLevelPanelActions(lv, { locked, completed, inProgress, resumeSess
     </div>`;
 }
 
-function renderLevelCard(lv, { hasResume, resumeSessionId }) {
+function renderLevelCard(lv, { hasResume }) {
   const locked    = lv.status === 'locked';
   const completed = lv.status === 'completed';
   const inProgress = !locked && !completed && hasResume;
@@ -178,7 +144,7 @@ function renderLevelCard(lv, { hasResume, resumeSessionId }) {
           <div class="level-card-panel-body">
             ${renderLevelPanelBody(locked, completed, inProgress)}
           </div>
-          ${renderLevelPanelActions(lv, { locked, completed, inProgress, resumeSessionId })}
+          ${renderLevelPanelActions(lv, { locked, completed, inProgress })}
         </div>
       </div>
     </article>`;
@@ -187,41 +153,25 @@ function renderLevelCard(lv, { hasResume, resumeSessionId }) {
 async function goToLevelSelect() {
   GS.levelReplay = false;
   showScreen('level-select');
+
   const userEl = $('level-select-username');
   if (userEl) {
-    userEl.innerHTML = GS.username
-      ? `<span class="level-select-user-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/>
-          </svg>
-        </span>
-        <span class="level-select-user-name">${GS.username}</span>`
-      : '';
+    userEl.innerHTML = `<span class="level-select-user-name">Your session progress is saved automatically</span>`;
   }
 
   const container = $('level-cards');
-  if (container) container.innerHTML = '<div class="level-cards-loading">Loading levels…</div>';
-
-  const res = await apiGet(`/levels/${GS.userId}`);
-  if (!res?.levels?.length) {
+  const levels = getSessionLevels();
+  if (!levels.length) {
     if (container) container.innerHTML = '<div class="level-cards-loading">No levels found.</div>';
     return;
   }
 
-  USER_LEVELS_CACHE = res.levels;
-  applyUserLevelsFromApi(res.levels);
-
-  let resumeLevelId = null;
-  if (GS.priorSessionId) {
-    const prog = await apiGet(`/progress/${GS.priorSessionId}`);
-    resumeLevelId = prog?.progress?.currentLevel || 1;
-  }
+  USER_LEVELS_CACHE = levels;
+  applyUserLevelsFromApi(levels);
 
   if (!container) return;
-  container.innerHTML = res.levels.map(lv => renderLevelCard(lv, {
-    hasResume: lv.status !== 'locked' && lv.status !== 'completed'
-      && resumeLevelId === lv.id && !!GS.priorSessionId,
-    resumeSessionId: GS.priorSessionId
+  container.innerHTML = levels.map(lv => renderLevelCard(lv, {
+    hasResume: isLevelInProgress(lv.id)
   })).join('');
 }
 

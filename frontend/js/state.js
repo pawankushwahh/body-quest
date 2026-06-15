@@ -2,10 +2,7 @@
 const GS = {
   screen:           'menu',
   sessionId:        null,
-  userId:           null,
-  username:         '',
   currentLevel:     1,
-  priorSessionId:   null,
   currentOrgan:     null,
   currentStep:      0,
   score:            0,
@@ -41,9 +38,17 @@ const GS = {
   level1UsedSymptoms: {},
   level1RunScore:     0,
   level1AttemptCount: 0,
+  /** Per-level run history — [{ score, maxStreak, passed, at }] */
+  scoreHistory:       { 1: [], 2: [], 3: [], 4: [] },
+  /** Per-answer streak events — [{ correct, streak, at }] */
+  streakHistory:      { 1: [], 2: [], 3: [], 4: [] },
   /** True when replaying an already-completed level — overall/banked scores stay fixed */
   levelReplay:        false
 };
+
+const SESSION_IDLE_SCREENS = new Set(['menu', 'level-select', 'howtoplay', 'leaderboard']);
+
+const SESSION_PLAY_SCREENS = new Set(['patient', 'game', 'healed']);
 
 const LEVEL1_POINTS_CORRECT = GAME_CONFIG.scoring.level1.pointsCorrect;
 

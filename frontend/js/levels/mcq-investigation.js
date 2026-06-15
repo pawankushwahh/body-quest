@@ -131,17 +131,8 @@ async function showLevel2Complete() {
   syncAllScores();
   syncSessionScores();
 
-  let unlockRes = null;
-  if (!isLevelReplay()) {
-    unlockRes = await apiPost('/level/unlock', {
-      user_id: GS.userId,
-      level_id: 2,
-      quiz_score: acc
-    });
-  }
-
   if (passed) confetti();
-  else if (!isLevelReplay() && unlockRes && !unlockRes.passed) {
+  else if (!isLevelReplay()) {
     showToast(`Need ${LEVEL_PASS_MIN[2]}% accuracy to unlock Level 3`, 'info');
   }
 }
@@ -160,14 +151,6 @@ async function finishLevel3() {
   saveGameState({ completed: isLevelReplay() ? !!GS.level3Complete : passed });
   syncAllScores();
   syncSessionScores();
-
-  if (!isLevelReplay()) {
-    await apiPost('/level/unlock', {
-      user_id: GS.userId,
-      level_id: 3,
-      quiz_score: acc
-    });
-  }
 
   if (passed) confetti();
   else if (!isLevelReplay()) {
@@ -253,26 +236,12 @@ async function submitLevelQuiz() {
   const scorePct  = Math.round((correct / total) * 100);
   const minScore  = GAME_DATA.level?.min_pass_score || GAME_CONFIG.thresholds.defaultPassAccuracy;
   const passed    = scorePct >= minScore;
+  const nextLevelId = passed && GS.currentLevel < 4 ? GS.currentLevel + 1 : null;
 
-  // Call backend to unlock next level
-  const unlockRes = await apiPost('/level/unlock', {
-    user_id:    GS.userId,
-    level_id:   GS.currentLevel,
-    quiz_score: scorePct,
-  });
+  if (passed) saveGameState({ completed: false });
 
-  // If passed, mark this session as completed in progress too
-  if (passed) {
-    // UPDATED
-  apiPost('/progress/save', {
-    session_id: GS.sessionId,
-    gameState: buildGameState({ completed: false })
-  });
-  }
-
-  // Show result after short delay so user sees highlighted answers
   setTimeout(() => {
-    showLevelQuizResult(passed, scorePct, minScore, unlockRes?.next_level_id);
+    showLevelQuizResult(passed, scorePct, minScore, nextLevelId);
   }, GAME_CONFIG.timing.quizResultDelayMs);
 }
 
@@ -814,7 +783,6 @@ function gameComplete(accuracyPct) {
 }
 
 function renderCompleteScreen(accuracyPct) {
-  const un = $('complete-username');  if (un) un.textContent = GS.username;
   const combined = getOverallScore();
   const fs = $('final-score-display'); if (fs) fs.textContent = combined;
   const l1 = $('l1-final-display'); if (l1) l1.textContent = GS.level1Score || 0;
@@ -833,7 +801,7 @@ function renderCompleteScreen(accuracyPct) {
   if (title) title.textContent = '🏆 All Levels Complete!';
   const sub = document.querySelector('.complete-sub');
   if (sub) {
-    sub.innerHTML = `Outstanding work, <strong id="complete-username">${GS.username}</strong>! You completed all four levels with a combined score of <strong>${combined}</strong>. Grade: <strong>${gradeFromAccuracy(acc)}</strong>.`;
+    sub.innerHTML = `Outstanding work! You completed all four levels with a combined score of <strong>${combined}</strong>. Grade: <strong>${gradeFromAccuracy(acc)}</strong>.`;
   }
   const os = $('organs-summary');
   if (os && typeof ORGANS_BY_ID !== 'undefined') {

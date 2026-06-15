@@ -28,6 +28,231 @@ function isLevelCompletedOnAccount(levelId) {
   return lv?.status === 'completed';
 }
 
+function emptyLevelHistory() {
+  return { 1: [], 2: [], 3: [], 4: [] };
+}
+
+function ensureHistoryBuckets() {
+  if (!GS.scoreHistory || typeof GS.scoreHistory !== 'object') GS.scoreHistory = emptyLevelHistory();
+  if (!GS.streakHistory || typeof GS.streakHistory !== 'object') GS.streakHistory = emptyLevelHistory();
+  for (const lvl of [1, 2, 3, 4]) {
+    if (!Array.isArray(GS.scoreHistory[lvl])) GS.scoreHistory[lvl] = [];
+    if (!Array.isArray(GS.streakHistory[lvl])) GS.streakHistory[lvl] = [];
+  }
+}
+
+function createSessionId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return `bq-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function getSessionLevelStatus(levelId) {
+  if (levelId === 1) return GS.level1Complete ? 'completed' : 'available';
+  if (levelId === 2) {
+    if (!GS.level1Complete) return 'locked';
+    return GS.level2Complete ? 'completed' : 'available';
+  }
+  if (levelId === 3) {
+    if (!GS.level2Complete) return 'locked';
+    return GS.level3Complete ? 'completed' : 'available';
+  }
+  if (levelId === 4) {
+    if (!GS.level3Complete) return 'locked';
+    return GS.level4Complete ? 'completed' : 'available';
+  }
+  return 'locked';
+}
+
+function getSessionLevels() {
+  if (typeof LEVELS_CONFIG === 'undefined') return [];
+  return Object.values(LEVELS_CONFIG)
+    .sort((a, b) => a.id - b.id)
+    .map(cfg => ({
+      id:          cfg.id,
+      sort_order:  cfg.id,
+      title:       cfg.title,
+      description: cfg.description,
+      status:      getSessionLevelStatus(cfg.id),
+      quiz_score:  GS[`level${cfg.id}Score`] || null
+    }));
+}
+
+function isLevelInProgress(levelId) {
+  if (wasLevelComplete(levelId)) return false;
+  const local = typeof getLocalSession === 'function' ? getLocalSession() : null;
+  const snap = local?.snapshot;
+  const screen = local?.screen || snap?.screen || GS.screen;
+  if (!snap || snap.currentLevel !== levelId) return false;
+  if (!screen || SESSION_IDLE_SCREENS.has(screen)) return false;
+  if (LEVEL_END_SCREENS.has(screen)) return false;
+  return SESSION_PLAY_SCREENS.has(screen);
+}
+
+function recordStreakEvent(level, correct) {
+  if (isLevelReplay()) return;
+  ensureHistoryBuckets();
+  const streak = level === 1 ? (GS.level1Streak || 0) : getLevelRunStreak(level);
+  GS.streakHistory[level].push({
+    correct: !!correct,
+    streak,
+    at:      Date.now()
+  });
+}
+
+function recordLevelRunHistory(level, { passed = true } = {}) {
+  if (isLevelReplay()) return;
+  ensureHistoryBuckets();
+  let score = 0;
+  if (level === 1 || (GS.currentLevel === level && typeof isMapClickLevel === 'function' && isMapClickLevel())) {
+    score = GS.level1RunScore || 0;
+  } else if (passed) {
+    score = GS[`level${level}Score`] || 0;
+  } else {
+    score = getLevelRunScore();
+  }
+  GS.scoreHistory[level].push({
+    score:     Math.max(0, score),
+    maxStreak: getLevelMaxStreak(level),
+    passed:    !!passed,
+    at:        Date.now()
+  });
+}
+
+function formatHistoryTime(ts) {
+  if (!ts) return '';
+  try {
+    return new Date(ts).toLocaleString(undefined, {
+      month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+    });
+  } catch {
+    return '';
+  }
+}
+
+function renderSessionLeaderboardHtml() {
+  const local = typeof getLocalSession === 'function' ? getLocalSession() : null;
+  const snap = local?.snapshot || {};
+  const scoreHistory = snap.scoreHistory || GS.scoreHistory || emptyLevelHistory();
+  const streakHistory = snap.streakHistory || GS.streakHistory || emptyLevelHistory();
+
+  const levelScores = {
+    1: snap.level1Score ?? GS.level1Score ?? 0,
+    2: snap.level2Score ?? GS.level2Score ?? 0,
+    3: snap.level3Score ?? GS.level3Score ?? 0,
+    4: snap.level4Score ?? GS.level4Score ?? 0
+  };
+  const levelComplete = {
+    1: !!(snap.level1Complete ?? GS.level1Complete),
+    2: !!(snap.level2Complete ?? GS.level2Complete),
+    3: !!(snap.level3Complete ?? GS.level3Complete),
+    4: !!(snap.level4Complete ?? GS.level4Complete)
+  };
+
+  const overall = snap.overallScore ?? getOverallScore();
+  const levels = getSessionLevels();
+  const hasRuns = [1, 2, 3, 4].some(lvl => (scoreHistory[lvl] || []).length > 0);
+  const hasProgress = hasRuns || overall > 0 || Object.values(levelComplete).some(Boolean);
+
+  if (!hasProgress) {
+    return `<div class="lb-loading">No scores yet — play a level and your streak &amp; score history will appear here.</div>`;
+  }
+
+  const levelColors = { 1: '#f39c12', 2: '#3498db', 3: '#9b59b6', 4: '#a29bfe' };
+  const summaryStats = levels.map(lv => {
+    const best = levelScores[lv.id] || 0;
+    const status = levelComplete[lv.id] ? 'completed' : lv.status;
+    const badge = status === 'completed' ? '✅' : status === 'locked' ? '🔒' : '▶';
+    return `<span class="lb-stat" style="color:${levelColors[lv.id]}">${badge} L${lv.id}: ${best}</span>`;
+  }).join('');
+
+  let html = `
+    <div class="lb-entry lb-first">
+      <div class="lb-entry-top">
+        <span class="lb-rank">🌟</span>
+        <span class="lb-name">This Session</span>
+        <span class="lb-score">${Number(overall).toLocaleString()} pts</span>
+      </div>
+      <div class="lb-entry-stats">${summaryStats}</div>
+    </div>`;
+
+  for (const lv of levels) {
+    const runs = scoreHistory[lv.id] || [];
+    if (!runs.length) continue;
+    const streakEvents = (streakHistory[lv.id] || []).length;
+    html += `
+      <div class="lb-entry">
+        <div class="lb-entry-top">
+          <span class="lb-rank">L${lv.id}</span>
+          <span class="lb-name">${lv.title}</span>
+          <span class="lb-score">${runs.length} run${runs.length === 1 ? '' : 's'}</span>
+        </div>
+        <div class="lb-entry-stats">
+          <span class="lb-stat lb-stat-acc">${streakEvents} streak events</span>
+        </div>`;
+
+    runs.slice().reverse().forEach((run, i) => {
+      const attemptNum = runs.length - i;
+      const status = run.passed
+        ? '<span class="lb-badge-complete">✅ Passed</span>'
+        : '<span class="lb-badge-playing">↻ Try again</span>';
+      html += `
+        <div class="lb-entry-stats" style="margin-top:4px">
+          <span class="lb-stat" style="color:${levelColors[lv.id]}">#${attemptNum}</span>
+          <span class="lb-stat lb-stat-correct">⭐ ${run.score} pts</span>
+          <span class="lb-stat lb-stat-acc">🔥 ${run.maxStreak || 0} streak</span>
+          ${status}
+          <span class="lb-stat" style="color:var(--text-muted)">${formatHistoryTime(run.at)}</span>
+        </div>`;
+    });
+
+    html += `</div>`;
+  }
+
+  return html;
+}
+
+function resetGameSessionState() {
+  GS.score = 0;
+  GS.patientHealth = 0;
+  GS.organsHealed = [];
+  GS.currentOrgan = null;
+  GS.currentStep = 0;
+  GS.stepFirstAttempt = true;
+  GS.totalCorrect = 0;
+  GS.totalWrong = 0;
+  GS.wrongTopics = [];
+  GS.organStats = {};
+  GS.currentLevel = 1;
+  GS.level1Score = 0;
+  GS.level2Score = 0;
+  GS.level3Score = 0;
+  GS.level4Score = 0;
+  GS.level1Complete = false;
+  GS.level2Complete = false;
+  GS.level3Complete = false;
+  GS.level4Complete = false;
+  GS.level1Streak = 0;
+  GS.level2Streak = 0;
+  GS.level3Streak = 0;
+  GS.level4Streak = 0;
+  GS.level1MaxStreak = 0;
+  GS.level2MaxStreak = 0;
+  GS.level3MaxStreak = 0;
+  GS.level4MaxStreak = 0;
+  GS.level1Identified = [];
+  GS.level1TargetOrgan = null;
+  GS.level1AwaitingNext = false;
+  GS.level1LastAnswerCorrect = false;
+  GS.level1LastSymptomText = null;
+  GS.level1UsedSymptoms = {};
+  GS.level1RunScore = 0;
+  GS.level1AttemptCount = 0;
+  GS.levelReplay = false;
+  GS.scoreHistory = emptyLevelHistory();
+  GS.streakHistory = emptyLevelHistory();
+  GAME_DATA = null;
+}
+
 function isLevelReplay() {
   return !!GS.levelReplay;
 }
@@ -179,11 +404,13 @@ function adjustLevelRunStreak(correct) {
       ? GS.level2Streak + 1
       : Math.max(0, GS.level2Streak - 1);
     recordLevelMaxStreak(2);
+    recordStreakEvent(2, correct);
   } else if (GS.currentLevel === 3) {
     GS.level3Streak = correct
       ? GS.level3Streak + 1
       : Math.max(0, GS.level3Streak - 1);
     recordLevelMaxStreak(3);
+    recordStreakEvent(3, correct);
   }
   syncLevelRunStatsUI();
 }
@@ -242,11 +469,14 @@ function getLiveScorePayload(overrides = {}) {
 }
 
 function commitLevelScore(level, passed = true) {
-  if (!passed || isLevelReplay()) return;
-  if (level === 1) GS.level1Score = GS.level1RunScore || 0;
-  else if (level === 2) GS.level2Score = isMapClickLevel() ? (GS.level1RunScore || 0) : getLevelRunScore();
-  else if (level === 3) GS.level3Score = isMapClickLevel() ? (GS.level1RunScore || 0) : getLevelRunScore();
-  else if (level === 4) GS.level4Score = GS.level1RunScore || 0;
+  if (isLevelReplay()) return;
+  if (passed) {
+    if (level === 1) GS.level1Score = GS.level1RunScore || 0;
+    else if (level === 2) GS.level2Score = isMapClickLevel() ? (GS.level1RunScore || 0) : getLevelRunScore();
+    else if (level === 3) GS.level3Score = isMapClickLevel() ? (GS.level1RunScore || 0) : getLevelRunScore();
+    else if (level === 4) GS.level4Score = GS.level1RunScore || 0;
+  }
+  recordLevelRunHistory(level, { passed });
   syncAllScores();
 }
 
@@ -317,7 +547,7 @@ function addScore(pts) {
   syncLevelRunStatsUI();
   popup(`+${pts}`, false);
   if (GS.currentLevel >= 2) saveGameState({ completed: false });
-  if (GS.sessionId && !isLevelReplay()) apiPost('/score/update', getLiveScorePayload());
+  if (GS.sessionId && !isLevelReplay()) syncSessionScores();
 }
 
 function syncAllScores() {

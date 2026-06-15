@@ -211,14 +211,9 @@
         <div class="game-tagline">Journey Inside the Human Body</div>
       </div>
       <div class="menu-btn-group">
-        <div class="name-input-wrap">
-          <span class="input-icon">🩺</span>
-          <input type="text" id="player-name" placeholder="Enter your name to begin..." maxlength="60" autocomplete="off">
-        </div>
-        <div id="name-error" class="name-error-msg" style="display:none"></div>
         <button class="btn-primary" onclick="startGame()">🚀 &nbsp;Start Journey</button>
         <button class="btn-menu-secondary btn-green" onclick="showHowToPlay()">📖 &nbsp;How to Play</button>
-        <button class="btn-menu-secondary btn-purple" onclick="showLeaderboard()">🏆 &nbsp;Leaderboard</button>
+        <button class="btn-menu-secondary btn-purple" onclick="showLeaderboard()">📊 &nbsp;My Progress</button>
       </div>
       <div class="menu-organs-preview">
         <span title="Blood">🩸</span><span title="Eyes">👁️</span><span title="Bones">🦴</span><span title="Lungs">🫁</span><span title="Stomach">🫃</span>
@@ -570,7 +565,7 @@
   <div class="complete-content">
     <span class="trophy-icon">🏆</span>
     <h1 class="complete-title" id="complete-main-title">🏆 All Levels Complete!</h1>
-    <p class="complete-sub">Outstanding work, <strong id="complete-username"></strong>! You completed all four levels!</p>
+    <p class="complete-sub">Outstanding work! You completed all four levels!</p>
     <div class="complete-stats complete-stats-6">
       <div class="stat-card">
         <div class="stat-val" id="final-score-display">0</div>
@@ -622,7 +617,7 @@
     </div>
     <div class="complete-actions">
       <button class="btn-primary" onclick="restartGame()">🔄 Play Again</button>
-      <button class="btn-ghost" onclick="showLeaderboard()">🏆 View Leaderboard</button>
+      <button class="btn-ghost" onclick="showLeaderboard()">📊 My Progress</button>
     </div>
   </div>
   </div>
@@ -633,18 +628,18 @@
   <div class="lb-bg-glow"></div>
   <div class="game-header lb-game-header">
     <div class="header-logo">🫀 BODY QUEST</div>
-    <button class="btn-back-small" onclick="backToMenu()">← Back</button>
+    <button class="btn-back-small" onclick="backFromLeaderboard()">← Back</button>
   </div>
   <div class="centered-content">
     <div class="lb-content">
       <div class="lb-header">
         <div class="lb-trophy-ring">🏆</div>
-        <div class="lb-title">Top Healers</div>
-        <div class="lb-sub">Level 1, 2 &amp; 3 scores shown per player</div>
+        <div class="lb-title">Your Session Progress</div>
+        <div class="lb-sub">Scores and streak history saved in this browser session</div>
         <div class="lb-divider"></div>
       </div>
       <div id="leaderboard-list"><div class="lb-loading">Loading scores...</div></div>
-      <button class="btn-primary" style="margin-top:24px;width:100%;" onclick="backToMenu()">← Back to Menu</button>
+      <button class="btn-primary" style="margin-top:24px;width:100%;" onclick="backFromLeaderboard()">← Back</button>
     </div>
   </div>
 </div>

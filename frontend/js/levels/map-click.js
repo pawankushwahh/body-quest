@@ -672,6 +672,7 @@ function submitLevel1OrganAnswer(organId) {
   if (organId === GS.level1TargetOrgan) {
     GS.level1Streak++;
     recordLevelMaxStreak(GS.currentLevel);
+    recordStreakEvent(GS.currentLevel, true);
     GS.level1RunScore = (GS.level1RunScore || 0) + LEVEL1_POINTS_CORRECT;
     if (!GS.level1Identified.includes(organId)) GS.level1Identified.push(organId);
     syncLevel1StreakUI();
@@ -680,6 +681,7 @@ function submitLevel1OrganAnswer(organId) {
   } else {
     GS.level1RunScore = (GS.level1RunScore || 0) + LEVEL1_POINTS_WRONG;
     GS.level1Streak = 0;
+    recordStreakEvent(GS.currentLevel, false);
     GS.level1Identified = [];
     syncLevel1StreakUI();
     saveGameState({ completed: false });
@@ -795,11 +797,6 @@ async function completeMapClickLevel2() {
   if (!isLevelReplay()) {
     GS.level2Complete = true;
     commitLevelScore(2, true);
-    await apiPost('/level/unlock', {
-      user_id: GS.userId,
-      level_id: 2,
-      quiz_score: GS.level1RunScore || 0
-    });
   }
   saveGameState({ completed: false });
   syncSessionScores();
@@ -812,11 +809,6 @@ async function completeMapClickLevel3() {
   if (!isLevelReplay()) {
     GS.level3Complete = true;
     commitLevelScore(3, true);
-    await apiPost('/level/unlock', {
-      user_id: GS.userId,
-      level_id: 3,
-      quiz_score: GS.level1RunScore || 0
-    });
   }
   saveGameState({ completed: false });
   syncSessionScores();
@@ -829,11 +821,6 @@ async function completeMapClickLevel4() {
   if (!isLevelReplay()) {
     GS.level4Complete = true;
     commitLevelScore(4, true);
-    await apiPost('/level/unlock', {
-      user_id: GS.userId,
-      level_id: 4,
-      quiz_score: GS.level1RunScore || 0
-    });
   }
   saveGameState({ completed: true });
   syncSessionScores();
@@ -844,6 +831,7 @@ async function completeMapClickLevel4() {
 
 async function failMapClickLevel() {
   const level = GS.currentLevel;
+  recordLevelRunHistory(level, { passed: false });
   saveGameState({ completed: false });
   syncSessionScores();
   renderMapClickLevelGameOverScreen(level);
@@ -854,11 +842,6 @@ async function completeLevel1() {
   if (!isLevelReplay()) {
     GS.level1Complete = true;
     commitLevelScore(1, true);
-    await apiPost('/level/unlock', {
-      user_id: GS.userId,
-      level_id: 1,
-      quiz_score: GS.level1RunScore || 0
-    });
   }
   saveGameState({ completed: false });
   syncSessionScores();
