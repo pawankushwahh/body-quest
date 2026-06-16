@@ -91,7 +91,9 @@ function isLevelInProgress(levelId) {
 function recordStreakEvent(level, correct) {
   if (isLevelReplay()) return;
   ensureHistoryBuckets();
-  const streak = level === 1 ? (GS.level1Streak || 0) : getLevelRunStreak(level);
+  const streak = isMapClickLevel() || level === 1
+    ? (GS.level1Streak || 0)
+    : getLevelRunStreak(level);
   GS.streakHistory[level].push({
     correct: !!correct,
     streak,
@@ -110,6 +112,7 @@ function recordLevelRunHistory(level, { passed = true } = {}) {
   } else {
     score = getLevelRunScore();
   }
+  recordLevelMaxStreak(level);
   GS.scoreHistory[level].push({
     score:     Math.max(0, score),
     maxStreak: getLevelMaxStreak(level),
@@ -369,6 +372,13 @@ function getLevelRunStreak(level = GS.currentLevel) {
 }
 
 function recordLevelMaxStreak(level) {
+  if (isMapClickLevel()) {
+    GS.level1MaxStreak = Math.max(GS.level1MaxStreak || 0, GS.level1Streak || 0);
+    if (level === 2) GS.level2MaxStreak = GS.level1MaxStreak;
+    else if (level === 3) GS.level3MaxStreak = GS.level1MaxStreak;
+    else if (level === 4) GS.level4MaxStreak = GS.level1MaxStreak;
+    return;
+  }
   if (level === 1) {
     GS.level1MaxStreak = Math.max(GS.level1MaxStreak || 0, GS.level1Streak || 0);
   } else if (level === 2) {
