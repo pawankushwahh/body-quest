@@ -1,5 +1,5 @@
 // BODY QUEST — map-click challenge prompts (5 per organ per prompt type)
-// Level 3 food prompts: food item + organ-related hint (see level3-organs.js challengeFoodPrompts).
+// Level 3 food prompts: food item + organ-related hint (see organs-qa.json → level3.challengeFoodPrompts).
 
 function uniquePrompts(list) {
   const seen = new Set();
