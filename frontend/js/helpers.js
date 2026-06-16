@@ -41,6 +41,31 @@ function ensureHistoryBuckets() {
   }
 }
 
+/** Reconstruct run rows for levels that have saved scores but no scoreHistory (pre-UTMT sessions). */
+function backfillScoreHistoryFromLevelScores(savedAt) {
+  ensureHistoryBuckets();
+  let changed = false;
+  const at = savedAt || Date.now();
+
+  for (const level of [1, 2, 3, 4]) {
+    if (GS.scoreHistory[level].length > 0) continue;
+
+    const score = GS[`level${level}Score`] || 0;
+    const complete = wasLevelComplete(level);
+    if (score <= 0 && !complete) continue;
+
+    GS.scoreHistory[level].push({
+      score:     Math.max(0, score),
+      maxStreak: getLevelMaxStreak(level),
+      passed:    complete,
+      at
+    });
+    changed = true;
+  }
+
+  return changed;
+}
+
 function createSessionId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
   return `bq-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -134,8 +159,12 @@ function formatHistoryTime(ts) {
 
 function renderSessionLeaderboardHtml() {
   const local = typeof getLocalSession === 'function' ? getLocalSession() : null;
+  if (backfillScoreHistoryFromLevelScores(local?.savedAt)) {
+    if (GS.sessionId && typeof persistLocalSession === 'function') persistLocalSession();
+  }
+
   const snap = local?.snapshot || {};
-  const scoreHistory = snap.scoreHistory || GS.scoreHistory || emptyLevelHistory();
+  const scoreHistory = GS.scoreHistory || snap.scoreHistory || emptyLevelHistory();
 
   const levelScores = {
     1: snap.level1Score ?? GS.level1Score ?? 0,

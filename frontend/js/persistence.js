@@ -121,6 +121,11 @@ function applyProgressState(p, localSnapshot) {
   GS.levelReplay = !!merged.levelReplay;
   syncAllScores();
   syncLevelRunStatsUI();
+
+  const savedAt = typeof getLocalSession === 'function' ? getLocalSession()?.savedAt : undefined;
+  if (backfillScoreHistoryFromLevelScores(savedAt) && GS.sessionId) {
+    persistLocalSession();
+  }
 }
 
 function resolveCurrentOrgan(organId) {
