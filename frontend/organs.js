@@ -1,5 +1,6 @@
 // BODY QUEST — organ data loader (merges per-level question data)
 // Edit questions in: data/organs-qa.json (all levels)
+// After editing JSON: node scripts/sync-organs-qa.mjs
 // Map-click prompts: data/map-click-challenges.js
 // Shared metadata: data/organs-shared.js
 

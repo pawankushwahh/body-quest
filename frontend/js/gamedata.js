@@ -7,7 +7,7 @@ async function loadGameData(level = 1) {
   try {
     await loadOrgansQA();
   } catch {
-    showToast('Could not load question data (organs-qa.json).', 'error');
+    showToast('Could not load question data. Refresh the page or run: node scripts/sync-organs-qa.mjs', 'error');
     return false;
   }
   const cfg = LEVELS_CONFIG[level] || LEVELS_CONFIG[1];
