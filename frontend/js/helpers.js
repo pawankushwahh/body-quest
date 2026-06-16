@@ -136,7 +136,6 @@ function renderSessionLeaderboardHtml() {
   const local = typeof getLocalSession === 'function' ? getLocalSession() : null;
   const snap = local?.snapshot || {};
   const scoreHistory = snap.scoreHistory || GS.scoreHistory || emptyLevelHistory();
-  const streakHistory = snap.streakHistory || GS.streakHistory || emptyLevelHistory();
 
   const levelScores = {
     1: snap.level1Score ?? GS.level1Score ?? 0,
@@ -157,7 +156,7 @@ function renderSessionLeaderboardHtml() {
   const hasProgress = hasRuns || overall > 0 || Object.values(levelComplete).some(Boolean);
 
   if (!hasProgress) {
-    return `<div class="lb-loading">No scores yet — play a level and your streak &amp; score history will appear here.</div>`;
+    return `<div class="lb-loading">No scores yet — play a level and your score history will appear here.</div>`;
   }
 
   const levelColors = { 1: '#f39c12', 2: '#3498db', 3: '#9b59b6', 4: '#a29bfe' };
@@ -181,28 +180,21 @@ function renderSessionLeaderboardHtml() {
   for (const lv of levels) {
     const runs = scoreHistory[lv.id] || [];
     if (!runs.length) continue;
-    const streakEvents = (streakHistory[lv.id] || []).length;
     html += `
       <div class="lb-entry">
         <div class="lb-entry-top">
           <span class="lb-rank">L${lv.id}</span>
           <span class="lb-name">${lv.title}</span>
           <span class="lb-score">${runs.length} run${runs.length === 1 ? '' : 's'}</span>
-        </div>
-        <div class="lb-entry-stats">
-          <span class="lb-stat lb-stat-acc">${streakEvents} streak events</span>
         </div>`;
 
-    runs.slice().reverse().forEach((run, i) => {
-      const attemptNum = runs.length - i;
+    runs.slice().reverse().forEach((run) => {
       const status = run.passed
         ? '<span class="lb-badge-complete">✅ Passed</span>'
         : '<span class="lb-badge-playing">↻ Try again</span>';
       html += `
         <div class="lb-entry-stats" style="margin-top:4px">
-          <span class="lb-stat" style="color:${levelColors[lv.id]}">#${attemptNum}</span>
           <span class="lb-stat lb-stat-correct">⭐ ${run.score} pts</span>
-          <span class="lb-stat lb-stat-acc">🔥 ${run.maxStreak || 0} streak</span>
           ${status}
           <span class="lb-stat" style="color:var(--text-muted)">${formatHistoryTime(run.at)}</span>
         </div>`;
