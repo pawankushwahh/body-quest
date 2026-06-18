@@ -10,6 +10,7 @@ function initMenu() {
   GS.currentOrgan     = null;
   GS.currentStep      = 0;
   GS.stepFirstAttempt = true;
+  initSessionUsername();
   showScreen('menu');
   spawnParticles();
 }
@@ -69,5 +70,6 @@ function restartGame() {
   clearLocalSession();
   GS.sessionId = null;
   resetGameSessionState();
+  initSessionUsername();
   initMenu();
 }

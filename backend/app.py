@@ -1,8 +1,13 @@
 """
-app.py — Body Quest Backend
-All game content (organs, questions, quizzes) lives in gamedata.py.
-This file handles only: sessions, scoring, leaderboard, progress, and
-the 3 static-content endpoints that serve gamedata.py to the frontend.
+app.py — Body Quest Backend (OPTIONAL)
+
+The frontend game runs fully offline using browser localStorage/sessionStorage.
+No API or PostgreSQL connection is required for gameplay, progress, resume, or
+level unlocks.
+
+This backend is only for optional services:
+  - Global leaderboard (/api/leaderboard, /api/score/update)
+  - Admin analytics / legacy session storage (other /api/* routes)
 
 Speed improvements applied:
   1. Connection pooling  — get_conn()/release_conn() via ThreadedConnectionPool

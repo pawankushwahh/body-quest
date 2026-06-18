@@ -1,3 +1,3 @@
-// psycopg2 version — points to the psycopg2 backend
-// Change this to your Render URL after deployment
-window.API_BASE = 'http://127.0.0.1:5001';
+// Gameplay is fully offline — no backend required.
+// Set API_BASE only if you want optional global leaderboard / admin analytics.
+window.API_BASE = null;

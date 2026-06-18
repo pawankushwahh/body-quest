@@ -697,11 +697,6 @@ function healOrgan() {
   recalcPatientHealth();
   addScore(GAME_CONFIG.scoring.investigation.organHealBonus);
   syncLevelRunStatsUI();
-  apiPost('/score/save', {
-    session_id: GS.sessionId,
-    organ: organ.id,
-    score: getOverallScore()
-  });
   saveGameState({ completed: false });
   showHealedScreen(organ);
 }

@@ -1,31 +1,77 @@
 // BODY QUEST — persistence.js
-function getLocalSession() {
+// All gameplay data lives in the browser (localStorage + sessionStorage). No server DB required.
+
+function getStoredUsername() {
   try {
-    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    return localStorage.getItem(USERNAME_STORAGE_KEY)
+      || sessionStorage.getItem(USERNAME_STORAGE_KEY)
+      || 'Player';
+  } catch {
+    return 'Player';
+  }
+}
+
+function setStoredUsername(name) {
+  const safe = (name || '').trim() || 'Player';
+  GS.username = safe;
+  try {
+    localStorage.setItem(USERNAME_STORAGE_KEY, safe);
+    sessionStorage.setItem(USERNAME_STORAGE_KEY, safe);
+  } catch { /* quota / private mode */ }
+}
+
+function initSessionUsername(preferred) {
+  const name = (preferred || '').trim() || getStoredUsername();
+  setStoredUsername(name);
+  return GS.username;
+}
+
+function readSessionPayload() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY)
+      || localStorage.getItem(SESSION_STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
+}
+
+function writeSessionPayload(payload) {
+  const json = JSON.stringify(payload);
+  try {
+    localStorage.setItem(SESSION_STORAGE_KEY, json);
+    sessionStorage.setItem(SESSION_STORAGE_KEY, json);
+  } catch { /* quota / private mode */ }
+}
+
+function getLocalSession() {
+  return readSessionPayload();
 }
 
 function persistLocalSession() {
   if (!GS.sessionId) return;
-  try {
-    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
-      sessionId:    GS.sessionId,
-      screen:       GS.screen,
-      currentLevel: GS.currentLevel,
-      savedAt:      Date.now(),
-      snapshot:     buildGameState()
-    }));
-  } catch { /* quota / private mode */ }
+  if (!GS.username) initSessionUsername();
+  writeSessionPayload({
+    sessionId:    GS.sessionId,
+    username:     GS.username,
+    screen:       GS.screen,
+    currentLevel: GS.currentLevel,
+    savedAt:      Date.now(),
+    snapshot:     buildGameState()
+  });
 }
 
 function clearLocalSession() {
-  try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch { /* ignore */ }
+  try {
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch { /* ignore */ }
 }
 
 function buildGameState(extra = {}) {
   ensureHistoryBuckets();
   return {
+    username: GS.username || getStoredUsername(),
     screen: GS.screen,
     score: GS.score,
     overallScore: getOverallScore(),
@@ -76,6 +122,8 @@ function saveGameState(extra = {}) {
 function applyProgressState(p, localSnapshot) {
   const s = localSnapshot && typeof localSnapshot === 'object' ? localSnapshot : {};
   const merged = { ...p, ...s };
+
+  if (merged.username) setStoredUsername(merged.username);
 
   GS.score            = merged.levelRunScore ?? merged.score ?? 0;
   GS.organsHealed     = merged.organsHealed || [];
@@ -292,6 +340,7 @@ async function restoreLocalSession(preferredScreen, options = {}) {
   if (!local?.sessionId || !local?.snapshot) return false;
 
   GS.sessionId = local.sessionId;
+  initSessionUsername(local.username || local.snapshot?.username);
   GS.currentLevel = local.currentLevel || local.snapshot?.currentLevel || 1;
   applyProgressState(local.snapshot, local.snapshot);
   syncAllScores();
@@ -330,6 +379,7 @@ async function resumeLevel(levelId) {
 
 async function restoreSessionOnLoad() {
   $$('.screen').forEach(s => s.classList.remove('active'));
+  initSessionUsername();
   const ok = await restoreLocalSession(null, { silent: true });
   if (!ok) initMenu();
 }

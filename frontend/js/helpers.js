@@ -22,6 +22,14 @@ const $  = id  => document.getElementById(id);
 
 const $$ = sel => document.querySelectorAll(sel);
 
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function wasLevelComplete(levelId) {
   if (levelId === 1) return !!GS.level1Complete;
   if (levelId === 2) return !!GS.level2Complete;
@@ -260,7 +268,7 @@ function renderSessionLeaderboardHtml() {
       <div class="lb-session-summary-inner">
         <div class="lb-session-left">
           <span class="lb-session-star" aria-hidden="true">🌟</span>
-          <span class="lb-session-label">This Session</span>
+          <span class="lb-session-label">${escapeHtml(GS.username || getStoredUsername())}</span>
         </div>
         <div class="lb-session-score">${overall.toLocaleString()} <span class="lb-session-score-unit">pts</span></div>
         <div class="lb-session-grid">${summaryGrid}</div>
@@ -343,7 +351,7 @@ function isLevelReplay() {
   return !!GS.levelReplay;
 }
 
-function applyUserLevelsFromApi(levels) {
+function syncSessionLevelFlags(levels) {
   if (!levels?.length) return;
   for (const lv of levels) {
     if (lv.status !== 'completed') continue;
@@ -611,6 +619,7 @@ function getOverallScore() {
 
 function getLiveScorePayload(overrides = {}) {
   return {
+    username:        GS.username || getStoredUsername(),
     session_id:      GS.sessionId,
     score:           getOverallScore(),
     organs_healed:   GS.organsHealed.length,
@@ -622,6 +631,13 @@ function getLiveScorePayload(overrides = {}) {
     level4Score:     GS.level4Score || 0,
     ...overrides
   };
+}
+
+/** Optional global leaderboard — never blocks gameplay if backend is down. */
+function maybeSubmitGlobalLeaderboard() {
+  if (typeof submitGlobalLeaderboardEntry !== 'function') return;
+  if (!GS.sessionId || isLevelReplay()) return;
+  submitGlobalLeaderboardEntry(getLiveScorePayload());
 }
 
 function commitLevelScore(level, passed = true) {

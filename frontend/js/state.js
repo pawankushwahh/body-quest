@@ -1,6 +1,7 @@
 // BODY QUEST — state.js
 const GS = {
   screen:           'menu',
+  username:         null,
   sessionId:        null,
   currentLevel:     1,
   currentOrgan:     null,
@@ -75,6 +76,7 @@ let _bodyMapLayoutTimer = null;
 let USER_LEVELS_CACHE = [];
 
 const SESSION_STORAGE_KEY = 'bodyquest_session';
+const USERNAME_STORAGE_KEY = 'bodyquest_username';
 
 const LEVEL_BADGE_META = {
   1: { emoji: '🟢', short: 'Level 1', name: 'Organ Identification', cls: 'level-badge--1' },

@@ -1,10 +1,11 @@
 // BODY QUEST — screens/level-select.js
 async function startGame() {
-  hideNameError();
+  initSessionUsername();
 
   const existing = getLocalSession();
   if (existing?.sessionId && existing?.snapshot) {
     GS.sessionId = existing.sessionId;
+    initSessionUsername(existing.username || existing.snapshot?.username);
     applyProgressState(existing.snapshot, existing.snapshot);
     persistLocalSession();
     await goToLevelSelect();
@@ -156,7 +157,7 @@ async function goToLevelSelect() {
 
   const userEl = $('level-select-username');
   if (userEl) {
-    userEl.innerHTML = `<span class="level-select-user-name">Your session progress is saved automatically</span>`;
+    userEl.innerHTML = `<span class="level-select-user-name">Your session progress is saved automatically in this browser</span>`;
   }
 
   const container = $('level-cards');
@@ -167,7 +168,7 @@ async function goToLevelSelect() {
   }
 
   USER_LEVELS_CACHE = levels;
-  applyUserLevelsFromApi(levels);
+  syncSessionLevelFlags(levels);
 
   if (!container) return;
   container.innerHTML = levels.map(lv => renderLevelCard(lv, {
