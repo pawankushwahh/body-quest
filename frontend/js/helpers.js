@@ -11,6 +11,13 @@ function useCompactBodyMapLayout() {
   return isLevel1MobileLayout() || isTouchLikeUI() || window.innerWidth <= 600;
 }
 
+/** Map-click levels on touch or narrow viewports: single tap = info, double tap = select. */
+function usesMobileOrganTapGestures() {
+  return typeof isMapClickLevel === 'function'
+    && isMapClickLevel()
+    && (isLevel1MobileLayout() || isTouchLikeUI());
+}
+
 const $  = id  => document.getElementById(id);
 
 const $$ = sel => document.querySelectorAll(sel);
@@ -55,7 +62,7 @@ function backfillScoreHistoryFromLevelScores(savedAt) {
     if (score <= 0 && !complete) continue;
 
     GS.scoreHistory[level].push({
-      score:     Math.max(0, score),
+      score:     sanitizeIdentifyScore(Math.max(0, score)),
       maxStreak: getLevelMaxStreak(level),
       passed:    complete,
       at
@@ -139,7 +146,7 @@ function recordLevelRunHistory(level, { passed = true } = {}) {
   }
   recordLevelMaxStreak(level);
   GS.scoreHistory[level].push({
-    score:     Math.max(0, score),
+    score:     sanitizeIdentifyScore(Math.max(0, score)),
     maxStreak: getLevelMaxStreak(level),
     passed:    !!passed,
     at:        Date.now()
@@ -155,6 +162,57 @@ function formatHistoryTime(ts) {
   } catch {
     return '';
   }
+}
+
+function isIdentifyLevel(levelId) {
+  if (typeof LEVELS_CONFIG !== 'undefined' && LEVELS_CONFIG[levelId]) {
+    return LEVELS_CONFIG[levelId].mode === 'identify';
+  }
+  return levelId >= 1 && levelId <= 4;
+}
+
+/** Map-click run score (+4 / −1) — shared across all identify levels. */
+function getMapClickRunScore() {
+  return Math.max(0, GS.level1RunScore || 0);
+}
+
+/** Max realistic identify score: 30 attempts × +4. Values above are legacy investigation scores. */
+const IDENTIFY_SCORE_SANITY_MAX = 150;
+
+function sanitizeIdentifyScore(score) {
+  const n = Math.max(0, Number(score) || 0);
+  if (!Number.isFinite(n)) return 0;
+  return n > IDENTIFY_SCORE_SANITY_MAX ? 0 : n;
+}
+
+function getLevelBestScore(level, scoreHistory, levelScores) {
+  const runs = scoreHistory[level] || [];
+  let best = 0;
+
+  for (const run of runs) {
+    const pts = sanitizeIdentifyScore(run?.score);
+    if (pts > best) best = pts;
+  }
+
+  const saved = sanitizeIdentifyScore(levelScores[level] ?? 0);
+  if (saved > best) best = saved;
+
+  if (
+    GS.currentLevel === level
+    && typeof shouldIncludeLevelRunInOverall === 'function'
+    && shouldIncludeLevelRunInOverall()
+  ) {
+    best = Math.max(best, getMapClickRunScore());
+  }
+
+  return best;
+}
+
+function getSessionProgressOverall(scoreHistory, levelScores) {
+  return [1, 2, 3, 4].reduce(
+    (sum, lvl) => sum + getLevelBestScore(lvl, scoreHistory, levelScores),
+    0
+  );
 }
 
 function renderSessionLeaderboardHtml() {
@@ -179,7 +237,7 @@ function renderSessionLeaderboardHtml() {
     4: !!(snap.level4Complete ?? GS.level4Complete)
   };
 
-  const overall = snap.overallScore ?? getOverallScore();
+  const overall = getSessionProgressOverall(scoreHistory, levelScores);
   const levels = getSessionLevels();
   const hasRuns = [1, 2, 3, 4].some(lvl => (scoreHistory[lvl] || []).length > 0);
   const hasProgress = hasRuns || overall > 0 || Object.values(levelComplete).some(Boolean);
@@ -188,50 +246,54 @@ function renderSessionLeaderboardHtml() {
     return `<div class="lb-loading">No scores yet — play a level and your score history will appear here.</div>`;
   }
 
-  const levelColors = { 1: '#f39c12', 2: '#3498db', 3: '#9b59b6', 4: '#a29bfe' };
-  const summaryStats = levels.map(lv => {
-    const best = levelScores[lv.id] || 0;
-    const status = levelComplete[lv.id] ? 'completed' : lv.status;
-    const badge = status === 'completed' ? '✅' : status === 'locked' ? '🔒' : '▶';
-    return `<span class="lb-stat" style="color:${levelColors[lv.id]}">${badge} L${lv.id}: ${best}</span>`;
+  const levelColors = { 1: '#f39c12', 2: '#5dade2', 3: '#bb86fc', 4: '#a29bfe' };
+  const summaryGrid = levels.map(lv => {
+    const best = getLevelBestScore(lv.id, scoreHistory, levelScores);
+    const done = levelComplete[lv.id];
+    const locked = lv.status === 'locked' && !done;
+    const icon = done ? '✅' : locked ? '🔒' : '▶';
+    return `<span class="lb-summary-chip lb-summary-chip--l${lv.id}" style="--chip-color:${levelColors[lv.id]}">${icon} L${lv.id}: ${best}</span>`;
   }).join('');
 
   let html = `
-    <div class="lb-entry lb-first">
-      <div class="lb-entry-top">
-        <span class="lb-rank">🌟</span>
-        <span class="lb-name">This Session</span>
-        <span class="lb-score">${Number(overall).toLocaleString()} pts</span>
+    <div class="lb-session-summary">
+      <div class="lb-session-summary-inner">
+        <div class="lb-session-left">
+          <span class="lb-session-star" aria-hidden="true">🌟</span>
+          <span class="lb-session-label">This Session</span>
+        </div>
+        <div class="lb-session-score">${overall.toLocaleString()} <span class="lb-session-score-unit">pts</span></div>
+        <div class="lb-session-grid">${summaryGrid}</div>
       </div>
-      <div class="lb-entry-stats">${summaryStats}</div>
-    </div>`;
+    </div>
+    <div class="lb-level-list">`;
 
   for (const lv of levels) {
+    if (lv.status === 'locked' && !levelComplete[lv.id] && !(scoreHistory[lv.id]?.length)) continue;
+
     const runs = scoreHistory[lv.id] || [];
-    if (!runs.length) continue;
+    const latest = runs.length ? runs[runs.length - 1] : null;
+    const displayScore = getLevelBestScore(lv.id, scoreHistory, levelScores);
+    const runCount = runs.length || (displayScore > 0 || levelComplete[lv.id] ? 1 : 0);
+    const passed = !!(levelComplete[lv.id] || latest?.passed);
+    const timeStr = latest?.at ? formatHistoryTime(latest.at) : '';
+    const statusClass = passed ? 'lb-level-status--passed' : 'lb-level-status--retry';
+    const statusLabel = passed ? '✅ Passed' : '↻ Try again';
+
     html += `
-      <div class="lb-entry">
-        <div class="lb-entry-top">
-          <span class="lb-rank">L${lv.id}</span>
-          <span class="lb-name">${lv.title}</span>
-          <span class="lb-score">${runs.length} run${runs.length === 1 ? '' : 's'}</span>
-        </div>`;
-
-    runs.slice().reverse().forEach((run) => {
-      const status = run.passed
-        ? '<span class="lb-badge-complete">✅ Passed</span>'
-        : '<span class="lb-badge-playing">↻ Try again</span>';
-      html += `
-        <div class="lb-entry-stats" style="margin-top:4px">
-          <span class="lb-stat lb-stat-correct">⭐ ${run.score} pts</span>
-          ${status}
-          <span class="lb-stat" style="color:var(--text-muted)">${formatHistoryTime(run.at)}</span>
-        </div>`;
-    });
-
-    html += `</div>`;
+      <div class="lb-level-row">
+        <span class="lb-level-id">L${lv.id}</span>
+        <span class="lb-level-name">${lv.title}</span>
+        <span class="lb-level-runs">${runCount} run${runCount === 1 ? '' : 's'}</span>
+        <div class="lb-level-score-block">
+          <span class="lb-level-pts">⭐ ${displayScore} pts</span>
+          ${timeStr ? `<span class="lb-level-time">${timeStr}</span>` : ''}
+        </div>
+        <span class="lb-level-status ${statusClass}">${statusLabel}</span>
+      </div>`;
   }
 
+  html += `</div>`;
   return html;
 }
 
@@ -290,16 +352,16 @@ function applyUserLevelsFromApi(levels) {
       : null;
     if (lv.id === 1) {
       GS.level1Complete = true;
-      if (Number.isFinite(pts)) GS.level1Score = Math.max(GS.level1Score || 0, pts);
+      if (Number.isFinite(pts)) GS.level1Score = Math.max(GS.level1Score || 0, sanitizeIdentifyScore(pts));
     } else if (lv.id === 2) {
       GS.level2Complete = true;
-      if (Number.isFinite(pts)) GS.level2Score = Math.max(GS.level2Score || 0, pts);
+      if (Number.isFinite(pts)) GS.level2Score = Math.max(GS.level2Score || 0, sanitizeIdentifyScore(pts));
     } else if (lv.id === 3) {
       GS.level3Complete = true;
-      if (Number.isFinite(pts)) GS.level3Score = Math.max(GS.level3Score || 0, pts);
+      if (Number.isFinite(pts)) GS.level3Score = Math.max(GS.level3Score || 0, sanitizeIdentifyScore(pts));
     } else if (lv.id === 4) {
       GS.level4Complete = true;
-      if (Number.isFinite(pts)) GS.level4Score = Math.max(GS.level4Score || 0, pts);
+      if (Number.isFinite(pts)) GS.level4Score = Math.max(GS.level4Score || 0, sanitizeIdentifyScore(pts));
     }
   }
   syncAllScores();
@@ -512,8 +574,10 @@ function getCommittedLevelsScore() {
 }
 
 function getLevelRunScore() {
-  if (isMapClickLevel()) return GS.level1RunScore || 0;
-  if (GS.currentLevel === 1) return GS.level1RunScore || 0;
+  if (GS.currentLevel >= 1 && GS.currentLevel <= 4 && isIdentifyLevel(GS.currentLevel)) {
+    return getMapClickRunScore();
+  }
+  if (isMapClickLevel()) return getMapClickRunScore();
   if (GS.currentLevel === 2 || GS.currentLevel === 3) return Math.max(0, GS.score || 0);
   return 0;
 }
@@ -535,9 +599,14 @@ function shouldIncludeLevelRunInOverall() {
 }
 
 function getOverallScore() {
-  let total = getCommittedLevelsScore();
-  if (shouldIncludeLevelRunInOverall()) total += getLevelRunScore();
-  return total;
+  ensureHistoryBuckets();
+  const levelScores = {
+    1: GS.level1Score ?? 0,
+    2: GS.level2Score ?? 0,
+    3: GS.level3Score ?? 0,
+    4: GS.level4Score ?? 0
+  };
+  return getSessionProgressOverall(GS.scoreHistory, levelScores);
 }
 
 function getLiveScorePayload(overrides = {}) {
@@ -558,10 +627,11 @@ function getLiveScorePayload(overrides = {}) {
 function commitLevelScore(level, passed = true) {
   if (isLevelReplay()) return;
   if (passed) {
-    if (level === 1) GS.level1Score = GS.level1RunScore || 0;
-    else if (level === 2) GS.level2Score = isMapClickLevel() ? (GS.level1RunScore || 0) : getLevelRunScore();
-    else if (level === 3) GS.level3Score = isMapClickLevel() ? (GS.level1RunScore || 0) : getLevelRunScore();
-    else if (level === 4) GS.level4Score = GS.level1RunScore || 0;
+    const runPts = sanitizeIdentifyScore(getMapClickRunScore());
+    if (level === 1) GS.level1Score = runPts;
+    else if (level === 2) GS.level2Score = isIdentifyLevel(2) ? runPts : sanitizeIdentifyScore(getLevelRunScore());
+    else if (level === 3) GS.level3Score = isIdentifyLevel(3) ? runPts : sanitizeIdentifyScore(getLevelRunScore());
+    else if (level === 4) GS.level4Score = runPts;
   }
   recordLevelRunHistory(level, { passed });
   syncAllScores();

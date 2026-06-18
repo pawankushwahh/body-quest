@@ -119,9 +119,9 @@ const LEVEL_CARD_UI = {
     icon: '🟣',
     cardClass: 'level-card--4',
     hint: 'Match symptoms to organs on the body map',
-    visual: 'images/level-cards/level-1-card.png',
-    visualFile: 'level-1-card.png',
-    visualAlt: 'Level 4 — symptom diagnosis artwork',
+    visual: 'images/level-cards/level-4-card.png',
+    visualFile: 'level-4-card.png',
+    visualAlt: 'Level 4 — medical scan dashboard artwork',
     tag: 'Symptoms'
   }
 };

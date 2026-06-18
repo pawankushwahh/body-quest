@@ -20,9 +20,9 @@
       },
       "challengeSymptoms": [
         "Rohan feels tired and weak, and his skin looks pale — signs linked to anemia.",
-        "He gets dizzy when he stands up quickly — a clue pointing to the blood.",
-        "His doctor says his blood may not be carrying enough oxygen.",
-        "His lips look pale and he gets headaches when he runs — his blood may lack healthy red cells.",
+        "He gets dizzy when he stands up quickly — a sign his body may not be carrying enough oxygen.",
+        "His doctor says oxygen may not be reaching his muscles and brain properly.",
+        "His lips look pale and he gets headaches when he runs — he may lack enough healthy red cells.",
         "The nurse notes he is always exhausted after school, even when he sleeps well."
       ]
     },
@@ -46,10 +46,10 @@
       },
       "challengeSymptoms": [
         "Rohan bumps into things in dim light — a symptom of night blindness.",
-        "His eyes feel dry and scratchy, especially at night.",
+        "They feel dry and scratchy, especially at night.",
         "He struggles to read in a room with low lighting.",
         "Bright lights bother him and colours look dull — early signs of vision trouble.",
-        "He squints at the board and complains his eyes burn after reading."
+        "He squints at the board and complains of burning after reading."
       ]
     },
     "bones": {
@@ -71,10 +71,10 @@
         "ncertChapter": "📘 Ch 6 — Life Processes"
       },
       "challengeSymptoms": [
-        "Rohan's legs hurt when he walks and his bones feel soft — signs of rickets.",
-        "His legs look slightly bent when he stands — a bone growth problem.",
-        "He feels weak and his bones ache after little exercise.",
-        "His knees knock together when he walks and he avoids jumping — his bones may be soft.",
+        "Rohan's legs hurt when he walks and they feel soft — signs of rickets.",
+        "His legs look slightly bent when he stands — a growth problem in the skeleton.",
+        "He feels weak and deep aches shoot through his legs after little exercise.",
+        "His knees knock together when he walks and he avoids jumping — his skeleton may be too soft.",
         "He fractures easily during sports and healing takes longer than his friends."
       ]
     },
@@ -97,7 +97,7 @@
         "ncertChapter": "📘 Ch 6 — Life Processes"
       },
       "challengeSymptoms": [
-        "Rohan gets out of breath climbing stairs — his lungs may be weak.",
+        "Rohan gets out of breath climbing stairs — his breathing may be weak.",
         "He catches colds very often and his chest feels tight.",
         "He cannot run far without gasping for air.",
         "He wheezes at night and needs to sit up to breathe comfortably.",
@@ -123,10 +123,10 @@
         "ncertChapter": "📘 Ch 9 — Why Do We Fall Ill?"
       },
       "challengeSymptoms": [
-        "Rohan's stomach hurts after greasy meals and he feels bloated — indigestion.",
+        "Rohan's upper belly hurts after greasy meals and he feels bloated — indigestion.",
         "He feels heavy and uncomfortable after eating lunch.",
         "His digestion is slow and his belly feels full for hours.",
-        "He burps often and has a bitter taste after meals — stomach acid may be off.",
+        "He burps often and has a bitter taste after meals — digestive acid may be off.",
         "He skips meals because eating makes his upper belly ache."
       ]
     },
@@ -149,7 +149,7 @@
         "ncertChapter": "📘 Ch 7 — Control & Coordination"
       },
       "challengeSymptoms": [
-        "Rohan cannot focus in class and forgets his homework — his brain needs help.",
+        "Rohan cannot focus in class and forgets his homework — his thinking and memory need help.",
         "He feels mentally tired quickly when studying.",
         "He has trouble remembering what he learned yesterday.",
         "He mixes up simple instructions and feels dizzy when concentrating hard.",
@@ -175,11 +175,11 @@
         "ncertChapter": "📘 Ch 6 — Life Processes"
       },
       "challengeSymptoms": [
-        "Rohan's skin is dry, itchy, and has red patches — dermatitis signs.",
-        "Red rashes appear on his arms and his skin feels rough.",
-        "His skin cracks easily and feels irritated.",
-        "Small blisters appear on his hands after washing often — his skin barrier is weak.",
-        "His lips crack in winter and his scalp flakes — signs of poor skin nutrition."
+        "Rohan feels dry, itchy, and has red patches — dermatitis signs.",
+        "Red rashes appear on his arms and the surface feels rough.",
+        "The outer layer cracks easily and feels irritated.",
+        "Small blisters appear on his hands after washing often — his protective barrier is weak.",
+        "His lips crack in winter and his scalp flakes — signs of poor outer-layer nutrition."
       ]
     },
     "heart": {
@@ -201,8 +201,8 @@
         "ncertChapter": "📘 Ch 6 — Life Processes"
       },
       "challengeSymptoms": [
-        "Rohan's heartbeat sometimes skips and he tires quickly — heart health concern.",
-        "He feels his heart beating irregularly after playing.",
+        "Rohan's pulse sometimes skips and he tires quickly — a cardiovascular concern.",
+        "He feels his chest pounding irregularly after playing.",
         "He gets tired fast during sports and feels pressure in his chest.",
         "His ankles swell by evening and he feels dizzy when standing up.",
         "He avoids exercise because his chest feels tight and his pulse races."
@@ -227,7 +227,7 @@
         "ncertChapter": "📘 Ch 6 — Life Processes"
       },
       "challengeSymptoms": [
-        "Rohan eats enough but still feels weak — his small intestine may not absorb nutrients.",
+        "Rohan eats enough but still feels weak — his body may not be absorbing nutrients properly.",
         "He often has loose stools even when he eats well.",
         "He does not grow or heal as fast as his friends.",
         "He feels gassy after bread and dairy — nutrients may not be absorbed well.",
@@ -254,7 +254,7 @@
       },
       "challengeSymptoms": [
         "Rohan has not had a comfortable bowel movement in days — constipation.",
-        "His stomach feels hard and he has painful cramps.",
+        "His lower belly feels hard and he has painful cramps.",
         "He drinks little water and rarely eats whole grains.",
         "He strains on the toilet and feels uncomfortable for days at a time.",
         "His belly looks swollen and he passes hard, dry stools."
@@ -266,7 +266,7 @@
       "steps": [
         {
           "type": "identify",
-          "question": "Rohan feels very tired and his skin looks pale. Which disease is affecting his Blood?",
+          "question": "Rohan feels very tired and his skin looks pale. Which disease best matches these symptoms?",
           "options": [
             "Anemia",
             "Rickets",
@@ -350,7 +350,7 @@
       "steps": [
         {
           "type": "identify",
-          "question": "Rohan cannot see well when the lights are dim. Which disease is affecting his Eyes?",
+          "question": "Rohan cannot see well when the lights are dim. Which disease best matches these symptoms?",
           "options": [
             "Night Blindness",
             "Anemia",
@@ -434,7 +434,7 @@
       "steps": [
         {
           "type": "identify",
-          "question": "Rohan's legs hurt when he walks and his bones feel soft. Which disease is affecting his Bones?",
+          "question": "Rohan's legs hurt when he walks and they feel soft. Which disease best matches these symptoms?",
           "options": [
             "Rickets",
             "Anemia",
@@ -518,7 +518,7 @@
       "steps": [
         {
           "type": "identify",
-          "question": "Rohan gets out of breath easily and catches colds very often. Which problem is affecting his Lungs?",
+          "question": "Rohan gets out of breath easily and catches colds very often. Which problem best matches these symptoms?",
           "options": [
             "Breathing Issues",
             "Anemia",
@@ -602,7 +602,7 @@
       "steps": [
         {
           "type": "identify",
-          "question": "Rohan's stomach hurts after meals and he feels bloated. Which condition is affecting his Stomach?",
+          "question": "Rohan's upper belly hurts after meals and he feels bloated. Which condition best matches these symptoms?",
           "options": [
             "Indigestion",
             "Constipation / IBS",
@@ -686,7 +686,7 @@
       "steps": [
         {
           "type": "identify",
-          "question": "Rohan cannot focus in school and forgets things easily. Which organ is most likely being affected??",
+          "question": "Rohan cannot focus in school and forgets things easily. Which condition best matches these symptoms?",
           "options": [
             "Lack of Concentration",
             "Night Blindness",
@@ -770,7 +770,7 @@
       "steps": [
         {
           "type": "identify",
-          "question": "Rohan's skin is dry, itchy, and has red patches. Which condition is affecting his Skin?",
+          "question": "Rohan feels dry, itchy, and has red patches. Which condition best matches these symptoms?",
           "options": [
             "Dermatitis / Dry Skin",
             "Anemia",
@@ -854,7 +854,7 @@
       "steps": [
         {
           "type": "identify",
-          "question": "Rohan's heart sometimes beats irregularly and he tires quickly. Which condition is affecting his Heart?",
+          "question": "Rohan's pulse sometimes skips and he tires quickly. Which condition best matches these symptoms?",
           "options": [
             "Poor Cardiovascular Health",
             "Anemia",
@@ -938,7 +938,7 @@
       "steps": [
         {
           "type": "identify",
-          "question": "Rohan eats well but still feels weak and gets sick often. Which condition is affecting his Small Intestine?",
+          "question": "Rohan eats well but still feels weak and gets sick often. Which condition best matches these symptoms?",
           "options": [
             "Malabsorption Syndrome",
             "Anemia",
@@ -1022,7 +1022,7 @@
       "steps": [
         {
           "type": "identify",
-          "question": "Rohan has trouble going to the bathroom and his stomach feels hard. Which condition is affecting his Large Intestine?",
+          "question": "Rohan has trouble going to the bathroom and his lower belly feels hard. Which condition best matches these symptoms?",
           "options": [
             "Constipation / IBS",
             "Indigestion",

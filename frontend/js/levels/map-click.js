@@ -127,6 +127,7 @@ function openL1MobilePanel(panel) {
   }
   syncL1MobileSheetHeaders();
   syncL1MobileBackdrop();
+  if (panel === 'progress') syncLevel1MobileProgressRing();
 }
 
 function setL1MobilePanel(panel) {
@@ -159,6 +160,7 @@ function setL1MobilePanel(panel) {
   }
   syncL1MobileSheetHeaders();
   syncL1MobileBackdrop();
+  if (panel === 'progress' && !wasOpen) syncLevel1MobileProgressRing();
 }
 
 function syncLevel1MobileUI(isMapClick) {
@@ -237,8 +239,8 @@ function syncLevel1PatientUI(isMapClick) {
   if (statsWrap) statsWrap.style.display = isMapClick ? 'flex' : 'none';
   if (bodyHint) {
     bodyHint.textContent = isMapClick
-      ? (isTouchLikeUI()
-        ? 'Tap ℹ on an organ to read facts · tap ✓ to submit your answer'
+      ? (usesMobileOrganTapGestures()
+        ? 'Tap an organ once for facts · double-tap to submit your answer'
         : 'Hover an organ to learn · click it to submit your answer')
       : 'Click a highlighted organ to begin';
   }
@@ -304,6 +306,40 @@ function initLevel1() {
   }
 }
 
+function syncLevel1MobileProgressRing() {
+  if (!isLevel1MobileLayout()) return;
+  const total = GAME_DATA?.organs?.length || 10;
+  const identified = GS.level1Identified?.length || 0;
+  const pct = total > 0 ? Math.round((identified / total) * 100) : 0;
+  const ringLen = 2 * Math.PI * 82;
+  const filled = (pct / 100) * ringLen;
+
+  const pctEl = $('l1-progress-ring-pct');
+  if (pctEl) pctEl.textContent = `${pct}%`;
+  const countEl = $('l1-progress-ring-count');
+  if (countEl) countEl.textContent = `${identified} OF ${total}`;
+  const fillEl = $('l1-progress-ring-fill');
+  if (fillEl) fillEl.setAttribute('stroke-dasharray', `${filled} ${ringLen - filled}`);
+
+  const titleEl = $('l1-progress-encourage-title');
+  const subEl = $('l1-progress-encourage-sub');
+  if (titleEl && subEl) {
+    if (identified >= total) {
+      titleEl.textContent = 'AMAZING!';
+      subEl.textContent = 'All organs identified!';
+    } else if (identified === 0) {
+      titleEl.textContent = 'KEEP GOING!';
+      subEl.textContent = 'Match organs to fill the ring';
+    } else if (identified >= total * 0.6) {
+      titleEl.textContent = 'ALMOST THERE!';
+      subEl.textContent = 'Just a few more organs!';
+    } else {
+      titleEl.textContent = 'KEEP GOING!';
+      subEl.textContent = "You're doing great!";
+    }
+  }
+}
+
 function syncLevel1MobileStats() {
   if (!isLevel1MobileLayout()) return;
   const streakEl = $('l1-mobile-streak-val');
@@ -314,6 +350,7 @@ function syncLevel1MobileStats() {
   if (identifiedEl && GAME_DATA?.organs) {
     identifiedEl.textContent = `${GS.level1Identified.length} / ${GAME_DATA.organs.length}`;
   }
+  syncLevel1MobileProgressRing();
 }
 
 function syncLevel1StreakUI() {
@@ -681,6 +718,98 @@ function pickNextLevel1Target(forceNew = true) {
   renderOrganSidebar();
 }
 
+// Mobile map-click gestures: single tap = organ info, double tap = select answer.
+let _hotspotTapState = { organId: null, time: 0, timer: null };
+let _hotspotPressStartXY = null;
+const HOTSPOT_DOUBLE_TAP_MS = 320;
+const HOTSPOT_MOVE_TOLERANCE = 12;
+
+function clearHotspotTapTimer() {
+  if (_hotspotTapState.timer) {
+    clearTimeout(_hotspotTapState.timer);
+    _hotspotTapState.timer = null;
+  }
+}
+
+function resetHotspotTapState() {
+  clearHotspotTapTimer();
+  _hotspotTapState = { organId: null, time: 0, timer: null };
+}
+
+function handleHotspotTapGesture(organId, evt) {
+  if (!usesMobileOrganTapGestures()) {
+    onBodyHotspotClick(organId, evt);
+    return;
+  }
+  const now = Date.now();
+  if (_hotspotTapState.organId === organId && now - _hotspotTapState.time < HOTSPOT_DOUBLE_TAP_MS) {
+    resetHotspotTapState();
+    hideOrganHoverCard();
+    onBodyHotspotClick(organId, evt);
+    return;
+  }
+  resetHotspotTapState();
+  _hotspotTapState.organId = organId;
+  _hotspotTapState.time = now;
+  _hotspotTapState.timer = setTimeout(() => {
+    resetHotspotTapState();
+    showOrganHoverCard(organId, evt);
+  }, HOTSPOT_DOUBLE_TAP_MS);
+}
+
+function handleHotspotTouchStart(organId, evt) {
+  const touch = evt?.touches?.[0];
+  _hotspotPressStartXY = touch ? { x: touch.clientX, y: touch.clientY } : null;
+}
+
+function handleHotspotTouchMove(evt) {
+  if (!_hotspotPressStartXY) return;
+  const touch = evt?.touches?.[0];
+  if (!touch) return;
+  const dx = touch.clientX - _hotspotPressStartXY.x;
+  const dy = touch.clientY - _hotspotPressStartXY.y;
+  if (Math.sqrt(dx * dx + dy * dy) > HOTSPOT_MOVE_TOLERANCE) {
+    resetHotspotTapState();
+    _hotspotPressStartXY = null;
+  }
+}
+
+function handleHotspotTouchEnd(organId, evt) {
+  if (!_hotspotPressStartXY) return;
+  const touch = evt?.changedTouches?.[0];
+  if (touch) {
+    const dx = touch.clientX - _hotspotPressStartXY.x;
+    const dy = touch.clientY - _hotspotPressStartXY.y;
+    if (Math.sqrt(dx * dx + dy * dy) > HOTSPOT_MOVE_TOLERANCE) {
+      _hotspotPressStartXY = null;
+      return;
+    }
+  }
+  _hotspotPressStartXY = null;
+  if (evt?.cancelable) evt.preventDefault();
+  handleHotspotTapGesture(organId, evt);
+}
+
+function handleHotspotTouchCancel() {
+  resetHotspotTapState();
+  _hotspotPressStartXY = null;
+}
+
+function onBodyHotspotActivate(organId, evt) {
+  if (usesMobileOrganTapGestures()) {
+    if (isTouchLikeUI() && evt?.type === 'click') return;
+    if (evt?.type === 'dblclick') {
+      resetHotspotTapState();
+      hideOrganHoverCard();
+      onBodyHotspotClick(organId, evt);
+      return;
+    }
+    handleHotspotTapGesture(organId, evt);
+    return;
+  }
+  onBodyHotspotClick(organId, evt);
+}
+
 function onHotspotInfoClick(organId, evt) {
   if (evt) evt.stopPropagation();
   showOrganHoverCard(organId, evt);
@@ -693,10 +822,6 @@ function onBodyHotspotClick(organId, evt) {
   }
   if (GS.level1AwaitingNext) {
     showToast('Tap Next Question to continue', 'info');
-    return;
-  }
-  if (isTouchLikeUI()) {
-    onHotspotInfoClick(organId, evt);
     return;
   }
   submitLevel1OrganAnswer(organId);

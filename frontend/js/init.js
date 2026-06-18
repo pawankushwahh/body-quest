@@ -14,6 +14,7 @@ Object.assign(window, {
   goToFinalComplete,
   goToLevelSelect,
   hideOrganHoverCard,
+  onBodyHotspotActivate,
   onBodyHotspotClick,
   onHotspotInfoClick,
   onLevel1NextQuestion,

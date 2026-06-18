@@ -58,18 +58,14 @@ function measureHotspotNodeSize(map) {
   const compact = useCompactBodyMapLayout();
   const mapClick = isMapClickLevel();
   const touch = isTouchLikeUI();
+  if (mapClick && isLevel1MobileLayout()) {
+    // No action row anymore — just the organ head chip.
+    return { height: 46, width: 112 };
+  }
   let circle = compact ? 56 : 68;
   if (mapClick && !compact) circle = 76;
-  if (mapClick && isLevel1MobileLayout()) {
-    const headRow = 44;
-    const actionRow = 48;
-    const stackGap = 6;
-    return { height: headRow + stackGap + actionRow, width: 112 };
-  }
   if (mapClick && compact) circle = touch ? 56 : 62;
-  const actionRow = touch && mapClick ? 26 : 0;
-  const stackGap = touch && mapClick ? 3 : 0;
-  return { height: circle + actionRow + stackGap, width: touch && mapClick ? 76 : circle };
+  return { height: circle, width: circle };
 }
 
 function distributeVerticalCenters(desiredYs, minDist, minY, maxY, nodeH) {
@@ -295,47 +291,40 @@ function buildOrganConnectorPoints(pos) {
 function buildBodyHotspotButton(o, pos, identified, isTarget, displayLabel, touchUI) {
   const borderColor = identified ? 'var(--green)' : o.color;
   const mobileL1 = isMapClickLevel() && isLevel1MobileLayout();
-  const classes = `body-hotspot ${identified ? 'identified' : ''} ${isTarget ? 'l1-target' : ''}${touchUI && !mobileL1 ? ' body-hotspot--readonly' : ''}`;
+  const classes = `body-hotspot ${identified ? 'identified' : ''} ${isTarget ? 'l1-target' : ''}`;
   const labelHtml = `<span class="hotspot-label">${displayLabel}</span>`;
 
+  // Touch / mobile map-click: single tap = info, double tap = select (see map-click.js).
+  const touchHandlers = `ontouchstart="handleHotspotTouchStart('${o.id}', event)" ontouchmove="handleHotspotTouchMove(event)" ontouchend="handleHotspotTouchEnd('${o.id}', event)" ontouchcancel="handleHotspotTouchCancel()" oncontextmenu="return false"`;
+  const gestureMode = isMapClickLevel() && (mobileL1 || touchUI);
+  const activateHandler = gestureMode ? 'onBodyHotspotActivate' : 'onBodyHotspotClick';
+  const hoverHandlers = !touchUI && !mobileL1
+    ? `onmouseenter="showOrganHoverCard('${o.id}', event)" onmouseleave="scheduleHideHoverCard()"`
+    : (!gestureMode && mobileL1
+      ? `onmouseenter="showOrganHoverCard('${o.id}', event)" onmouseleave="scheduleHideHoverCard()"`
+      : '');
+  const ariaLabel = gestureMode
+    ? `${o.name}. Single tap for info. Double tap to select.`
+    : `${o.name}`;
+
   if (mobileL1) {
-    const alreadyDone = (GS.level1Streak || 0) > 0
-      && GS.level1Identified.includes(o.id)
-      && o.id !== GS.level1TargetOrgan;
-    const awaitingNext = GS.level1AwaitingNext;
-    const selectDisabled = alreadyDone || awaitingNext;
-    const infoBtn = `<button type="button" class="hotspot-side-btn hotspot-side-btn--info hotspot-side-btn--mobile"
-      aria-label="Info about ${o.name}"
-      onclick="onHotspotInfoClick('${o.id}', event)">
-      <span class="hotspot-btn-glyph" aria-hidden="true">ℹ</span>
-      <span class="hotspot-btn-label">Info</span></button>`;
-    const selectBtn = `<button type="button" class="hotspot-side-btn hotspot-side-btn--select hotspot-side-btn--mobile"
-      aria-label="Select ${o.name} as your answer"
-      onclick="submitLevel1OrganAnswer('${o.id}')"
-      ${selectDisabled ? 'disabled' : ''}>
-      <span class="hotspot-btn-glyph" aria-hidden="true">✓</span>
-      <span class="hotspot-btn-label">Select</span></button>`;
-    const organHead = `<div class="${classes} body-hotspot--readonly hotspot-organ-head"
+    const organHead = `<button type="button" class="${classes} hotspot-organ-head"
       data-organ-id="${o.id}" data-side="${pos.side}"
-      style="border-color:${borderColor};--organ-color:${o.color}">
+      aria-label="${ariaLabel}"
+      style="border-color:${borderColor};--organ-color:${o.color}"
+      onclick="${activateHandler}('${o.id}', event)"
+      ${hoverHandlers}
+      ${touchHandlers}>
       <span class="hotspot-organ-icon" aria-hidden="true">${identified ? '✓' : (o.icon || '●')}</span>
       <span class="hotspot-name-mobile">${o.name}</span>
-    </div>`;
+    </button>`;
     return `<div class="body-hotspot-wrap body-hotspot-wrap--stack body-hotspot-wrap--mobile" data-side="${pos.side}"
       style="top:${pos.iconTop}%;left:${pos.iconLeft}%">
       ${organHead}
-      <div class="hotspot-action-row hotspot-action-row--mobile">${infoBtn}${selectBtn}</div>
     </div>`;
   }
 
-  const organBadge = `<div class="${classes}"
-      data-organ-id="${o.id}" data-side="${pos.side}"
-      style="border-color:${borderColor};--organ-color:${o.color}">${labelHtml}</div>`;
-
   if (!touchUI || !isMapClickLevel()) {
-    const hoverHandlers = !touchUI
-      ? `onmouseenter="showOrganHoverCard('${o.id}', event)" onmouseleave="scheduleHideHoverCard()"`
-      : '';
     return `<button type="button" class="${classes}"
       data-organ-id="${o.id}" data-side="${pos.side}"
       aria-label="${o.name}"
@@ -345,20 +334,20 @@ function buildBodyHotspotButton(o, pos, identified, isTarget, displayLabel, touc
       >${labelHtml}</button>`;
   }
 
-  const infoBtn = `<button type="button" class="hotspot-side-btn hotspot-side-btn--info"
-    aria-label="Learn about ${o.name}"
-    onclick="onHotspotInfoClick('${o.id}', event)"><span aria-hidden="true">ℹ</span><span class="hotspot-btn-label">Info</span></button>`;
-  const selectBtn = `<button type="button" class="hotspot-side-btn hotspot-side-btn--select"
-    aria-label="Select ${o.name} as your answer"
-    onclick="submitLevel1OrganAnswer('${o.id}')"><span aria-hidden="true">✓</span><span class="hotspot-btn-label">Pick</span></button>`;
-  const stackClass = ' body-hotspot-wrap--stack';
+  const organBadge = `<button type="button" class="${classes}"
+      data-organ-id="${o.id}" data-side="${pos.side}"
+      aria-label="${ariaLabel}"
+      style="border-color:${borderColor};--organ-color:${o.color}"
+      onclick="${activateHandler}('${o.id}', event)"
+      ${touchHandlers}
+      >${labelHtml}</button>`;
 
-  return `<div class="body-hotspot-wrap${stackClass}" data-side="${pos.side}"
+  return `<div class="body-hotspot-wrap body-hotspot-wrap--stack" data-side="${pos.side}"
     style="top:${pos.iconTop}%;left:${pos.iconLeft}%">
     ${organBadge}
-    <div class="hotspot-action-row">${infoBtn}${selectBtn}</div>
   </div>`;
 }
+
 
 function renderBodyMap() {
   const map = $('body-map');
@@ -436,17 +425,15 @@ function showOrganHoverCard(organId, evt) {
   const awaitingNext = GS.level1AwaitingNext;
   card.style.setProperty('--ohc-color', organ.color);
   const closeBtn = mobileL1
-    ? `<div class="ohc-header">
-      <h3 class="ohc-name">${organ.icon} ${organ.name}</h3>
-      <button type="button" class="ohc-close" onclick="closeL1MobilePopups()" aria-label="Close popup">✕</button>
-    </div>`
+    ? `<button type="button" class="ohc-close" onclick="closeL1MobilePopups()" aria-label="Close popup">✕</button>
+    <h3 class="ohc-name">${organ.icon} ${organ.name}</h3>`
     : `<button type="button" class="ohc-close" onclick="hideOrganHoverCard()" aria-label="Close">✕</button>
     <h3 class="ohc-name">${organ.icon} ${organ.name}</h3>`;
   const selectActions = showL1Select ? `
     <div class="ohc-actions">
       <button type="button" class="ohc-select-btn${mobileL1 ? ' ohc-select-btn--mobile' : ''}" onclick="submitLevel1OrganAnswer('${organId}')"
         ${alreadyDone || awaitingNext ? 'disabled' : ''}>${mobileL1 ? 'Select This Organ' : '✓ Select as my answer'}</button>
-      <p class="ohc-actions-hint">${mobileL1 ? 'Tap above to read NCERT facts, then confirm your answer.' : 'Read the facts above, then confirm your choice.'}</p>
+      <p class="ohc-actions-hint">${mobileL1 || isTouchLikeUI() ? 'Double-tap the organ on the map to submit, or use the button below.' : 'Read the facts above, then confirm your choice.'}</p>
     </div>` : '';
   card.innerHTML = `
     ${closeBtn}
@@ -483,6 +470,21 @@ function getViewportSize() {
   };
 }
 
+function getL1MobileChromeHeightPx() {
+  let h = 0;
+  const nav = $('l1-mobile-nav');
+  const chrome = $('l1-mobile-chrome');
+  if (nav && !nav.classList.contains('hidden')) {
+    const r = nav.getBoundingClientRect();
+    if (r.height > 0) h += r.height;
+  }
+  if (chrome && !chrome.classList.contains('hidden')) {
+    const r = chrome.getBoundingClientRect();
+    if (r.height > 0) h += r.height;
+  }
+  return h > 0 ? h : 208;
+}
+
 function positionHoverCard(card, evt) {
   const pad = 12;
   const vp = getViewportSize();
@@ -494,9 +496,22 @@ function positionHoverCard(card, evt) {
   card.style.bottom = '';
 
   if (isLevel1MobileLayout() && isMapClickLevel()) {
-    card.style.left = '';
-    card.style.top = '';
-    card.style.maxWidth = '';
+    const sidePad = 12;
+    const cardW = Math.min(320, vp.width - sidePad * 2);
+    const topBar = document.querySelector('#screen-patient .ps-topbar');
+    const topH = topBar?.getBoundingClientRect().height || 44;
+    const chromeH = getL1MobileChromeHeightPx();
+    const topPad = Math.max(topH + 6, vp.offsetTop + 8);
+    const bottomPad = chromeH + sidePad;
+    const availableH = Math.max(140, vp.height - topPad - bottomPad);
+
+    card.style.left = `${vp.offsetLeft + Math.max(sidePad, (vp.width - cardW) / 2)}px`;
+    card.style.top = `${topPad}px`;
+    card.style.bottom = 'auto';
+    card.style.width = `${cardW}px`;
+    card.style.maxWidth = `${cardW}px`;
+    card.style.maxHeight = `${Math.min(availableH, 480)}px`;
+    card.style.transform = '';
     return;
   }
 

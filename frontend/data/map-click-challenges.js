@@ -13,6 +13,50 @@ function uniquePrompts(list) {
   return out;
 }
 
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Remove the target organ name from map-click clues so the answer is not given away. */
+function sanitizeMapClickPrompt(text, organId, core) {
+  if (!text) return '';
+  let out = text.trim();
+  const labels = [...new Set([
+    core?.name,
+    (organId || '').replace(/_/g, ' ')
+  ].filter(Boolean))];
+
+  for (const label of labels) {
+    const esc = escapeRegExp(label);
+    out = out
+      .replace(new RegExp(`(affecting|pointing to|linked to)\\s+(his|her|the\\s+)?${esc}\\??`, 'gi'), '')
+      .replace(new RegExp(`\\b(his|her)\\s+${esc}\\b`, 'gi'), 'he')
+      .replace(new RegExp(`\\b(the|this|that)\\s+${esc}\\b`, 'gi'), 'this system')
+      .replace(new RegExp(`\\b${esc}\\s+may\\b`, 'gi'), 'this may')
+      .replace(new RegExp(`\\b${esc}\\s+needs\\b`, 'gi'), 'support may')
+      .replace(new RegExp(`\\b${esc}\\s+health\\b`, 'gi'), 'health')
+      .replace(new RegExp(`\\b${esc}\\s+barrier\\b`, 'gi'), 'protective barrier')
+      .replace(new RegExp(`\\b${esc}\\s+nutrition\\b`, 'gi'), 'outer-layer nutrition')
+      .replace(new RegExp(`\\b${esc}\\s+acid\\b`, 'gi'), 'digestive acid')
+      .replace(new RegExp(`\\b${esc}\\s+beating\\b`, 'gi'), 'pounding')
+      .replace(new RegExp(`\\b${esc}'s\\b`, 'gi'), "Rohan's")
+      .replace(new RegExp(`\\b${esc}\\b`, 'gi'), '');
+  }
+
+  return out
+    .replace(/\s+([,.!?;:—])/g, '$1')
+    .replace(/(^|[.!?]\s*)—\s*/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+—\s+/g, ' — ')
+    .trim();
+}
+
+function sanitizePromptList(list, organId, core) {
+  return uniquePrompts(
+    list.map(item => sanitizeMapClickPrompt(item, organId, core)).filter(Boolean)
+  );
+}
+
 const MAP_CLICK_FUNCTION_EXTRAS = {
   blood: [
     'Makes hemoglobin to carry oxygen in red blood cells',
@@ -66,16 +110,11 @@ function buildDiseaseChallengePool(l1, l2, core) {
   const identify = l2?.steps?.find(s => s.type === 'identify');
   const diseaseName = identify?.options?.[identify.correct] || core?.disease || 'Unknown';
   const symptoms = l1?.challengeSymptoms || l1?.symptoms || [];
-  return uniquePrompts([
+  return sanitizePromptList([
     diseaseName,
     `Condition: ${diseaseName}`,
-    identify?.question,
-    symptoms[0],
-    symptoms[1],
-    symptoms[2],
-    symptoms[3],
-    symptoms[4]
-  ]).slice(0, 5);
+    ...symptoms
+  ], core?.id, core).slice(0, 5);
 }
 
 function formatFoodChallengePrompt(entry) {
@@ -104,8 +143,8 @@ function buildFoodChallengePool(l3, core) {
   ]).slice(0, 5);
 }
 
-function buildSymptomChallengePool(l1) {
-  return uniquePrompts(l1?.challengeSymptoms || l1?.symptoms || []).slice(0, 5);
+function buildSymptomChallengePool(l1, core) {
+  return sanitizePromptList(l1?.challengeSymptoms || l1?.symptoms || [], core?.id, core).slice(0, 5);
 }
 
 function getMapClickChallengePool(organId, promptType) {
@@ -117,6 +156,6 @@ function getMapClickChallengePool(organId, promptType) {
   if (promptType === 'function') return buildFunctionChallengePool(l1, core);
   if (promptType === 'disease') return buildDiseaseChallengePool(l1, l2, core);
   if (promptType === 'food') return buildFoodChallengePool(l3, core);
-  if (promptType === 'symptom') return buildSymptomChallengePool(l1);
+  if (promptType === 'symptom') return buildSymptomChallengePool(l1, core);
   return [];
 }
