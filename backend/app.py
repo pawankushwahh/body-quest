@@ -15,8 +15,9 @@ Speed improvements applied:
   3. Leaner /api/levels  — single DB query for quiz scores (no extra round trip)
 """
 
-from flask import Flask, request, jsonify
-from flask_cors import CORS
+from fastapi import FastAPI, Body, Query
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 import os, json, re
 from datetime import datetime
 from dotenv import load_dotenv
@@ -25,12 +26,28 @@ from gamedata import STATIC_LEVELS, STATIC_ORGANS, STATIC_QUIZZES, STATIC_PATIEN
 
 load_dotenv()
 
-app = Flask(__name__)
+app = FastAPI()
 FRONTEND_URL = os.getenv('FRONTEND_URL', '*')
-CORS(app,
-     origins=['http://127.0.0.1:5500', 'http://localhost:5500',
-              'http://127.0.0.1:3000', FRONTEND_URL]
-     if FRONTEND_URL != '*' else '*')
+
+if FRONTEND_URL != '*':
+    cors_origins = [
+        'http://127.0.0.1:5500',
+        'http://localhost:5500',
+        'http://127.0.0.1:3000',
+        FRONTEND_URL,
+    ]
+    allow_credentials = True
+else:
+    cors_origins = ['*']
+    allow_credentials = False
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=allow_credentials,
+    allow_methods=['*'],
+    allow_headers=['*'],
+)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -126,13 +143,13 @@ def overall_score_from_game_state(gs: dict) -> int:
 
 # ─── API: Check username availability ────────────────────────────────────────
 
-@app.route('/api/username/check', methods=['POST'])
-def check_username():
-    data     = request.get_json(silent=True) or {}
+@app.post('/api/username/check')
+def check_username(data: dict = Body(default={})):
+    data     = data or {}
     username = sanitize_username(str(data.get('username', '')))
     err = validate_username(username)
     if err:
-        return jsonify({'available': False, 'error': err})
+        return {'available': False, 'error': err}
     conn = None
     try:
         conn = get_conn()
@@ -140,23 +157,23 @@ def check_username():
         cur.execute("SELECT id FROM users WHERE LOWER(username) = LOWER(%s)", (username,))
         row = cur.fetchone()
         if row:
-            return jsonify({'available': False, 'error': None, 'exists': True})
-        return jsonify({'available': True, 'error': None, 'exists': False})
+            return {'available': False, 'error': None, 'exists': True}
+        return {'available': True, 'error': None, 'exists': False}
     except Exception as e:
-        return jsonify({'available': None, 'error': str(e)}), 500
+        return JSONResponse({'available': None, 'error': str(e)}, status_code=500)
     finally:
         release_conn(conn)
 
 
 # ─── API: Start Session ───────────────────────────────────────────────────────
 
-@app.route('/api/session/start', methods=['POST'])
-def start_session():
-    data     = request.get_json(silent=True) or {}
+@app.post('/api/session/start')
+def start_session(data: dict = Body(default={})):
+    data     = data or {}
     username = sanitize_username(str(data.get('username', '')))
     err = validate_username(username)
     if err:
-        return jsonify({'error': err}), 400
+        return JSONResponse({'error': err}, status_code=400)
 
     conn = None
     try:
@@ -206,29 +223,29 @@ def start_session():
             row = cur.fetchone()
             prior_session_id = str(row['id']) if row else None
 
-        return jsonify({
+        return {
             'session_id':       str(session_id),
             'user_id':          user_id,
             'username':         username,
             'is_new_user':      is_new_user,
             'is_returning':     not is_new_user,
             'prior_session_id': prior_session_id,
-        })
+        }
 
     except Exception as e:
         if conn: conn.rollback()
         print(f"start_session error: {e}")
-        return jsonify({'error': 'Could not start session.'}), 500
+        return JSONResponse({'error': 'Could not start session.'}, status_code=500)
     finally:
         release_conn(conn)
 
 
 # ─── API: Update Live Score ───────────────────────────────────────────────────
 
-@app.route('/api/score/update', methods=['POST'])
-def update_score():
+@app.post('/api/score/update')
+def update_score(data: dict = Body(default={})):
     """Body score field = overall total (all completed levels + current run)."""
-    data          = request.get_json(silent=True) or {}
+    data          = data or {}
     session_id    = str(data.get('session_id', '')).strip()
     total_score   = max(0, int(data.get('score', 0)))
     organs_healed = int(data.get('organs_healed', 0))
@@ -240,7 +257,7 @@ def update_score():
     level4_score  = max(0, int(data.get('level4Score', 0)))
 
     if not session_id:
-        return jsonify({'error': 'session_id required'}), 400
+        return JSONResponse({'error': 'session_id required'}, status_code=400)
 
     conn = None
     try:
@@ -249,7 +266,7 @@ def update_score():
         cur.execute("SELECT user_id FROM sessions WHERE id = %s", (session_id,))
         row = cur.fetchone()
         if not row:
-            return jsonify({'error': 'Session not found'}), 404
+            return JSONResponse({'error': 'Session not found'}, status_code=404)
         user_id = row['user_id']
 
         cur.execute("""
@@ -276,27 +293,27 @@ def update_score():
               level1_score, level2_score, level3_score, level4_score))
 
         conn.commit()
-        return jsonify({'success': True})
+        return {'success': True}
 
     except Exception as e:
         if conn: conn.rollback()
         print(f"update_score error: {e}")
-        return jsonify({'error': 'Could not update score.'}), 500
+        return JSONResponse({'error': 'Could not update score.'}, status_code=500)
     finally:
         release_conn(conn)
 
 
 # ─── API: Save Per-Organ Score ────────────────────────────────────────────────
 
-@app.route('/api/score/save', methods=['POST'])
-def save_score():
-    data       = request.get_json(silent=True) or {}
+@app.post('/api/score/save')
+def save_score(data: dict = Body(default={})):
+    data       = data or {}
     session_id = str(data.get('session_id', '')).strip()
     organ      = str(data.get('organ', ''))[:50]
     score      = max(0, int(data.get('score', 0)))
 
     if not session_id:
-        return jsonify({'error': 'session_id required'}), 400
+        return JSONResponse({'error': 'session_id required'}, status_code=400)
 
     conn = None
     try:
@@ -305,7 +322,7 @@ def save_score():
         cur.execute("SELECT user_id FROM sessions WHERE id = %s", (session_id,))
         row = cur.fetchone()
         if not row:
-            return jsonify({'error': 'Session not found'}), 404
+            return JSONResponse({'error': 'Session not found'}, status_code=404)
         user_id = row['user_id']
 
         cur.execute("""
@@ -316,26 +333,26 @@ def save_score():
         """, (session_id, user_id, organ, score))
 
         conn.commit()
-        return jsonify({'success': True, 'score': score})
+        return {'success': True, 'score': score}
 
     except Exception as e:
         if conn: conn.rollback()
         print(f"save_score error: {e}")
-        return jsonify({'error': 'Could not save score.'}), 500
+        return JSONResponse({'error': 'Could not save score.'}, status_code=500)
     finally:
         release_conn(conn)
 
 
 # ─── API: Save Progress ───────────────────────────────────────────────────────
 
-@app.route('/api/progress/save', methods=['POST'])
-def save_progress():
-    data       = request.get_json(silent=True) or {}
+@app.post('/api/progress/save')
+def save_progress(data: dict = Body(default={})):
+    data       = data or {}
     session_id = str(data.get('session_id', '')).strip()
     game_state = data.get('gameState', {})
 
     if not session_id:
-        return jsonify({'error': 'session_id required'}), 400
+        return JSONResponse({'error': 'session_id required'}, status_code=400)
 
     organs_healed   = len(game_state.get('organsHealed', []))
     total_score     = overall_score_from_game_state(game_state)
@@ -364,7 +381,7 @@ def save_progress():
         cur.execute("SELECT user_id FROM sessions WHERE id = %s", (session_id,))
         row = cur.fetchone()
         if not row:
-            return jsonify({'error': 'Session not found'}), 404
+            return JSONResponse({'error': 'Session not found'}, status_code=404)
         user_id       = row['user_id']
         revision_json = json.dumps(revision_list)
 
@@ -410,22 +427,22 @@ def save_progress():
             )
 
         conn.commit()
-        return jsonify({'success': True})
+        return {'success': True}
 
     except Exception as e:
         if conn: conn.rollback()
         print(f"save_progress error: {e}")
-        return jsonify({'error': 'Could not save progress.'}), 500
+        return JSONResponse({'error': 'Could not save progress.'}, status_code=500)
     finally:
         release_conn(conn)
 
 
 # ─── API: Get Progress ────────────────────────────────────────────────────────
 
-@app.route('/api/progress/<session_id>', methods=['GET'])
-def get_progress(session_id):
+@app.get('/api/progress/{session_id}')
+def get_progress(session_id: str):
     if not re.match(r'^[a-f0-9\-]{36}$', session_id):
-        return jsonify({'progress': None}), 400
+        return JSONResponse({'progress': None}, status_code=400)
     conn = None
     try:
         conn = get_conn()
@@ -435,17 +452,17 @@ def get_progress(session_id):
         )
         row = cur.fetchone()
         if not row:
-            return jsonify({'progress': None})
-        return jsonify({'progress': json.loads(row['game_state_json'])})
+            return {'progress': None}
+        return {'progress': json.loads(row['game_state_json'])}
     except Exception as e:
-        return jsonify({'progress': None, 'error': str(e)}), 500
+        return JSONResponse({'progress': None, 'error': str(e)}, status_code=500)
     finally:
         release_conn(conn)
 
 
 # ─── API: Leaderboard ─────────────────────────────────────────────────────────
 
-@app.route('/api/leaderboard', methods=['GET'])
+@app.get('/api/leaderboard')
 def get_leaderboard():
     conn = None
     try:
@@ -500,11 +517,11 @@ def get_leaderboard():
                 'status':          'COMPLETE' if row['completed'] else 'LIVE',
                 'revision_topics': topics,
             })
-        return jsonify({'leaderboard': rows})
+        return {'leaderboard': rows}
 
     except Exception as e:
         print(f"leaderboard error: {e}")
-        return jsonify({'leaderboard': [], 'error': str(e)}), 500
+        return JSONResponse({'leaderboard': [], 'error': str(e)}, status_code=500)
     finally:
         release_conn(conn)
 
@@ -584,8 +601,8 @@ def get_user_level_statuses(user_id):
     return statuses
 
 
-@app.route('/api/levels/<int:user_id>', methods=['GET'])
-def get_levels(user_id):
+@app.get('/api/levels/{user_id}')
+def get_levels(user_id: int):
     """
     Returns all levels with lock/unlock/completed status + saved quiz scores.
     Single DB query for quiz scores — no extra round trip.
@@ -616,7 +633,7 @@ def get_levels(user_id):
     finally:
         release_conn(conn)
 
-    return jsonify({'levels': [
+    return {'levels': [
         {
             'id':          lv['id'],
             'sort_order':  lv['sort_order'],
@@ -626,43 +643,43 @@ def get_levels(user_id):
             'quiz_score':  quiz_scores.get(lv['id']),
         }
         for lv in STATIC_LEVELS
-    ]})
+    ]}
 
 
-@app.route('/api/gamedata', methods=['GET'])
-def get_gamedata():
+@app.get('/api/gamedata')
+def get_gamedata(level: int = Query(default=1)):
     """
     Returns organ + patient + quiz data for the requested level.
     Served from in-memory cache — zero DB calls, zero recomputation.
     Query param: ?level=<level_id>  (integer, default 1)
     """
     try:
-        level_id = int(request.args.get('level', 1))
+        level_id = int(level)
     except (ValueError, TypeError):
         level_id = 1
 
     data = _gamedata_cache.get(level_id) or _gamedata_cache.get(1)
-    return jsonify(data)
+    return data
 
 
-@app.route('/api/level/unlock', methods=['POST'])
-def level_unlock():
+@app.post('/api/level/unlock')
+def level_unlock(data: dict = Body(default={})):
     """
     Called after the end-of-level quiz. Saves quiz % to levelN_score column
     and returns next_level_id if the student passed.
     Body: { user_id, level_id, quiz_score }
     """
-    data       = request.get_json(silent=True) or {}
+    data       = data or {}
     user_id    = int(data.get('user_id', 0))
     level_id   = int(data.get('level_id', 1))
     quiz_score = int(data.get('quiz_score', 0))
 
     if not user_id:
-        return jsonify({'error': 'user_id required'}), 400
+        return JSONResponse({'error': 'user_id required'}, status_code=400)
 
     current_level = next((lv for lv in STATIC_LEVELS if lv['id'] == level_id), None)
     if not current_level:
-        return jsonify({'error': 'Level not found'}), 404
+        return JSONResponse({'error': 'Level not found'}, status_code=404)
 
     min_pass = current_level.get('min_pass_score', 60)
     # All levels use map-click run score (not accuracy %)
@@ -697,19 +714,19 @@ def level_unlock():
         finally:
             release_conn(conn)
 
-    return jsonify({
+    return {
         'success':       True,
         'passed':        passed,
         'quiz_score':    quiz_score,
         'min_pass':      min_pass,
         'next_level_id': next_level_id,
         'message':       '🎉 Level unlocked!' if passed else f'Need {min_pass}% to pass. Try again!'
-    })
+    }
 
 
 # ─── API: Health Check ────────────────────────────────────────────────────────
 
-@app.route('/api/health', methods=['GET'])
+@app.get('/api/health')
 def health():
     status = {'status': 'ok', 'timestamp': datetime.utcnow().isoformat()}
     conn = None
@@ -723,12 +740,14 @@ def health():
         status['note']     = str(e)
     finally:
         release_conn(conn)
-    return jsonify(status)
+    return status
 
 
 # ─── Run ──────────────────────────────────────────────────────────────────────
 
 if __name__ == '__main__':
+    import uvicorn
+
     print("🔧 Setting up database tables...")
     create_tables()
 
@@ -738,8 +757,10 @@ if __name__ == '__main__':
     else:
         print("✅ DATABASE_URL found.")
 
-    app.run(
-        debug=os.getenv('FLASK_DEBUG', 'false').lower() == 'true',
+    debug = os.getenv('FLASK_DEBUG', os.getenv('APP_DEBUG', 'false')).lower() == 'true'
+    uvicorn.run(
+        'app:app',
         host='0.0.0.0',
-        port=int(os.getenv('PORT', 5001))
+        port=int(os.getenv('PORT', 5001)),
+        reload=debug,
     )

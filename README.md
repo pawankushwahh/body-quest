@@ -65,7 +65,7 @@ body-quest/
 │   ├── data/             ← Game content (source of truth)
 │   └── images/
 └── backend/
-    ├── app.py            ← Flask API
+    ├── app.py            ← FastAPI API
     ├── db.py             ← PostgreSQL schema
     └── gamedata.py       ← Legacy duplicate (API only)
 ```
@@ -123,7 +123,7 @@ Details: [docs/DEVELOPER.md#deployment](docs/DEVELOPER.md#deployment).
 ## Tech stack
 
 - Frontend: HTML, CSS, vanilla JavaScript
-- Backend: Python 3.12+, Flask, PostgreSQL (`psycopg2` pool)
+- Backend: Python 3.12+, FastAPI, PostgreSQL (`psycopg2` pool)
 - Fonts: Orbitron + Exo 2
 
 ---
